@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -98,7 +99,10 @@ class MainActivity : ComponentActivity() {
                         PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
                     }
                 }
-            }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; UpdateOffer(u) }
+            }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; if (u.offer != null) UpdateOffer(u) else if (!d.sounds) SoundsOffer(m.sound.store)
+                if (m.view != View.PADD && !d.sounds && d.status.isNotEmpty()) { // the PADD and the list of sounds show it themselves
+                    LaunchedEffect(d.status) { kotlinx.coroutines.delay(6000); d.status = "" }
+                    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp), androidx.compose.ui.Alignment.TopCenter) { Say(t(d.status), 18.sp, GREEN, Modifier.background(Color.Black, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp), lines = 2) } } }
         }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }

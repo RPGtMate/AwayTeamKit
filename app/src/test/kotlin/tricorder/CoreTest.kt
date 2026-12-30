@@ -31,8 +31,12 @@ class CoreTest {
         assertEquals(Mark.entries.toSet(), generateSequence(Mark.TR580) { it.next() }.take(6).toSet()); assertEquals("TR580", Mark.entries[1].name) // the saved choice of older versions
     }
     @Test fun `sound names`() { assertEquals("tos/key", cueOf("My pack/tos/key.WAV")); assertEquals("tricorder-tos/scan", cueOf("tricorder-tos/scan.mp3")); assertEquals("scan", cueOf("scan.ogg")); assertEquals(null, cueOf("tos/scan.wav")); assertTrue(ofDevice("tricorder-ent/scan")); assertTrue(!ofDevice("ent/key"))
-        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet(), Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.startsWith("ent/") }) }
+        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet() - "tos/yellow", Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.startsWith("ent/") }) }
 
+    @Test fun `stamp of the sound list`() { val f = Community.FILES; assertEquals(Community.STAMP, Community.stampOf(f.entries.reversed().associate { it.key to it.value })); assertTrue(Community.STAMP != Community.stampOf(f - "scan")); assertTrue(Community.STAMP != Community.stampOf(f + ("scan" to "other.wav"))) }
+    @Test fun `computed sounds`() { val at = java.io.File("src/main/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm", "yellow")
+        assertEquals(all.map { "$it.wav" }.toSet(), at.walkTopDown().filter { it.isFile }.map { it.relativeTo(at).path }.toSet())
+        for (e in listOf("", "ent/", "snw/", "tos/")) { val x = listOf("alarm", "yellow", if (e.isEmpty()) "alert" else "denied").map { java.io.File(at, "$e$it.wav").readBytes().toList() }; assertEquals(3, x.toSet().size); assertTrue(x[0].size < 44 + 44100 * 2 * 2.6) } } // the red alert comes every 2.6 s
     @Test fun `markdown blocks`() {
         val b = markdown("---\ntags: x\n---\n# Crew #\ntwo\nlines\n\n- [x] done\n  - sub\n1. one\n> said\n> more\n\n| A | B |\n|---|:-:|\n| 1 | 2 |\n\n***\n```\na | b\n```\nend")
         assertEquals(listOf(Block.Head(1, "Crew"), Block.Para("two lines"), Block.Item(0, "•", "done", true), Block.Item(1, "•", "sub"), Block.Item(0, "1.", "one"), Block.Quote("said\nmore"), Block.Table(listOf(listOf("A", "B"), listOf("1", "2"))), Block.Rule, Block.Code("a | b"), Block.Para("end")), b)
@@ -104,7 +108,7 @@ class CoreTest {
     }
     private fun assertEquals(want: Int, got: Int, by: Int) = assertTrue("$want $got", kotlin.math.abs(want - got) <= by)
     @Test fun `each cue has a recording and a place`() {
-        assertEquals(7 + 6 * PADD_CUES.size, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
+        assertEquals(7 + 6 * PADD_CUES.size - 2 + 8, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
 }

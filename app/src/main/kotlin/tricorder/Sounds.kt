@@ -38,6 +38,8 @@ val DEVICE_CUES = listOf("open" to "LID OPENS", "close" to "LID CLOSES", "key" t
 val PADD_CUES = listOf("key" to "KEY", "open" to "PAGE OPENS", "close" to "PAGE CLOSES", "on" to "PADD ON", "off" to "PADD OFF", "ok" to "DONE", "denied" to "REFUSED", "busy" to "WORKING", "alarm" to "RED ALERT", "yellow" to "YELLOW ALERT")
 /** The sounds of a device, for all of them or in the folder of one: "scan", "tricorder-tos/scan". */
 fun ofDevice(cue: String) = '/' !in cue || cue.startsWith("tricorder-")
+/** Eras and devices with computed sounds of their own, made by tools/sounds.py. */
+val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } }).toSet()
 private val LOOPS = setOf("scan", "deep", "medical")
 
 /** Star Trek Dimension, a fan site: its author asks for credit with a link. The app holds only the addresses, none of the recordings. */
@@ -52,7 +54,12 @@ object Community {
         era("voy", F, "keyok3", "scrdisplay1", "scrclose1", "voiceinput3", "scrhide", "inputok2", "keydenied", "scrsearch", "alarm2", "alarm6") +
         era("film", F, "keyok5", "scrdisplay2", "scrclose2", "keyok4", "scrclose2", "keyok4", "inputfailed1", "scrsearch", "alarm2", "alarm6") +
         // The site has nothing of Enterprise; Strange New Worlds, the same ship a few years earlier, borrows the keys of the old series.
-        listOf("tos", "snw").flatMap { era(it, F, "keypress1", "keypress3", "keypress4", "*mainscr1", "keypress6", "keypress5", "keypress7", "compaccess", "alarm1", "alarm6") }).toMap().mapValues { it.value + ".wav" }
+        listOf("tos", "snw").flatMap { era(it, F, "keypress1", "keypress3", "keypress4", "*mainscr1", "keypress6", "keypress5", "keypress7", "compaccess", "alarm1", "alarm6") }.filter { !it.first.endsWith("/yellow") } +
+        // No tricorder of that time on the site: the sensor panels of the same bridge. A yellow alert is missing too, the app plays its own.
+        listOf("tos", "snw").flatMap { listOf("tricorder-$it/key" to F + "keypress1", "tricorder-$it/result" to F + "keypress5", "tricorder-$it/scan" to T + "sensorviewer", "tricorder-$it/deep" to T + "astrogator") }).toMap().mapValues { it.value + ".wav" }
+    /** Another list has another stamp. */
+    val STAMP: String = stampOf(FILES)
+    fun stampOf(files: Map<String, String>) = files.entries.map { it.key + "=" + it.value }.sorted().joinToString("\n").hashCode().toString(16)
 }
 
 /** The arithmetic of tools/sounds.py: any recording becomes 44.1 kHz, mono, equally loud, without clicks. */
@@ -113,14 +120,19 @@ fun cueOf(path: String): String? { val p = path.replace('\\', '/').lowercase().s
 class SoundStore(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit, private val say: (Boolean, String) -> Unit) {
     private val own = File(context.filesDir, "sounds/own"); private val site = File(context.filesDir, "sounds/community")
     var mine by mutableStateOf(names(own)); private set
-    var theirs by mutableStateOf(names(site)); private set
+    /** Without what an older version of the app loaded for another purpose. */
+    var theirs by mutableStateOf(names(site) intersect Community.FILES.keys); private set
+    private val notes = context.getSharedPreferences("sounds", 0)
+    /** Community sounds lie here, but were loaded after the list of an older version: asked once for each list. */
+    var stale by mutableStateOf(names(site).isNotEmpty() && Community.STAMP != notes.getString("loaded", null) && Community.STAMP != notes.getString("asked", null)); private set
+    fun later() { if (percent < 0) { notes.edit().putString("asked", Community.STAMP).apply(); stale = false } }
     /** From 0 to 100 while it loads, otherwise less than 0. */
     var percent by mutableIntStateOf(-1); private set
     private fun names(d: File): Set<String> = d.walkTopDown().filter { it.extension == "wav" }.map { it.relativeTo(d).path.removeSuffix(".wav") }.toSet()
-    private fun refresh() { mine = names(own); theirs = names(site); changed() }
+    private fun refresh() { mine = names(own); theirs = names(site) intersect Community.FILES.keys; changed() }
     private fun put(dir: File, cue: String, bytes: ByteArray) { val f = File(dir, "$cue.wav"); f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeBytes(bytes); check(t.renameTo(f)) }
 
-    private fun work(job: suspend () -> Pair<Boolean, String>) { if (percent >= 0) return; percent = 0; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { job() }.getOrDefault(false to "CANNOT BE READ") }; percent = -1; refresh(); say(r.first, r.second) } }
+    private fun work(job: suspend () -> Pair<Boolean, String>) { if (percent >= 0) return; percent = 0; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { job() }.getOrDefault(false to "CANNOT BE READ") }; percent = -1; refresh(); if (stale) later(); say(r.first, r.second) } }
 
     fun download() = work {
         val files = Community.FILES.entries.groupBy({ it.value }, { it.key }); var n = 0; var got = 0
@@ -130,6 +142,7 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
             else if (n == 2 && got == 0) return@work false to "NO CONNECTION"
             percent = ++n * 100 / files.size
         }
+        if (got == files.size) { site.walkTopDown().filter { it.isFile && it.relativeTo(site).path.removeSuffix(".wav") !in Community.FILES }.toList().forEach { it.delete() }; notes.edit().putString("loaded", Community.STAMP).apply() }
         (got == files.size) to t("SOUNDS LOADED: %s OF %s", got, files.size)
     }
     private fun fetch(url: String): ByteArray { val c = URL(url).openConnection() as HttpURLConnection; try { c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "app"); check(c.responseCode == 200); return c.inputStream.use { it.atMost(3_000_000) } } finally { c.disconnect() } }
@@ -169,6 +182,11 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
     }
     fun file(cue: String): File? = File(own, "$cue.wav").takeIf { cue in mine } ?: File(site, "$cue.wav").takeIf { cue in theirs }
 }
+
+/** Asked at the first start of a version with another list, over whatever is shown. */
+@Composable fun SoundsOffer(s: SoundStore) { if (!s.stale) return
+    BackHandler { s.later() }
+    Question("NEW COMMUNITY SOUNDS", "This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.", s.percent, { s.later() }) { s.download() } }
 
 /** Where sounds come in: from the site, from a pack, or one by one. */
 @Composable fun Sounds(m: Model, d: Desk, close: () -> Unit) { val s = m.sound.store; val white = Color(0xFFE8E4DC)
