@@ -13,7 +13,7 @@ Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pi
 - **Language:** SETUP, MAIN LANGUAGE; texts in `app/src/main/assets/lang`, keyed by the English text. The creator follows it unless CREW, LANGUAGE says otherwise. Prints on the devices stay English.
 - **PADD:** WEB (bookmarks, pages kept offline), READER (Markdown and text, files or a folder, `[[links]]`), NOTES, CREW (STA character creator), DICE (2d20), SCANS, SETUP (era: colours and sounds). In the eras ENT, SNW and TOS it is a console: jewels, lit keys and rockers, a knob PAGE and a knob LIGHT for the brightness of its monitor. RED ALERT sounds until STAND DOWN; YELLOW ALERT sounds once and stays on the screen.
 - **Sounds:** the app has its own computed sounds. SETUP, LOAD SOUNDS gets recordings of the series straight from [Star Trek Dimension](https://www.stdimension.org/int/index.htm), a fan site, or takes your own files, one by one or as a ZIP. No recording is in this project; only the addresses are (`Sounds.kt`).
-- **CREW:** BC Holmes' creator runs from the app without a network, or from its site; both get the same list. The site keeps five entries, the app keeps all. KEEP adds the sheet on the screen. The language goes into the creator's own `settings.language`, for both. Only these two addresses can talk to the app (`Web.kt`); pages in WEB cannot.
+- **CREW:** [BC Holmes' creator](https://github.com/bcholmes/StarTrek2d20) runs from the app without a network, or from its site; both get the same list. The site keeps five entries, the app keeps all. KEEP adds the sheet on the screen. The language goes into the creator's own `settings.language`, for both. Only these two addresses can talk to the app (`Web.kt`); pages in WEB cannot.
 
 ## What the devices are drawn after
 Photographs of screen-used props, not the concept plates of the first plan: [TR-560](https://www.startrekpropcollector.com) and [TR-580](https://tng-picard.com/collection/mark-vii-science-tricorder), the light-up TR-560 at [Propstore](https://propstore.com), a TR-590 hero prop. ENT, SNW and TOS after screen pictures on Memory Alpha ([scanner](https://memory-alpha.fandom.com/wiki/Scanner), [Starfleet tricorder](https://memory-alpha.fandom.com/wiki/Starfleet_tricorder)) and, for SNW, the published [prop designs](https://raygun-mfg-startrek.myportfolio.com/star-trek-strange-new-worlds); their readings and what each key does are free. All three eras had a kind of PADD too; the console is a choice of this app. The three TR share one layout of keys and prints. Sure: layout, prints, colours, lights, screens' frames. Free: what the keys do in this app, the readings on the screen, the order in which the lights run, the hand scanner's small lights. Uncertain: the blue ID light of the medical TR-590 (a fan wiki; auction photographs show red).
@@ -27,6 +27,13 @@ Photographs of screen-used props, not the concept plates of the first plan: [TR-
 
 ## Credits
 STA character creator: BC Holmes and Christoffer Lundberg, ISC (`docs/sta-bcholmes-LICENSE.txt`). Fonts Antonio and, for Cyrillic, Roboto Flex changed by `tools/cyrillic_font.py`, both SIL OFL. All notices and licence texts are in `app/src/main/assets/legal` and in the app under SETUP, ABOUT, LICENCES. The licence of the creator does not cover the game's rules, character sheets and two of the fonts inside it: see `2 STA character creator.txt` there.
+
+## Credits
+- STA character creator: [BC Holmes](https://bcholmes.org) and Christoffer Lundberg, [source](https://github.com/bcholmes/StarTrek2d20), [online](https://sta.bcholmes.org)
+- Community sounds, loaded only on request: [Star Trek Dimension](https://www.stdimension.org/int/index.htm)
+- Knowledge of the devices: [Memory Alpha](https://memory-alpha.fandom.com)
+- Fonts: [Antonio](https://github.com/googlefonts/antonioFont) and [Roboto Flex](https://github.com/TypeNetwork/Roboto-Flex), SIL Open Font License
+- Star Trek Adventures, the game: [Modiphius](https://modiphius.net). Star Trek: [CBS Studios](https://www.startrek.com). Neither is connected with this app.
 
 ## Licence
 The code and texts of this project: MIT (`LICENSE`). Not covered: Star Trek itself, the packed character creator (`app/src/main/assets/sta.tar.xz`), the fonts and the libraries, which have their own owners and terms.

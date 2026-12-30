@@ -150,6 +150,14 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
     BasicText(s, modifier, TextStyle(color, size, if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = face(s), textDirection = androidx.compose.ui.text.style.TextDirection.Content), overflow = TextOverflow.Ellipsis, maxLines = lines)
 @Composable fun Pill(s: String, color: Color, modifier: Modifier = Modifier, press: () -> Unit) { val w = t(s); val skin = LocalLook.current.skin; Box((if (skin == Skin.LCARS) modifier.clip(RoundedCornerShape(50)).background(color) else modifier.drawBehind { cap(color, skin) }).button(w, press).padding(horizontal = 9.dp), Alignment.Center) {
     Fit(w, Color.Black) } }
+/** A name with its site, opened in the phone's own browser. */
+@Composable fun Site(m: Model, name: String, site: String) { val l = LocalLook.current; val out = androidx.compose.ui.platform.LocalUriHandler.current
+    Column(Modifier.fillMaxWidth().button("$name: $site") { m.tone("open"); runCatching { out.openUri(site) }.onFailure { m.tone("denied") } }.padding(vertical = 7.dp)) {
+        Say(name, 16.sp, l.text, lines = 2); BasicText(site.removePrefix("https://").removePrefix("www."), style = TextStyle(l.title, 14.sp, fontFamily = face("a"), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), overflow = TextOverflow.Ellipsis, maxLines = 2) } }
+/** Whose work is in the app or was of help, each with its own site; the same list stands in the README. */
+val CREDITS = listOf("STA character creator: BC Holmes, Christoffer Lundberg" to CREATOR_SOURCE, "STA character creator, online" to STA_ONLINE, "BC Holmes" to "https://bcholmes.org",
+    "Star Trek Dimension" to "https://www.stdimension.org/int/index.htm", "Memory Alpha" to "https://memory-alpha.fandom.com", "Antonio, SIL OFL" to "https://github.com/googlefonts/antonioFont", "Roboto Flex, SIL OFL" to "https://github.com/TypeNetwork/Roboto-Flex",
+    "Star Trek Adventures: Modiphius" to "https://modiphius.net", "Star Trek" to "https://www.startrek.com", "AwayTeamKit: RPGtMate" to "https://github.com/RPGtMate/AwayTeamKit")
 /** A longer word gets smaller letters. */
 @Composable fun Fit(w: String, color: Color) = BasicText(w, style = TextStyle(color, 15.sp, FontWeight.Bold, fontFamily = face(w)), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 15.sp, .5.sp))
 fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
@@ -270,7 +278,8 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         if (work != null) Say(t(if (online) "CONNECTING" else "PREPARING THE CREATOR"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         if (d.creating) { if (d.crew.problem.isNotEmpty()) Say(d.crew.problem, 15.sp, RED, lines = 3); Hold(d.crew, Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) }
         else { if (c.people.isEmpty()) Say(t("Characters and ships that you make or look at in the creator are listed here."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 5)
-            LazyColumn(Modifier.padding(top = 10.dp)) { items(c.people) { p -> Item(p.name.ifBlank { t("UNNAMED") }, if (p.ship) "STARSHIP" else "CHARACTER", if (p.ship) l.d else l.c, { m.tone("busy"); work = "/view?s=" + Uri.encode(p.code) }, own = true) { Delete(m) { c.delete(p) } } } }
+            LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) { items(c.people) { p -> Item(p.name.ifBlank { t("UNNAMED") }, if (p.ship) "STARSHIP" else "CHARACTER", if (p.ship) l.d else l.c, { m.tone("busy"); work = "/view?s=" + Uri.encode(p.code) }, own = true) { Delete(m) { c.delete(p) } } } }
+            Site(m, CREDITS[0].first, CREDITS[0].second)
         } } }
 
 @Composable private fun DicePage(m: Model) { val l = LocalLook.current; val v = remember { mutableStateMapOf("ATTRIBUTE" to 9, "DISCIPLINE" to 3, "DIFFICULTY" to 1, "DICE" to 2, "CHALLENGE DICE" to 4) }; var focus by remember { mutableStateOf(false) }; var task by remember { mutableStateOf<Task?>(null) }; var dmg by remember { mutableStateOf<Challenge?>(null) }
@@ -314,6 +323,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Say("AwayTeamKit", 24.sp, l.text); Say(t("CREATED BY %s", "RPGtMate"), 18.sp, l.text); Say(t("An unofficial tricorder and PADD, made by a fan for fans and for the game table."), 15.sp, l.text, Modifier.padding(bottom = 6.dp), lines = 4)
         Say(t("LIVE readings come from the sensors of this phone. SIM and SIMULATION are invented for play: never a measurement and never medical advice."), 15.sp, l.text, lines = 8)
         Say(t("STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek."), 14.sp, l.b, Modifier.padding(top = 8.dp), lines = 8)
+        for ((name, site) in CREDITS) Site(m, name, site)
         Say("STAR TREK and related marks are trademarks of CBS Studios Inc.", 14.sp, l.b, lines = 2)
         Pill("LICENCES", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("key"); d.page = null; d.legal = true }
         Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.padding(vertical = 8.dp))

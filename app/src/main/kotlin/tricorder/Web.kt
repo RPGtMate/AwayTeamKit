@@ -23,6 +23,7 @@ import java.io.EOFException
 import java.io.File
 import java.io.InputStream
 
+const val CREATOR_SOURCE = "https://github.com/bcholmes/StarTrek2d20"
 const val STA_ONLINE = "https://sta.bcholmes.org"
 /** Answered by the app itself from its own files; never goes to the network. */
 const val STA_OFFLINE = "https://appassets.androidplatform.net"

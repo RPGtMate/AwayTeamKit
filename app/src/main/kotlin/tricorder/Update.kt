@@ -62,12 +62,12 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     fun flip() { on = !on; prefs.edit().putBoolean("updates", on).apply(); if (on) check(true) }
     fun later() { if (percent < 0) offer = null }
 
-    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream"); if (responseCode != 200) error("HTTP $responseCode") }
+    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream"); if (responseCode == 404) throw java.io.FileNotFoundException(url); if (responseCode != 200) error("HTTP $responseCode") }
     /** [asked]: by a press, so it also answers when there is nothing new. */
     fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0) scope.launch {
         val got = withContext(Dispatchers.IO) { runCatching { read(open(BuildConfig.UPDATES).inputStream.bufferedReader().use { it.readText() }) } }
-        val r = got.getOrNull()
-        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) offer = r else if (asked) say(got.isSuccess, if (got.isSuccess) "NO NEWER VERSION" else "NO CONNECTION")
+        val r = got.getOrNull(); val answered = got.isSuccess || got.exceptionOrNull() is java.io.FileNotFoundException // no release yet is an answer too
+        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) offer = r else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
     } }
     private fun read(s: String): Release? { val j = JSONObject(s); val all = j.getJSONArray("assets"); val f = (0 until all.length()).map { all.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".apk") } ?: return null
         return Release(j.getString("tag_name").removePrefix("v"), j.optString("body").trim(), f.getString("browser_download_url"), f.optLong("size"), f.optString("digest").takeIf { it.startsWith("sha256:") }?.substring(7)) }
