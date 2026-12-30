@@ -2,7 +2,7 @@
 
 An unofficial, free fan app for Android, created by RPGtMate: the hand scanner of *Enterprise*, the tricorders of *Strange New Worlds* and *The Original Series*, the TR-560 (VI), TR-580 (VII) and TR-590 (X), science and medical, and a PADD with LCARS panels or a console with keys and knobs, for the table of Star Trek Adventures and for fun.
 
-**Install:** load the APK from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 10 or newer. The app looks there for updates at its start and asks before it loads one.
+**Install:** load the newest APK from the branch [`apk`](https://github.com/RPGtMate/AwayTeamKit/tree/apk) or from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 10 or newer. The app looks there for updates at its start and asks before it loads one.
 
 Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pictures Corporation or Modiphius Entertainment Ltd. STAR TREK and related marks are trademarks of CBS Studios Inc. Not a medical device.
 
@@ -22,7 +22,7 @@ Photographs of screen-used props, not the concept plates of the first plan: [TR-
 `JAVA_HOME=<jdk 21> ./gradlew testDebugUnitTest assembleRelease`. `keystore.properties` with the signing key is not in git; without it the release stays unsigned.
 - `tools/sounds.py` makes the sounds of the app.
 - `tools/sta.sh <build folder of the creator>` packs the creator, `tools/sta_licences.py` collects the licences of its libraries.
-- `-Pupdates=<address>` switches the update check on: the address of the newest GitHub release (`https://api.github.com/repos/<owner>/<project>/releases/latest`). The app asks at the start, compares the tag, loads the APK only after UPDATE, checks its size and SHA-256 and hands it to Android, which accepts only the same signature. Without the address there is no check and no UPDATES section.
+- `-Pupdates=<address>` switches the update check on: the address of `latest.json` on the branch `apk` (`https://raw.githubusercontent.com/<owner>/<project>/apk/latest.json`), which has the form of a GitHub release; `https://api.github.com/repos/<owner>/<project>/releases/latest` works too, but allows only 60 questions an hour from one address. The app asks at the start, compares the tag, loads the APK only after UPDATE, checks its size and SHA-256 and hands it to Android, which accepts only the same signature. Without the address there is no check and no UPDATES section.
 - `-Pinspect` lets tests look into the web pages. Never for the phone. `src/debug` has `FillActivity`, which writes test values into Health Connect of an emulator.
 
 ## Credits
