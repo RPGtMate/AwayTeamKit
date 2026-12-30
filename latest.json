@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.6",
- "body": "Closer to the series: Enterprise has its tactical alert, and a yellow alert is one short, high signal.",
+ "tag_name": "v0.7.7",
+ "body": "The tactical alert of Enterprise now rises like the klaxon of the episode \"Singularity\".",
  "assets": [
   {
-   "name": "awayteamkit-0.7.6.apk",
-   "size": 28204297,
-   "digest": "sha256:e0a24b0b36f61fd27d69f10a41f832528707e5cc71441456676c06a380979d7f",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.6.apk"
+   "name": "awayteamkit-0.7.7.apk",
+   "size": 28214081,
+   "digest": "sha256:0c92e0b82b13cd038762e647fe69581c38315d49ce4fac77942ed52b802a8f28",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.7.apk"
   }
  ]
 }
