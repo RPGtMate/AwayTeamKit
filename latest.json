@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.5",
- "body": "Red alerts repeat in the rhythm of the series, without gaps. The computed red and yellow alerts are new.",
+ "tag_name": "v0.7.6",
+ "body": "Closer to the series: Enterprise has its tactical alert, and a yellow alert is one short, high signal.",
  "assets": [
   {
-   "name": "awayteamkit-0.7.5.apk",
-   "size": 28859433,
-   "digest": "sha256:c21c4ac1cee2ed1b7bd7ff39c13b6f5e5cde23178644f788eac5c2fb7b5e0ed6",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.5.apk"
+   "name": "awayteamkit-0.7.6.apk",
+   "size": 28204297,
+   "digest": "sha256:e0a24b0b36f61fd27d69f10a41f832528707e5cc71441456676c06a380979d7f",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.6.apk"
   }
  ]
 }
