@@ -85,7 +85,11 @@ def eras():
     put('ent/on', click(.03, 500) + voice(.45, lambda t: 180 + 500 * t, swell(.45, .1, .15), REED) + beep(960, .09)); put('ent/off', beep(960, .07) + voice(.4, lambda t: 420 - 600 * t, swell(.4, .03, .25), REED))
     put('ent/ok', beep(880) + quiet(.05) + beep(880) + quiet(.05) + beep(1320, .14)); put('ent/denied', sum((voice(.16, lambda t: 210, swell(.16, .005, .02), REED) + quiet(.07) for _ in range(2)), []))
     put('ent/busy', sum((beep(f, .035) + quiet(.045) for f in (700, 700, 940, 700, 1100, 940, 700, 820, 1100, 700, 940, 820)), []))
-    put('ent/alarm', fill(voice(.95, lambda t: 260 + 150 * min(1, t / .25), swell(.95, .05, .12), SIREN), 1.5), .16)
+    # The tactical alert of "Singularity": the klaxon Reed shows first and that later sounds on the ship. Measured in a clip: 400 to 1090 Hz in .85 s, every 1.61 s.
+    TACTICAL = (400, 435, 480, 535, 600, 680, 770, 870, 980, 1090)
+    def tactical(t):
+        p = min(8.999, t / .85 * 9); i = int(p); return TACTICAL[i] + (TACTICAL[i + 1] - TACTICAL[i]) * (p - i)
+    put('ent/alarm', fill(voice(.87, tactical, swell(.87, .03, .1), [(1, .8), (2, 1), (3, .4), (4, .2), (5, .15), (6, .08)]), 1.611), .16)
     put('ent/yellow', beep(960, .4), .1)
 
     # SNW 2259: glass that rings, and a klaxon that rises.
