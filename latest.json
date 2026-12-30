@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.4",
- "body": "Series sounds checked one by one: real red alerts for TOS and DS9, the TOS tricorder, sounds of Enterprise. Three sources with backups, checked after each update.",
+ "tag_name": "v0.7.5",
+ "body": "Red alerts repeat in the rhythm of the series, without gaps. The computed red and yellow alerts are new.",
  "assets": [
   {
-   "name": "awayteamkit-0.7.4.apk",
-   "size": 28370970,
-   "digest": "sha256:0827d670f4c07f4ca191dee5d71a8cab130ee22c4b5f62c8a0b93c5f6a4899c7",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.4.apk"
+   "name": "awayteamkit-0.7.5.apk",
+   "size": 28859433,
+   "digest": "sha256:c21c4ac1cee2ed1b7bd7ff39c13b6f5e5cde23178644f788eac5c2fb7b5e0ed6",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.5.apk"
   }
  ]
 }
