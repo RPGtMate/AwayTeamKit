@@ -156,7 +156,7 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
         Say(name, 16.sp, l.text, lines = 2); BasicText(site.removePrefix("https://").removePrefix("www."), style = TextStyle(l.title, 14.sp, fontFamily = face("a"), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), overflow = TextOverflow.Ellipsis, maxLines = 2) } }
 /** Whose work is in the app or was of help, each with its own site; the same list stands in the README. */
 val CREDITS = listOf("STA character creator: BC Holmes, Christoffer Lundberg" to CREATOR_SOURCE, "STA character creator, online" to STA_ONLINE, "BC Holmes" to "https://bcholmes.org",
-    "Star Trek Dimension" to "https://www.stdimension.org/int/index.htm", "Memory Alpha" to "https://memory-alpha.fandom.com", "Antonio, SIL OFL" to "https://github.com/googlefonts/antonioFont", "Roboto Flex, SIL OFL" to "https://github.com/TypeNetwork/Roboto-Flex",
+    "TrekCore" to "https://trekcore.com/audio/", "Internet Archive" to "https://archive.org/details/SSE_Library_SCIFI", "Star Trek Dimension" to "https://www.stdimension.org/int/index.htm", "Memory Alpha" to "https://memory-alpha.fandom.com", "Antonio, SIL OFL" to "https://github.com/googlefonts/antonioFont", "Roboto Flex, SIL OFL" to "https://github.com/TypeNetwork/Roboto-Flex",
     "Star Trek Adventures: Modiphius" to "https://modiphius.net", "Star Trek" to "https://www.startrek.com", "AwayTeamKit: RPGtMate" to "https://github.com/RPGtMate/AwayTeamKit")
 /** A longer word gets smaller letters. */
 @Composable fun Fit(w: String, color: Color) = BasicText(w, style = TextStyle(color, 15.sp, FontWeight.Bold, fontFamily = face(w)), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 15.sp, .5.sp))

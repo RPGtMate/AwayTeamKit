@@ -352,7 +352,6 @@
 "WORKING": "בפעולה",
 "YOUR OWN": "קובץ שלך",
 "YOUR OWN SOUNDS": "הצלילים שלך",
-"Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "הקלטות מהסדרות, ישירות מאתר המעריצים Star Trek Dimension. תודה ליוצר האתר. הן שייכות ל־CBS ול־Paramount, אינן חלק מהאפליקציה הזו ואינן מוצעות על ידה.",
 "CONSOLE": "לוח בקרה",
 "DATE": "תאריך",
 "ENTERPRISE": "אנטרפרייז",
@@ -362,5 +361,16 @@
 "THE ORIGINAL SERIES": "הסדרה המקורית",
 "They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list.": "יש להם עדיפות על פני כל האחרים, והם נשמרים בטלפון הזה. חבילה היא קובץ ZIP עם קבצים ותיקיות ששמותיהם תואמים לרשימה הזו.",
 "NEW COMMUNITY SOUNDS": "צלילים חדשים מהקהילה",
-"This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.": "בגרסה זו של האפליקציה השתנתה רשימת ההקלטות. להוריד אותן עכשיו מאתר המעריצים? הצלילים שהוספת יישארו ללא שינוי."
+"This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.": "בגרסה זו של האפליקציה השתנתה רשימת ההקלטות. להוריד אותן עכשיו מאתר המעריצים? הצלילים שהוספת יישארו ללא שינוי.",
+"SOUND SOURCES": "מקורות הצלילים",
+"CHECK THE SOURCES": "בדיקת המקורות",
+"CHECKING: %s": "בדיקה: %s",
+"ALL SOURCES ARE AVAILABLE": "כל המקורות זמינים",
+"NOT AVAILABLE": "לא זמין",
+"This site does not answer: %s.": "אין תגובה מ־%s.",
+"Recordings that are not available: %s.": "הקלטות שאינן זמינות: %s.",
+"Every sound still has another source.": "לכל צליל עדיין יש מקור נוסף.",
+"No source has these sounds: %s. Those already on this phone stay; for the others the app plays its own.": "הצלילים האלה אינם זמינים באף מקור: %s. אלה שכבר נמצאים בטלפון הזה יישארו בו; במקום האחרים, האפליקציה תשמיע צלילים משלה.",
+"Recordings from the series, straight from fan sites and the Internet Archive; thanks to those who keep them. If one site has a sound no longer, the next one is asked. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "הקלטות מהסדרה, היישר מאתרי מעריצים ומ־Internet Archive. תודה לכל מי שמשמרים אותן. אם צליל כבר לא זמין באתר אחד, האפליקציה בודקת באתר הבא. ההקלטות שייכות ל־CBS ול־Paramount; הן אינן חלק מהאפליקציה ואינן מוצעות על ידה.",
+"BORROWED": "מושאל"
 }

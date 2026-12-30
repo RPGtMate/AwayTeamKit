@@ -42,24 +42,35 @@ fun ofDevice(cue: String) = '/' !in cue || cue.startsWith("tricorder-")
 val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } }).toSet()
 private val LOOPS = setOf("scan", "deep", "medical")
 
-/** Star Trek Dimension, a fan site: its author asks for credit with a link. The app holds only the addresses, none of the recordings. */
+/** A place with recordings. The app holds only the addresses, none of the recordings. */
+class Source(val name: String, val files: String, val page: String)
 object Community {
-    const val SITE = "https://www.stdimension.org/MediaLib/"
-    private const val T = "effects/technology/federation/"; private const val F = "effects/computer/federation/"; private const val C = "effects/computer/cardassian/"
-    private fun era(name: String, from: String, vararg files: String) = PADD_CUES.map { it.first }.zip(files.toList()) { cue, f -> "$name/$cue" to (if (f[0] == '+') F + f.drop(1) else if (f[0] == '*') T + f.drop(1) else from + f) }
-    /** Cue to file. Screens of the station Deep Space Nine are Cardassian. */
-    val FILES: Map<String, String> = (listOf("open" to T + "tricopen", "key" to T + "deskviewer1", "result" to T + "deskviewer2", "alert" to T + "tricdeath", "scan" to T + "tricscan1", "deep" to T + "tricscan2", "medical" to T + "medicalscan") +
-        era("tng", F, "keyok1", "scrdisplay1", "scrclose1", "scrshow", "scrhide", "inputok1", "keydenied", "scrsearch", "alarm1", "alarm6") +
-        era("ds9", C, "keyok", "scrdisplay2", "scroff", "scrdisplay1", "scroff", "inputok1", "keydenied", "processing", "+alarm1", "+alarm6") +
-        era("voy", F, "keyok3", "scrdisplay1", "scrclose1", "voiceinput3", "scrhide", "inputok2", "keydenied", "scrsearch", "alarm2", "alarm6") +
-        era("film", F, "keyok5", "scrdisplay2", "scrclose2", "keyok4", "scrclose2", "keyok4", "inputfailed1", "scrsearch", "alarm2", "alarm6") +
-        // The site has nothing of Enterprise; Strange New Worlds, the same ship a few years earlier, borrows the keys of the old series.
-        listOf("tos", "snw").flatMap { era(it, F, "keypress1", "keypress3", "keypress4", "*mainscr1", "keypress6", "keypress5", "keypress7", "compaccess", "alarm1", "alarm6") }.filter { !it.first.endsWith("/yellow") } +
-        // No tricorder of that time on the site: the sensor panels of the same bridge. A yellow alert is missing too, the app plays its own.
-        listOf("tos", "snw").flatMap { listOf("tricorder-$it/key" to F + "keypress1", "tricorder-$it/result" to F + "keypress5", "tricorder-$it/scan" to T + "sensorviewer", "tricorder-$it/deep" to T + "astrogator") }).toMap().mapValues { it.value + ".wav" }
+    /** By the letter in CommunityList.kt. The author of Star Trek Dimension asks for credit with a link. */
+    val SITES = mapOf('T' to Source("TrekCore", "https://trekcore.com/audio/", "https://trekcore.com/audio/"), 'D' to Source("Star Trek Dimension", "https://www.stdimension.org/MediaLib/effects/", "https://www.stdimension.org/int/index.htm"),
+        'A' to Source("Internet Archive", "https://archive.org/download/SSE_Library_SCIFI/", "https://archive.org/details/SSE_Library_SCIFI"))
+    fun read(list: String): Map<String, List<String>> = list.lines().map { it.substringBefore("//").trim() }.filter { it.isNotEmpty() }.associate { l -> l.substringBefore('=').trim().removePrefix("~") to l.substringAfter('=').split(',').map { it.trim() }.map { s -> SITES.getValue(s[0]).files + s.drop(2).replace(" ", "%20") } }
+    /** Cue to addresses, the best first; the others are used when it is not there. */
+    val FILES: Map<String, List<String>> = read(COMMUNITY_LIST)
+    /** From a neighbouring era: the list says so. */
+    val BORROWED: Set<String> = COMMUNITY_LIST.lines().filter { it.startsWith("~") }.map { it.drop(1).substringBefore('=').trim() }.toSet()
+    /** The part of a recording that an address asks for with #from-to. */
+    fun part(url: String, c: Pcm.Clip): Pcm.Clip { val a = url.substringAfter('#', "").split('-').mapNotNull { it.toDoubleOrNull() }; if (a.size != 2) return c; val i = (a[0] * c.rate).toInt().coerceIn(0, c.x.size); return Pcm.Clip(c.rate, c.x.copyOfRange(i, (a[1] * c.rate).toInt().coerceIn(i, c.x.size))) }
+    fun site(url: String) = SITES.values.first { url.startsWith(it.files) }
     /** Another list has another stamp. */
     val STAMP: String = stampOf(FILES)
-    fun stampOf(files: Map<String, String>) = files.entries.map { it.key + "=" + it.value }.sorted().joinToString("\n").hashCode().toString(16)
+    fun stampOf(files: Map<String, List<String>>) = files.entries.map { it.key + "=" + it.value.joinToString(",") }.sorted().joinToString("\n").hashCode().toString(16)
+
+    /** Tries the sources of every cue in turn. [take] gets an address and the cues that wait for it, and answers which of them it could serve; null: the site did not answer at all, and after three times it is left alone. Returns the cues that nobody has, or null without any connection. */
+    fun gather(files: Map<String, List<String>>, step: (Int) -> Unit = { }, take: (String, List<String>) -> Set<String>?): Set<String>? {
+        val left = files.toMutableMap(); val missing = mutableSetOf<String>(); val silent = mutableMapOf<Source, Int>(); var answered = false
+        while (left.isNotEmpty()) {
+            val url = left.values.first().first(); val cues = left.filterValues { it.first() == url }.keys.toList(); val at = site(url)
+            val served = if ((silent[at] ?: 0) >= 3) emptySet() else take(url, cues).also { if (it == null) silent[at] = (silent[at] ?: 0) + 1 else { silent[at] = 0; answered = true } } ?: emptySet()
+            for (c in cues) if (c in served) left.remove(c) else { val rest = left.getValue(c).drop(1); if (rest.isEmpty()) { left.remove(c); missing += c } else left[c] = rest }
+            step((files.size - left.size) * 100 / files.size)
+        }
+        return if (answered) missing else null
+    }
 }
 
 /** The arithmetic of tools/sounds.py: any recording becomes 44.1 kHz, mono, equally loud, without clicks. */
@@ -102,7 +113,8 @@ object Pcm {
     fun cue(c: Clip, cue: String): ByteArray? {
         val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val seconds = if (loops) 20 else if (!ofDevice(cue)) 3 else 10
         var x = resample(Clip(c.rate, if (c.x.size > c.rate * seconds) c.x.copyOf(c.rate * seconds) else c.x)); if (x.size < RATE / 50) return null
-        highpass(x); if (x.maxOf { abs(it) } < .001f) return null
+        highpass(x); val top = x.maxOf { abs(it) }; if (top < .001f) return null
+        val from = x.indexOfFirst { abs(it) > .02f * top } - RATE / 200; if (from > 0) x = x.copyOfRange(from, x.size); if (x.size < RATE / 50) return null // a key must sound at once
         level(x, if (loops) .14 else if (!ofDevice(cue)) .12 else .16); if (loops) x = loop(x) else edges(x)
         val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(x.size * 2)
@@ -123,29 +135,55 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
     /** Without what an older version of the app loaded for another purpose. */
     var theirs by mutableStateOf(names(site) intersect Community.FILES.keys); private set
     private val notes = context.getSharedPreferences("sounds", 0)
+    /** Cues that no source had when it was last asked. */
+    var missing by mutableStateOf(notes.getStringSet("missing", null).orEmpty().toSet()); private set
+    /** What to tell the user about the sources, until OK. */
+    var notice by mutableStateOf(""); private set
+    var checking by mutableIntStateOf(-1); private set
+    fun read() { notice = "" }
     /** Community sounds lie here, but were loaded after the list of an older version: asked once for each list. */
     var stale by mutableStateOf(names(site).isNotEmpty() && Community.STAMP != notes.getString("loaded", null) && Community.STAMP != notes.getString("asked", null)); private set
-    fun later() { if (percent < 0) { notes.edit().putString("asked", Community.STAMP).apply(); stale = false } }
+    fun later() { if (percent < 0) { notes.edit().putString("asked", Community.STAMP).apply(); stale = false; checkOnce() } }
     /** From 0 to 100 while it loads, otherwise less than 0. */
     var percent by mutableIntStateOf(-1); private set
     private fun names(d: File): Set<String> = d.walkTopDown().filter { it.extension == "wav" }.map { it.relativeTo(d).path.removeSuffix(".wav") }.toSet()
     private fun refresh() { mine = names(own); theirs = names(site) intersect Community.FILES.keys; changed() }
     private fun put(dir: File, cue: String, bytes: ByteArray) { val f = File(dir, "$cue.wav"); f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeBytes(bytes); check(t.renameTo(f)) }
 
-    private fun work(job: suspend () -> Pair<Boolean, String>) { if (percent >= 0) return; percent = 0; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { job() }.getOrDefault(false to "CANNOT BE READ") }; percent = -1; refresh(); if (stale) later(); say(r.first, r.second) } }
+    private fun work(job: suspend () -> Pair<Boolean, String>) { if (percent >= 0) return; percent = 0; scope.launch { val r = withContext(Dispatchers.IO) { runCatching { job() }.getOrDefault(false to "CANNOT BE READ") }; percent = -1; refresh(); if (stale && notes.getString("loaded", null) == Community.STAMP) stale = false; say(r.first, r.second) } }
 
     fun download() = work {
-        val files = Community.FILES.entries.groupBy({ it.value }, { it.key }); var n = 0; var got = 0
-        for ((path, cues) in files) {
-            val clip = runCatching { fetch(Community.SITE + path) }.getOrNull()?.let { Pcm.wav(it) }
-            if (clip != null) { var ok = true; for (c in cues) { val b = Pcm.cue(clip, c); if (b == null) ok = false else put(site, c, b) }; if (ok) got++ }
-            else if (n == 2 && got == 0) return@work false to "NO CONNECTION"
-            percent = ++n * 100 / files.size
-        }
-        if (got == files.size) { site.walkTopDown().filter { it.isFile && it.relativeTo(site).path.removeSuffix(".wav") !in Community.FILES }.toList().forEach { it.delete() }; notes.edit().putString("loaded", Community.STAMP).apply() }
-        (got == files.size) to t("SOUNDS LOADED: %s OF %s", got, files.size)
+        val none = Community.gather(Community.FILES, { percent = it }) { url, cues ->
+            val b = try { fetch(url.substringBefore('#')) } catch (e: Refused) { return@gather emptySet() } catch (e: java.io.IOException) { return@gather null }
+            val clip = runCatching { Pcm.wav(b) ?: File(context.cacheDir, "sound.part").let { f -> f.writeBytes(b); try { decode(Uri.fromFile(f)) } finally { f.delete() } } }.getOrNull()?.let { Community.part(url, it) }
+            cues.filter { c -> clip != null && Pcm.cue(clip, c)?.let { put(site, c, it) } != null }.toSet()
+        } ?: return@work false to "NO CONNECTION"
+        site.walkTopDown().filter { it.isFile && it.relativeTo(site).path.removeSuffix(".wav") !in Community.FILES }.toList().forEach { it.delete() }
+        remember(none); notes.edit().putString("loaded", Community.STAMP).putInt("checked", BuildConfig.VERSION_CODE).apply()
+        val n = Community.FILES.size; none.isEmpty() to if (none.isEmpty()) t("SOUNDS LOADED: %s OF %s", n, n) else t("SOUNDS LOADED: %s OF %s", n - none.size, n) + " · " + t("NOT AVAILABLE") + ": " + none.sorted().joinToString()
     }
-    private fun fetch(url: String): ByteArray { val c = URL(url).openConnection() as HttpURLConnection; try { c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "app"); check(c.responseCode == 200); return c.inputStream.use { it.atMost(3_000_000) } } finally { c.disconnect() } }
+    private fun remember(none: Set<String>) { missing = none; notes.edit().putStringSet("missing", none).apply() }
+    private class Refused : Exception()
+    /** [Refused]: the site is there, the file is not. */
+    private fun <T> ask(url: String, method: String, use: (HttpURLConnection) -> T): T { val c = URL(url).openConnection() as HttpURLConnection; try { c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "app"); val r = c.responseCode
+        if (r >= 500) throw java.io.IOException("$r"); if (r != 200 || c.contentType.orEmpty().startsWith("text/")) throw Refused(); return use(c) } finally { c.disconnect() } }
+    private fun fetch(url: String): ByteArray = ask(url, "GET") { c -> c.inputStream.use { it.atMost(6_000_000) } }
+
+    /** Once after every update of the app, and only for those who use these sounds: is every recording still to be had? Without a connection it asks at the next start. */
+    fun checkOnce() { if (!stale && theirs.isNotEmpty() && notes.getInt("checked", 0) != BuildConfig.VERSION_CODE) check(false) }
+    fun check(asked: Boolean) { if (checking >= 0 || percent >= 0) return; checking = 0; scope.launch {
+        val bad = mutableSetOf<String>(); var n = 0; val every = Community.FILES.values.flatten().map { it.substringBefore('#') }.distinct(); val dead = mutableMapOf<Source, Int>()
+        withContext(Dispatchers.IO) { for (u in every) { val s = Community.site(u)
+            if ((dead[s] ?: 0) >= 3) bad += u else try { ask(u, "HEAD") { }; dead[s] = 0 } catch (e: Refused) { bad += u; dead[s] = 0 } catch (e: java.io.IOException) { bad += u; dead[s] = (dead[s] ?: 0) + 1 }
+            checking = ++n * 100 / every.size } }
+        checking = -1
+        if (bad.size == every.size) { if (asked) say(false, "NO CONNECTION"); return@launch }
+        notes.edit().putInt("checked", BuildConfig.VERSION_CODE).apply(); val none = Community.FILES.filterValues { l -> l.all { it.substringBefore('#') in bad } }.keys; remember(none)
+        val sites = every.groupBy { Community.site(it) }.filterValues { l -> l.all { it in bad } }.keys
+        if (bad.isEmpty()) { if (asked) say(true, "ALL SOURCES ARE AVAILABLE") }
+        else notice = listOfNotNull(if (sites.isEmpty()) null else t("This site does not answer: %s.", sites.joinToString { it.name }), t("Recordings that are not available: %s.", bad.size),
+            if (none.isEmpty()) t("Every sound still has another source.") else t("No source has these sounds: %s. Those already on this phone stay; for the others the app plays its own.", none.sorted().joinToString())).joinToString(" ")
+    } }
 
     fun choose(cue: String, uri: Uri) = work { val b = Pcm.cue(decode(uri), cue); if (b == null) false to "CANNOT BE READ" else { put(own, cue, b); true to "SOUND SAVED" } }
     /** A ZIP whose files are named like the cues. */
@@ -187,6 +225,10 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
 @Composable fun SoundsOffer(s: SoundStore) { if (!s.stale) return
     BackHandler { s.later() }
     Question("NEW COMMUNITY SOUNDS", "This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.", s.percent, { s.later() }) { s.download() } }
+/** Something is missing at the sources: said once. */
+@Composable fun SourcesNotice(s: SoundStore) { if (s.notice.isEmpty()) return
+    BackHandler { s.read() }
+    Question("SOUND SOURCES", s.notice, -1, null) { s.read() } }
 
 /** Where sounds come in: from the site, from a pack, or one by one. */
 @Composable fun Sounds(m: Model, d: Desk, close: () -> Unit) { val s = m.sound.store; val white = Color(0xFFE8E4DC)
@@ -196,8 +238,9 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             if (s.percent >= 0) Pill(t("LOADING: %s", "${s.percent} %"), LILAC, Modifier.fillMaxWidth().height(42.dp)) { }
             else Pill("DOWNLOAD COMMUNITY SOUNDS", GREEN, Modifier.fillMaxWidth().height(42.dp)) { s.download() }
-            Say(t("Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
-            Pill("OPEN THE SITE", LILAC, Modifier.fillMaxWidth().height(38.dp)) { close(); d.browsing = true; d.web.open("https://www.stdimension.org/int/index.htm"); m.openPadd("WEB") }
+            Say(t("Recordings from the series, straight from fan sites and the Internet Archive; thanks to those who keep them. If one site has a sound no longer, the next one is asked. They belong to CBS and Paramount and are neither part of this app nor offered by it."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
+            Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { for (x in Community.SITES.values) Pill(x.name, LILAC, Modifier.weight(1f).fillMaxHeight()) { close(); d.browsing = true; d.web.open(x.page); m.openPadd("WEB") } }
+            Pill(if (s.checking >= 0) t("CHECKING: %s", "${s.checking} %") else "CHECK THE SOURCES", LILAC, Modifier.fillMaxWidth().padding(top = 5.dp).height(38.dp)) { s.check(true) }
             Say(t("YOUR OWN SOUNDS"), 20.sp, PEACH, Modifier.padding(top = 14.dp))
             Say(t("They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
             Pill("LOAD A PACK", LILAC, Modifier.fillMaxWidth().height(38.dp)) { d.pickSound(null) }
@@ -206,7 +249,7 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
                 Say(title, 18.sp, PEACH, Modifier.padding(top = 12.dp, bottom = 2.dp), lines = 2)
                 for ((name, label) in cues) { val cue = prefix + name
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(40.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN"), 12.sp, LILAC) }
+                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN") + (if (cue in s.theirs && cue !in s.mine && cue in Community.BORROWED) "  ·  " + t("BORROWED") else "") + (if (cue in s.missing) "  ·  " + t("NOT AVAILABLE") else ""), 12.sp, LILAC) }
                         Pill("PLAY", LILAC, Modifier.width(74.dp).fillMaxHeight()) { m.sound.play(cue) }
                         if (cue in s.mine) Pill("REMOVE", PEACH, Modifier.width(86.dp).fillMaxHeight()) { s.remove(cue) } else Pill("CHOOSE", GREEN, Modifier.width(86.dp).fillMaxHeight()) { d.pickSound(cue) }
                     } }

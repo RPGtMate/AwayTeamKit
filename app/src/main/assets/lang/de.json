@@ -352,7 +352,6 @@
 "WORKING": "VERARBEITUNG",
 "YOUR OWN": "EIGENE DATEI",
 "YOUR OWN SOUNDS": "EIGENE SOUNDS",
-"Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "Aufnahmen aus den Serien, direkt von der Fanseite Star Trek Dimension. Vielen Dank an ihren Autor. Sie gehören CBS und Paramount und sind weder Teil dieser App noch werden sie von ihr angeboten.",
 "CONSOLE": "KONSOLE",
 "DATE": "DATUM",
 "ENTERPRISE": "ENTERPRISE",
@@ -362,5 +361,16 @@
 "THE ORIGINAL SERIES": "RAUMSCHIFF ENTERPRISE",
 "They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list.": "Sie haben Vorrang vor allen anderen und bleiben auf diesem Handy. Ein Paket ist eine ZIP-Datei mit Dateien und Ordnern, die wie in dieser Liste benannt sind.",
 "NEW COMMUNITY SOUNDS": "NEUE COMMUNITY-SOUNDS",
-"This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.": "In dieser App-Version hat sich die Liste der Aufnahmen geändert. Möchtest du sie jetzt von der Fanseite herunterladen? Die von dir hinzugefügten Sounds bleiben unverändert."
+"This version of the app uses a changed list of recordings. Load them from the fan site now? Your own sounds stay as they are.": "In dieser App-Version hat sich die Liste der Aufnahmen geändert. Möchtest du sie jetzt von der Fanseite herunterladen? Die von dir hinzugefügten Sounds bleiben unverändert.",
+"SOUND SOURCES": "AUDIOQUELLEN",
+"CHECK THE SOURCES": "QUELLEN PRÜFEN",
+"CHECKING: %s": "PRÜFUNG: %s",
+"ALL SOURCES ARE AVAILABLE": "ALLE QUELLEN SIND VERFÜGBAR",
+"NOT AVAILABLE": "NICHT VERFÜGBAR",
+"This site does not answer: %s.": "Keine Antwort von %s.",
+"Recordings that are not available: %s.": "Nicht verfügbare Aufnahmen: %s.",
+"Every sound still has another source.": "Für jeden Sound gibt es noch eine andere Quelle.",
+"No source has these sounds: %s. Those already on this phone stay; for the others the app plays its own.": "Diese Sounds sind über keine Quelle verfügbar: %s. Bereits auf diesem Smartphone gespeicherte Sounds bleiben erhalten; für die anderen spielt die App eigene Sounds ab.",
+"Recordings from the series, straight from fan sites and the Internet Archive; thanks to those who keep them. If one site has a sound no longer, the next one is asked. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "Aufnahmen aus der Serie, direkt von Fanseiten und dem Internet Archive. Danke an alle, die sie bewahren. Ist ein Sound auf einer Website nicht mehr verfügbar, fragt die App bei der nächsten nach. Die Aufnahmen gehören CBS und Paramount. Sie sind nicht Teil dieser App und werden von ihr auch nicht angeboten.",
+"BORROWED": "ENTLIEHEN"
 }

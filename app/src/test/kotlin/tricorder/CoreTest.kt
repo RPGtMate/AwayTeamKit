@@ -31,9 +31,18 @@ class CoreTest {
         assertEquals(Mark.entries.toSet(), generateSequence(Mark.TR580) { it.next() }.take(6).toSet()); assertEquals("TR580", Mark.entries[1].name) // the saved choice of older versions
     }
     @Test fun `sound names`() { assertEquals("tos/key", cueOf("My pack/tos/key.WAV")); assertEquals("tricorder-tos/scan", cueOf("tricorder-tos/scan.mp3")); assertEquals("scan", cueOf("scan.ogg")); assertEquals(null, cueOf("tos/scan.wav")); assertTrue(ofDevice("tricorder-ent/scan")); assertTrue(!ofDevice("ent/key"))
-        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet() - "tos/yellow", Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.startsWith("ent/") }) }
+        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet() - "tos/yellow" - "tos/denied", Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.endsWith("/yellow") }) }
+    @Test fun `sources take turns`() {
+        val a = "https://trekcore.com/audio/a.mp3"; val b = "https://www.stdimension.org/MediaLib/effects/b.wav"; val c = "https://archive.org/download/SSE_Library_SCIFI/c.mp3"
+        assertEquals(emptySet<String>(), Community.gather(mapOf("x" to listOf(a, b), "y" to listOf(b))) { u, q -> if (u == a) emptySet() else q.toSet() }) // gone at the first, there at the second
+        assertEquals(setOf("x"), Community.gather(mapOf("x" to listOf(a, b), "y" to listOf(c))) { u, q -> if (u == c) q.toSet() else emptySet() })
+        assertNull(Community.gather(mapOf("x" to listOf(a, b), "y" to listOf(c))) { _, _ -> null }) // no connection
+        var asked = 0; val many = (1..20).associate { "k$it" to listOf("https://trekcore.com/audio/$it.mp3", b) }
+        assertEquals(emptySet<String>(), Community.gather(many) { u, q -> if (u == b) q.toSet() else { asked++; null } }); assertEquals(3, asked) // a silent site is left alone
+        assertEquals(listOf(1f, 2f), Community.part("$a#0.1-0.3", Pcm.Clip(10, FloatArray(5) { it.toFloat() })).x.toList()); assertEquals(5, Community.part(a, Pcm.Clip(10, FloatArray(5))).x.size)
+    }
 
-    @Test fun `stamp of the sound list`() { val f = Community.FILES; assertEquals(Community.STAMP, Community.stampOf(f.entries.reversed().associate { it.key to it.value })); assertTrue(Community.STAMP != Community.stampOf(f - "scan")); assertTrue(Community.STAMP != Community.stampOf(f + ("scan" to "other.wav"))) }
+    @Test fun `stamp of the sound list`() { val f = Community.FILES; assertEquals(Community.STAMP, Community.stampOf(f.entries.reversed().associate { it.key to it.value })); assertTrue(Community.STAMP != Community.stampOf(f - "scan")); assertTrue(Community.STAMP != Community.stampOf(f + ("scan" to listOf("other.wav")))) }
     @Test fun `computed sounds`() { val at = java.io.File("src/main/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm", "yellow")
         assertEquals(all.map { "$it.wav" }.toSet(), at.walkTopDown().filter { it.isFile }.map { it.relativeTo(at).path }.toSet())
         for (e in listOf("", "ent/", "snw/", "tos/")) { val x = listOf("alarm", "yellow", if (e.isEmpty()) "alert" else "denied").map { java.io.File(at, "$e$it.wav").readBytes().toList() }; assertEquals(3, x.toSet().size); assertTrue(x[0].size < 44 + 44100 * 2 * 2.6) } } // the red alert comes every 2.6 s
@@ -108,7 +117,7 @@ class CoreTest {
     }
     private fun assertEquals(want: Int, got: Int, by: Int) = assertTrue("$want $got", kotlin.math.abs(want - got) <= by)
     @Test fun `each cue has a recording and a place`() {
-        assertEquals(7 + 6 * PADD_CUES.size - 2 + 8, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
+        assertEquals(79, Community.FILES.size); assertTrue(Community.FILES.keys.containsAll(Community.BORROWED)); assertEquals(COMMUNITY_LIST.lines().count { " = " in it }, Community.FILES.size); assertTrue(Community.FILES["tos/alarm"] != Community.FILES["tng/alarm"]); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
 }

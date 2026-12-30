@@ -2,6 +2,7 @@
 # publish.sh VERSION APK "what is new": copies this project without private/ to the public one, checks it, and pushes source, APK, latest.json and the tag.
 set -e; V=$1; APK=${2:A}; NEWS=$3; W=${0:A:h:h}; A=$W/../AwayTeamKit; T=$'\n\n'"${TRAILER:-}"
 [[ -z $(git -C $W status --porcelain) ]] || { echo "commit first"; exit 1; }
+python3 -I $W/tools/check_sources.py || { echo "sounds without a source, stopped"; exit 1; }
 cd $A; git checkout -q main; git rm -rq --cached .; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +; git -C $W archive HEAD -- . ':!private' | tar x -C $A; git add -A
 if git grep --cached -nIiE "$(whoami)|/Users/[a-z]|192\.168\.|BEGIN [A-Z ]*PRIVATE" -- . ':!tools/publish.sh'; then echo "private data, stopped"; exit 1; fi
 export GIT_COMMITTER_NAME=RPGtMate GIT_COMMITTER_EMAIL=RPGtMate@users.noreply.github.com GIT_AUTHOR_NAME=RPGtMate GIT_AUTHOR_EMAIL=RPGtMate@users.noreply.github.com

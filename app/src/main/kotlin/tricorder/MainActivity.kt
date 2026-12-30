@@ -75,7 +75,7 @@ class MainActivity : ComponentActivity() {
         d = Desk(Web(this, pick), Web(this, pick, creator) { u -> d.browsing = true; d.web.open(u); m.page = "WEB" }, creator, Notes(this), Folder(this), { file.launch(arrayOf("text/*", "application/octet-stream")) }, { folder.launch(null) }, ::askHealth, { bluetoothRights.launch(Health.BLUETOOTH) }, { runCatching { saveTo.launch("awayteamkit-" + java.time.LocalDate.now() + ".zip") } }, { runCatching { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } }, this)
         u = Updater(applicationContext, lifecycleScope) { ok, s -> tell(ok, s) }; d.updater = u
         d.pickSound = { cue -> soundFor = cue; runCatching { sound.launch(if (cue == null) arrayOf("application/zip", "application/octet-stream") else arrayOf("audio/*", "application/ogg", "application/octet-stream")) } }
-        if (saved == null) { take(intent); u.check() }
+        if (saved == null) { take(intent); u.check(); m.sound.store.checkOnce() }
         setContent {
             LaunchedEffect(m.view) { requestedOrientation = if (m.view == View.DEVICE) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
             LaunchedEffect(m.lid) {
@@ -99,7 +99,7 @@ class MainActivity : ComponentActivity() {
                         PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
                     }
                 }
-            }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; if (u.offer != null) UpdateOffer(u) else if (!d.sounds) SoundsOffer(m.sound.store)
+            }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; if (u.offer != null) UpdateOffer(u) else if (!d.sounds) { SoundsOffer(m.sound.store); SourcesNotice(m.sound.store) } else SourcesNotice(m.sound.store)
                 if (m.view != View.PADD && !d.sounds && d.status.isNotEmpty()) { // the PADD and the list of sounds show it themselves
                     LaunchedEffect(d.status) { kotlinx.coroutines.delay(6000); d.status = "" }
                     Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp), androidx.compose.ui.Alignment.TopCenter) { Say(t(d.status), 18.sp, GREEN, Modifier.background(Color.Black, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp), lines = 2) } } }
