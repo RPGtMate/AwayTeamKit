@@ -44,12 +44,16 @@ import java.time.ZonedDateTime
 import java.util.Date
 
 /** The colours of the panels: warm in The Next Generation, bluer later, the station and the films have their own. */
-class Look(val a: Color, val b: Color, val c: Color, val d: Color, val title: Color, val text: Color)
+class Look(val a: Color, val b: Color, val c: Color, val d: Color, val title: Color, val text: Color, val skin: Skin = Skin.LCARS, val back: Color = Color.Black) { fun on(o: Look) = Look(a, b, c, d, title, text, o.skin, o.back) }
 val LOOKS = mapOf(
     Era.TNG to Look(Color(0xFFFF9C42), Color(0xFFCC99CC), Color(0xFFF2B58A), Color(0xFF9C9CFF), Color(0xFFFF9C42), Color(0xFFFFD9A8)),
     Era.DS9 to Look(Color(0xFFD9A441), Color(0xFF7FA69B), Color(0xFFC46A3C), Color(0xFF8FB8C9), Color(0xFFE8BD63), Color(0xFFE9DDBB)),
     Era.VOY to Look(Color(0xFF7E9DF0), Color(0xFFB9A3E3), Color(0xFFF1B65A), Color(0xFF6FC3D8), Color(0xFFAEC3FF), Color(0xFFDCE4FF)),
-    Era.FILM to Look(Color(0xFF5C93C4), Color(0xFF9DBAD1), Color(0xFF39597F), Color(0xFFB7C8D6), Color(0xFF9CD0F5), Color(0xFFD5E6F2))
+    Era.FILM to Look(Color(0xFF5C93C4), Color(0xFF9DBAD1), Color(0xFF39597F), Color(0xFFB7C8D6), Color(0xFF9CD0F5), Color(0xFFD5E6F2)),
+    // Enterprise: blue, yellow and red keys on grey. Strange New Worlds: amber and cyan on black glass. The old series: jewels in all colours.
+    Era.ENT to Look(Color(0xFF7EC3F2), Color(0xFFF3D36B), Color(0xFFF08A72), Color(0xFFBFD3E6), Color(0xFFD9ECFF), Color(0xFFE6EEF5), Skin.NX, Color(0xFF0A1030)),
+    Era.SNW to Look(Color(0xFFF4A94A), Color(0xFF5CD3E4), Color(0xFFE2574A), Color(0xFFD9DEE1), Color(0xFFFFC777), Color(0xFFF3E9DA), Skin.SNW, Color(0xFF05080B)),
+    Era.TOS to Look(Color(0xFFFFC43A), Color(0xFFFF7A3C), Color(0xFF5FCF74), Color(0xFF5AAEFF), Color(0xFFFFE08A), Color(0xFFEFE9DC), Skin.TOS, Color(0xFF0B1016))
 )
 /** The two alerts: red sounds until it ends, yellow sounds once and then only shows. */
 enum class Alert(val title: String, val cue: String, val color: Color, val look: Look) {
@@ -69,7 +73,7 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     val prefs = context.getSharedPreferences("padd", 0); val pages = File(context.filesDir, "pages")
     var updater: Updater? = null; var legal by mutableStateOf(false); var page by mutableStateOf<String?>(null)
     var sounds by mutableStateOf(false); var pickSound: (String?) -> Unit = { }
-    var status by mutableStateOf(""); var wide by mutableStateOf(false); var alert by mutableStateOf<Alert?>(null)
+    var status by mutableStateOf(""); var wide by mutableStateOf(false); var light by mutableIntStateOf(prefs.getInt("light", LIGHTS - 1)); private set; var alert by mutableStateOf<Alert?>(null)
     private var web1 by mutableStateOf(false); private var crew1 by mutableStateOf(false); private val narrow = context.resources.configuration.smallestScreenWidthDp < 600
     /** On a phone a page gets the whole width. */
     var browsing: Boolean get() = web1; set(v) { if (v != web1 && narrow) wide = v; web1 = v }
@@ -78,6 +82,7 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     var reading by mutableStateOf<Pair<String, String>?>(null)
     var tree by mutableStateOf(prefs.getString("tree", null)?.let(Uri::parse)); val path = mutableStateListOf<Entry>()
     val marks = mutableStateListOf<Pair<String, String>>().apply { val s = prefs.getString("marks", null); if (s == null) addAll(listOf("STA CHARACTER CREATOR" to STA_ONLINE, "MEMORY ALPHA" to "https://memory-alpha.fandom.com", "CONTINUING MISSION" to "https://continuingmissionsta.com")) else s.lines().filter { '\t' in it }.forEach { add(it.substringBefore('\t') to it.substringAfter('\t')) } }
+    fun dim(to: Int) { light = to; prefs.edit().putInt("light", to).apply() }
     fun saveMarks() = prefs.edit().putString("marks", marks.joinToString("\n") { it.first.replace(Regex("\\s+"), " ") + "\t" + it.second }).apply()
     fun widen() { if (narrow) wide = true }
     fun useTree(u: Uri) { tree = u; path.clear(); prefs.edit().putString("tree", u.toString()).apply() }
@@ -86,7 +91,7 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
 private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SCANS", "SETUP")
 
 @Composable fun Padd(m: Model, d: Desk) {
-    val look = d.alert?.look ?: LOOKS.getValue(m.era)
+    val plain = LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
     LaunchedEffect(d.alert) { val a = d.alert ?: return@LaunchedEffect; do { m.tone(a.cue); delay(2600) } while (a == Alert.RED) }
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
     fun go(p: String) { m.tone("open"); m.page = p }
@@ -105,9 +110,10 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
         }
     }
     CompositionLocalProvider(LocalLook provides look) {
-        Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().imePadding().padding(6.dp)) {
+        Column(Modifier.fillMaxSize().background(if (look.skin == Skin.LCARS) Color.Black else mix(look.skin.hull, Color.Black, .45f)).safeDrawingPadding().imePadding().padding(6.dp)) {
             val page: @Composable (Modifier) -> Unit = { mod -> Box(mod.clipToBounds0()) { Page(m, d, ::go) } }
             if (d.wide) { page(Modifier.weight(1f).fillMaxWidth()); Row(Modifier.height(34.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("PANELS", look.a, Modifier.width(110.dp).fillMaxHeight()) { m.tone("key"); d.wide = false }; Bar(look.b, Modifier.weight(1f)) } }
+            else if (look.skin != Skin.LCARS) Console(m, d, look, PAGES, ::go, page)
             else {
                 val rail = 92.dp; val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480
                 Elbow(look.a, rail, true, Modifier.fillMaxWidth().height(58.dp)) { Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
@@ -142,9 +148,11 @@ val LocalLook = staticCompositionLocalOf { LOOKS.getValue(Era.TNG) }
 private fun Modifier.button(name: String, press: () -> Unit) = semantics { contentDescription = name }.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = press)
 @Composable fun Say(s: String, size: TextUnit, color: Color, modifier: Modifier = Modifier, bold: Boolean = false, lines: Int = 1) =
     BasicText(s, modifier, TextStyle(color, size, if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = face(s), textDirection = androidx.compose.ui.text.style.TextDirection.Content), overflow = TextOverflow.Ellipsis, maxLines = lines)
-@Composable fun Pill(s: String, color: Color, modifier: Modifier = Modifier, press: () -> Unit) { val w = t(s); Box(modifier.clip(RoundedCornerShape(50)).background(color).button(w, press).padding(horizontal = 9.dp), Alignment.Center) {
-    // A longer word gets smaller letters.
-    BasicText(w, style = TextStyle(Color.Black, 15.sp, FontWeight.Bold, fontFamily = face(w)), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 15.sp, .5.sp)) } }
+@Composable fun Pill(s: String, color: Color, modifier: Modifier = Modifier, press: () -> Unit) { val w = t(s); val skin = LocalLook.current.skin; Box((if (skin == Skin.LCARS) modifier.clip(RoundedCornerShape(50)).background(color) else modifier.drawBehind { cap(color, skin) }).button(w, press).padding(horizontal = 9.dp), Alignment.Center) {
+    Fit(w, Color.Black) } }
+/** A longer word gets smaller letters. */
+@Composable fun Fit(w: String, color: Color) = BasicText(w, style = TextStyle(color, 15.sp, FontWeight.Bold, fontFamily = face(w)), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 15.sp, .5.sp))
+fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
 @Composable private fun Bar(color: Color, modifier: Modifier) = Box(modifier.fillMaxHeight().background(color))
 /** The corner that joins the bar with the row of panels. */
 @Composable private fun Elbow(color: Color, rail: Dp, top: Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) = Box(modifier.drawBehind {
@@ -156,7 +164,7 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
 /** One entry of a list: a coloured cap, the name and what can be done. */
 @Composable private fun Item(name: String, below: String, color: Color, press: () -> Unit, own: Boolean = false, end: (@Composable () -> Unit)? = null) { val l = LocalLook.current; val title = if (own) name else t(name); val sub = t(below)
     Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).heightIn(min = 46.dp).height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-        Row(Modifier.weight(1f).fillMaxHeight().button(title, press), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(14.dp).fillMaxHeight().clip(RoundedCornerShape(topStart = 23.dp, bottomStart = 23.dp)).background(color)); Column(Modifier.padding(start = 9.dp)) { Say(title, 17.sp, l.text); if (sub.isNotEmpty()) Say(sub, 13.sp, l.b, lines = 2) } }
+        Row(Modifier.weight(1f).fillMaxHeight().button(title, press), verticalAlignment = Alignment.CenterVertically) { Box(if (l.skin == Skin.LCARS) Modifier.width(14.dp).fillMaxHeight().clip(RoundedCornerShape(topStart = 23.dp, bottomStart = 23.dp)).background(color) else Modifier.width(18.dp).height(28.dp).drawBehind { cap(color, l.skin) }); Column(Modifier.padding(start = 9.dp)) { Say(title, 17.sp, l.text); if (sub.isNotEmpty()) Say(sub, 13.sp, l.b, lines = 2) } }
         end?.invoke()
     } }
 /** A key that opens a list; the chosen one is marked. */
@@ -170,7 +178,7 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
 /** The first tap asks, the second one does it. */
 @Composable private fun Delete(m: Model, done: () -> Unit) { var sure by remember { mutableStateOf(false) }; LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }; Pill(if (sure) "SURE?" else "DELETE", if (sure) Color(0xFFE0342C) else LocalLook.current.c, Modifier.height(32.dp).padding(start = 6.dp)) { if (sure) { m.tone("close"); done() } else { m.tone("denied"); sure = true } } }
 @Composable private fun Field(state: TextFieldState, hint: String, modifier: Modifier, one: Boolean = true, go: (() -> Unit)? = null) { val l = LocalLook.current
-    BasicTextField(state, modifier.border(1.5.dp, l.b, RoundedCornerShape(if (one) 50 else 4)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = t(hint) }, textStyle = TextStyle(l.text, 17.sp), cursorBrush = SolidColor(l.a), lineLimits = if (one) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+    BasicTextField(state, modifier.border(1.5.dp, l.b, RoundedCornerShape(if (one && l.skin == Skin.LCARS) 50 else 4)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = t(hint) }, textStyle = TextStyle(l.text, 17.sp), cursorBrush = SolidColor(l.a), lineLimits = if (one) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
         keyboardOptions = KeyboardOptions(imeAction = if (go != null) ImeAction.Go else ImeAction.Default, keyboardType = if (go != null) KeyboardType.Uri else KeyboardType.Text), onKeyboardAction = go?.let { g -> KeyboardActionHandler { g() } },
         decorator = TextFieldDecorator { inner -> Box { if (state.text.isEmpty()) Say(t(hint), 16.sp, l.b.copy(.6f)); inner() } }) }
 
@@ -178,7 +186,10 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
 @Composable private fun Home(m: Model, d: Desk, go: (String) -> Unit) { val l = LocalLook.current
     var now by remember { mutableStateOf(ZonedDateTime.now()) }; LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(); delay(1000) } }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        Say(t("STARDATE"), 15.sp, l.b); Say("%.1f".format(java.util.Locale.ROOT, stardate(now.year, now.dayOfYear, now.toLocalDate().lengthOfYear(), now.toLocalTime().toSecondOfDay() / 86400f)), 44.sp, l.title)
+        val part = now.toLocalTime().toSecondOfDay() / 86400f
+        // Enterprise used the calendar of Earth; the old series and the years before it had four figures.
+        if (m.era == Era.ENT) { Say(t("DATE"), 15.sp, l.b); Say(now.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)), 34.sp, l.title) }
+        else { Say(t("STARDATE"), 15.sp, l.b); Say("%.1f".format(java.util.Locale.ROOT, if (m.era.console) stardateOld(now.toLocalDate().toEpochDay(), part) else stardate(now.year, now.dayOfYear, now.toLocalDate().lengthOfYear(), part)), 44.sp, l.title) }
         Line("SHIP TIME", "%02d:%02d:%02d".format(now.hour, now.minute, now.second)); Line("ERA", t(m.era.title)); Line("NOTES", "${d.notes.all().size}"); Line("CREW AND SHIPS", "${d.creator.people.size}"); Line("RECORDED SCANS", "${m.scans.size}")
         Spacer(Modifier.height(12.dp))
         for ((i, x) in listOf("NEW NOTE" to "NOTES", "CREW MANIFEST" to "CREW", "OPEN A DOCUMENT" to "READER", "SUBSPACE NETWORK" to "WEB").withIndex()) Item(x.first, "", listOf(l.a, l.b, l.c, l.d)[i], { if (x.second == "NOTES") d.note = d.notes.create(); go(x.second) })
@@ -282,8 +293,8 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
         Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
-        Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.entries) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { m.choose(e) })
-        Say(t("TRICORDER"), 18.sp, l.title, Modifier.padding(top = 8.dp)); for (k in Mark.entries) Item("${k.title} TRICORDER ${k.roman}", (if (m.mark == k) t("ACTIVE") + "  ·  " else "") + t(k.seen), if (m.mark == k) l.title else l.c, { m.tone("ok"); m.take(k) }, own = true)
+        Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { m.choose(e) })
+        Say(t("TRICORDER"), 18.sp, l.title, Modifier.padding(top = 8.dp)); for (k in Mark.BY_YEAR) Item(k.full, (if (m.mark == k) t("ACTIVE") + "  ·  " else "") + t(k.seen), if (m.mark == k) l.title else l.c, { m.tone("ok"); m.take(k) }, own = true)
         Switch("SOUND", !m.muted) { m.flipMute() }; if (m.sound.hasOriginal) Switch("SOUND SET", m.original, "LOADED", "SYNTH") { m.flipOriginal() }
         Pill("LOAD SOUNDS", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); d.sounds = true }
         Switch("VIBRATION", m.haptic) { m.flipHaptic() }; Switch("SCAN KEY", m.tapToScan, "TAP", "HOLD") { m.flipTap() }; Switch("LESS MOVEMENT", m.calm) { m.flipCalm() }

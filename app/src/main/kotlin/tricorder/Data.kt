@@ -101,3 +101,5 @@ data class Scan(val time: Long, val title: String, val live: Boolean, val lines:
 
 /** The usual count of the 24th century for a real moment: 2364 (year one of TNG) is 41000, and 1987 was its first year on air. */
 fun stardate(year: Int, dayOfYear: Int, daysInYear: Int, partOfDay: Float): Float = 41000f + (year - 1987) * 1000f + (dayOfYear - 1 + partOfDay) / daysInYear * 1000f
+/** Four figures and one for the time of day, one more each day, as the writers of the old series were told; counted from its first evening on air. */
+fun stardateOld(day: Long, part: Float): Float = 1000 + (day + 1211).mod(9000L) + part

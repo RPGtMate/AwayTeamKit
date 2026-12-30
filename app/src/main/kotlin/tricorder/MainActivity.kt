@@ -93,9 +93,9 @@ class MainActivity : ComponentActivity() {
                         PlainKey("ENLARGE", t("FULL SCREEN"), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { if (m.lid == Lid.CLOSED) m.toggleLid(); m.view = View.FULL }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(42.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlainKey("MARK", m.mark.title, LILAC, pen, Modifier.weight(1f).fillMaxHeight()) { m.press("MARK"); m.take(Mark.entries[(m.mark.ordinal + 1) % 3]) }
+                        PlainKey("MARK", m.mark.title, LILAC, pen, Modifier.weight(1f).fillMaxHeight()) { m.press("MARK"); m.take(m.mark.next()) }
                         PlainKey("KIND", t(if (m.medical) "MEDICAL" else "SCIENCE"), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(!m.medical) }
-                        PlainKey("PADD", "PADD", PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
+                        PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
                     }
                 }
             }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; UpdateOffer(u) }

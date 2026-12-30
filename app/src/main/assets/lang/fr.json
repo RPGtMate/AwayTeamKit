@@ -353,5 +353,12 @@
 "YOUR OWN": "PERSONNEL",
 "YOUR OWN SOUNDS": "VOS SONS",
 "Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "Enregistrements tirés des séries, provenant directement de Star Trek Dimension, un site de fans. Merci à son auteur. Ils appartiennent à CBS et Paramount et ne font pas partie de cette application, qui ne les propose pas non plus.",
-"They go before all others and stay on this phone. A pack is a ZIP with files named as in this list; those of the PADD lie in a folder tng, ds9, voy or film.": "Ils sont prioritaires sur tous les autres sons et restent sur ce téléphone. Un pack est une archive ZIP contenant des fichiers nommés comme dans cette liste ; ceux du PADD se trouvent dans un dossier nommé tng, ds9, voy ou film."
+"CONSOLE": "CONSOLE",
+"DATE": "DATE",
+"ENTERPRISE": "ENTERPRISE",
+"PAGE": "PAGE",
+"PROBE": "SONDE",
+"STRANGE NEW WORLDS": "STRANGE NEW WORLDS",
+"THE ORIGINAL SERIES": "LA SÉRIE ORIGINALE",
+"They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list.": "Ils ont la priorité sur tous les autres et restent sur ce téléphone. Un pack est une archive ZIP contenant des fichiers et dossiers nommés comme dans cette liste."
 }

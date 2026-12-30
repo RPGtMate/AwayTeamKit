@@ -21,7 +21,12 @@ import kotlin.random.Random
 
 enum class View { DEVICE, FULL, PADD }
 enum class Graph { SPECTRUM, TRACE, NUMBERS }
-enum class Era(val title: String) { TNG("THE NEXT GENERATION"), DS9("DEEP SPACE NINE"), VOY("VOYAGER"), FILM("TNG FILMS") }
+/** The order is that of the saved choice; the lists show them by [year]. */
+enum class Era(val title: String, val year: Int = 2364) { TNG("THE NEXT GENERATION"), DS9("DEEP SPACE NINE"), VOY("VOYAGER"), FILM("TNG FILMS"), ENT("ENTERPRISE", 2151), SNW("STRANGE NEW WORLDS", 2259), TOS("THE ORIGINAL SERIES", 2266);
+    /** Before the panels of the 24th century: a console with keys and knobs. */
+    val console get() = year < 2300
+    companion object { val BY_YEAR by lazy { entries.sortedBy { it.year } } }
+}
 
 class Model(private val context: Context, val health: Health, scope: kotlinx.coroutines.CoroutineScope, private val tell: (Boolean, String) -> Unit) : SensorEventListener {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -55,10 +60,11 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     var ownScale by mutableStateOf(true); private set
     var probeOut by mutableStateOf(false); private set
     var message by mutableStateOf(""); private set
-    /** What the keys do instead of what stands on them. */
-    var labels by mutableStateOf(false)
-    var mark by mutableStateOf(Mark.entries[prefs.getInt("mark", 1).coerceIn(0, 2)]); private set
-    fun take(next: Mark) { stopFirst(); probeOut = false; mark = next; prefs.edit().putInt("mark", next.ordinal).apply() }
+    var mark by mutableStateOf(Mark.entries[prefs.getInt("mark", 1).coerceIn(0, Mark.entries.size - 1)]); private set
+    fun take(next: Mark) { stopFirst(); probeOut = false; mark = next; labels = next.classic; prepare(); prefs.edit().putInt("mark", next.ordinal).apply() }
+    /** What the keys do instead of what stands on them; the older devices have no prints, so there it is on. */
+    var labels by mutableStateOf(mark.classic)
+    val desk get() = if (era.console) "CONSOLE" else "PADD"
     val scans = mutableStateListOf<Scan>()
 
     private inner class Saved(private val key: String, default: Boolean) { var it by mutableStateOf(prefs.getBoolean(key, default)); fun flip() { it = !it; prefs.edit().putBoolean(key, it).apply(); apply() } }
@@ -78,17 +84,18 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
         if (store.exists()) runCatching { scans += scans(store.readText()) }.onFailure { aside(store) }
         prepare(); fresh()
     }
-    private fun prepare() = sound.prepare(listOf("open", "close", "key", "result", "alert") + PADD_CUES.map { padd(it.first) })
+    private fun mine(cue: String) = if (mark.classic) mark.folder + "/" + cue else cue
+    private fun prepare() = sound.prepare(listOf("open", "close", "key", "result", "alert").map(::mine) + PADD_CUES.map { padd(it.first) })
     private fun apply() { sound.muted = muted; sound.original = original }
 
     // --- the machine
     private fun sync() { lid = machine.lid }
     private fun effect(fx: Fx) { when (fx) {
-        Fx.OPEN -> { if (owner) { health.refresh(); health.connect() }; sound.play("open") }
-        Fx.CLOSE -> { replay = null; health.disconnect(); probeOut = false; message = ""; sound.play("close") }
-        Fx.LOOP_ON -> sound.loop(if (medical) "medical" else if (live) "scan" else "deep")
+        Fx.OPEN -> { if (owner) { health.refresh(); health.connect() }; sound.play(mine("open")) }
+        Fx.CLOSE -> { replay = null; health.disconnect(); probeOut = false; message = ""; sound.play(mine("close")) }
+        Fx.LOOP_ON -> sound.loop(mine(if (medical) "medical" else if (live) "scan" else "deep"))
         Fx.LOOP_OFF -> sound.stop()
-        Fx.RESULT -> { buzz(35); sound.play(if (!live && finding.nothing) "alert" else "result") }
+        Fx.RESULT -> { buzz(35); sound.play(mine(if (!live && finding.nothing) "alert" else "result")) }
         Fx.SENSORS_ON -> { time = 0f; message = ""; raw = Float.NaN; if (owner) { health.refresh(); health.connect() }; if (live) { trace.clear(); probe?.let { sensors.registerListener(this, sensors.getDefaultSensor(it.type), SensorManager.SENSOR_DELAY_GAME) } } else fresh() }
         Fx.SENSORS_OFF -> sensors.unregisterListener(this)
     } }
@@ -142,7 +149,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
 
     fun press(key: String) {
         if (key == "PWR") return toggleLid()
-        buzz(12); sound.play("key"); if (key !in setOf("FWD", "RVS", "ID", "INTRSHP", "EMRG")) replay = null
+        buzz(12); sound.play(mine("key")); if (key !in setOf("FWD", "RVS", "ID", "INTRSHP", "EMRG")) replay = null
         when (key) {
             "ALPHA" -> pick(0); "BETA" -> pick(1); "GAMMA" -> pick(2); "DELTA" -> pick(3)
             "F1/F2" -> if (medical) step(1) else if (live) show(Scene.SPECTRUM) else probe?.let(::use) ?: say(t("NO SENSORS"))
@@ -154,7 +161,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
             "LIBRARY" -> openPadd("SCANS"); "ACPT" -> openPadd("HOME")
             "INTRSHP" -> (replay ?: scans.firstOrNull())?.let { send(text(it)) } ?: say(t("NOTHING RECORDED"))
             // On board it sends the whole memory to the ship at once.
-            "EMRG" -> if (scans.isEmpty()) { sound.play("alert"); say(t("NOTHING RECORDED")) } else { sound.play("alert"); send(scans.joinToString("\n\n") { text(it) }) }
+            "EMRG" -> if (scans.isEmpty()) { sound.play(mine("alert")); say(t("NOTHING RECORDED")) } else { sound.play(mine("alert")); send(scans.joinToString("\n\n") { text(it) }) }
             "FWD" -> play(-1); "RVS" -> play(1)
             "INPUT" -> record()
             "ERASE" -> { stopFirst(); trace.clear(); before = null; zero = 0f; say(t("CLEARED")) }

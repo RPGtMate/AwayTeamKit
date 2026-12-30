@@ -6,7 +6,7 @@ STAR TREK and related marks are trademarks of CBS Studios Inc. Copyright in Star
 
 Star Trek Adventures is a role-playing game published by Modiphius Entertainment Ltd. The tricorder and the PADD contain none of its rule texts. The character creator in this app is an independent work with its own authors and terms; it uses parts of the rules and names of the game, which belong to Modiphius Entertainment Ltd.
 
-The author of this app claims rights only in the app's own program code and texts, and can license only those. No rights in Star Trek are granted. Fonts and software of others have their own licences, shown in this list.
+The author of this app claims rights only in the app's own program code and texts, and licenses only those, under the MIT licence. No rights in Star Trek are granted. Fonts and software of others have their own licences, shown in this list.
 
 The app contains no sound recordings of the series. If you load some, they stay the property of their owners and are for your private use.
 

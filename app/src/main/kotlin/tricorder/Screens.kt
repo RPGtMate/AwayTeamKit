@@ -16,8 +16,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-val CYAN = Color(0xFF45DDF5)
-val AMBER = Color(0xFFFFC94A)
+/** The two colours of the readings: each device has its own. */
+private var CYAN = Color(0xFF45DDF5); private var AMBER = Color(0xFFFFC94A)
+private fun ink(m: Model) { when (m.mark) {
+    Mark.ENT -> { CYAN = if (m.medical) Color(0xFF6FB4FF) else Color(0xFF4DF27A); AMBER = Color(0xFFBFE0FF) }
+    Mark.SNW -> { CYAN = Color(0xFF5CE0EE); AMBER = Color(0xFFF4B860) }
+    Mark.TOS -> { CYAN = Color(0xFF9CCBFF); AMBER = Color(0xFFFF9F55) }
+    else -> { CYAN = Color(0xFF45DDF5); AMBER = Color(0xFFFFC94A) }
+} }
 private val VIOLET = Color(0xFF8E6BC8)
 val RED = Color(0xFFFF6A55)
 
@@ -39,7 +45,7 @@ class Pen(private val face: Typeface, private val other: Typeface = face, privat
 
 /** The display. It fills any [r]: small in the device, wide or tall when enlarged. */
 fun DrawScope.display(m: Model, pen: Pen, r: Rect) = with(pen) {
-    m.beats // read, so that each frame of a scan is drawn
+    m.beats; ink(m) // read, so that each frame of a scan is drawn
     val tall = r.height > r.width; val u = if (tall) r.width / 230f else min(r.width / 301f, r.height / 196f); val pad = 11 * u
     val on = m.lid == Lid.SCANNING; val done = m.lid == Lid.RESULT; val live = m.live && m.probe != null; val old = m.replay
     val x0 = r.left + pad; val x1 = r.right - pad; var y = r.top + 17 * u
@@ -68,7 +74,7 @@ fun DrawScope.display(m: Model, pen: Pen, r: Rect) = with(pen) {
         Scene.ENERGY -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); wave(m, b, u) }
         else -> bars(pen, rows, body, u, on, m.time)
     }
-    val say = when { m.message.isNotEmpty() -> m.message; old != null -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(old.time)); on -> t("SCANNING") + "  %.1f s".format(m.time); done && !m.live && m.finding.nothing -> t("NO LIFE SIGNS"); done -> t("SCAN COMPLETE"); m.view == View.DEVICE && !m.labels -> t("ID: WHAT THE KEYS DO"); else -> "" }
+    val say = when { m.message.isNotEmpty() -> m.message; old != null -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(old.time)); on -> t("SCANNING") + "  %.1f s".format(m.time); done && !m.live && m.finding.nothing -> t("NO LIFE SIGNS"); done -> t("SCAN COMPLETE"); m.view == View.DEVICE && !m.labels && !m.mark.classic -> t("ID: WHAT THE KEYS DO"); else -> "" }
     text(say, x0, foot + 3 * u, 12 * u, if (on) GREEN else AMBER, room = (x1 - x0) * .78f)
     if (m.scans.isNotEmpty()) text(if (old != null) "${m.scans.indexOf(old) + 1} / ${m.scans.size}" else t("REC %s", m.scans.size), x1, foot + 3 * u, 10 * u, CYAN.copy(.6f), Paint.Align.RIGHT)
 }

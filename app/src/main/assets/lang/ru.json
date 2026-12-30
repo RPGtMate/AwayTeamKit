@@ -353,5 +353,12 @@
 "YOUR OWN": "ВАШ ФАЙЛ",
 "YOUR OWN SOUNDS": "ВАШИ ЗВУКИ",
 "Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it.": "Записи из сериалов — прямо с фан-сайта Star Trek Dimension. Спасибо его автору. Они принадлежат CBS и Paramount, не входят в состав этого приложения и не предлагаются им.",
-"They go before all others and stay on this phone. A pack is a ZIP with files named as in this list; those of the PADD lie in a folder tng, ds9, voy or film.": "Они имеют приоритет перед всеми другими звуками и остаются на этом телефоне. Набор — это ZIP-архив с файлами, имена которых указаны в этом списке; файлы PADD лежат в папке с именем tng, ds9, voy или film."
+"CONSOLE": "ПУЛЬТ",
+"DATE": "ДАТА",
+"ENTERPRISE": "ЭНТЕРПРАЙЗ",
+"PAGE": "СТРАНИЦА",
+"PROBE": "ЗОНД",
+"STRANGE NEW WORLDS": "СТРАННЫЕ НОВЫЕ МИРЫ",
+"THE ORIGINAL SERIES": "ОРИГИНАЛЬНЫЙ СЕРИАЛ",
+"They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list.": "Они имеют приоритет перед остальными и хранятся на этом телефоне. Набор — это ZIP-архив с файлами и папками, названными как в этом списке."
 }

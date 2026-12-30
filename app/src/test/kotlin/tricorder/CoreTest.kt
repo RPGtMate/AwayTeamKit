@@ -25,6 +25,14 @@ class CoreTest {
     @Test fun `trace keeps the newest`() { val t = Trace(4); assertTrue(t.last.isNaN()); (1..6).forEach { t.add(it.toFloat()) }; assertEquals(listOf(3f, 4f, 5f, 6f), t.toList()); assertEquals(6f, t.last, 0f); assertEquals(3f, t.min, 0f) }
     @Test fun `stardate`() { assertEquals(41000f, stardate(1987, 1, 365, 0f), .1f); assertEquals(80500f, stardate(2026, 183, 365, .5f), 1f) }
 
+    @Test fun `stardate of the old series`() { assertEquals(1000.5f, stardateOld(java.time.LocalDate.of(1966, 9, 8).toEpochDay(), .5f), .01f); assertTrue(stardateOld(java.time.LocalDate.of(2026, 12, 30).toEpochDay(), 0f) in 1000f..9999.9f) }
+    @Test fun `eras and devices stand by year and go round`() {
+        assertEquals(listOf("ENT", "SNW", "TOS", "TR560", "TR580", "TR590"), Mark.BY_YEAR.map { it.name }); assertEquals(listOf("ENT", "SNW", "TOS", "TNG", "DS9", "VOY", "FILM"), Era.BY_YEAR.map { it.name })
+        assertEquals(Mark.entries.toSet(), generateSequence(Mark.TR580) { it.next() }.take(6).toSet()); assertEquals("TR580", Mark.entries[1].name) // the saved choice of older versions
+    }
+    @Test fun `sound names`() { assertEquals("tos/key", cueOf("My pack/tos/key.WAV")); assertEquals("tricorder-tos/scan", cueOf("tricorder-tos/scan.mp3")); assertEquals("scan", cueOf("scan.ogg")); assertEquals(null, cueOf("tos/scan.wav")); assertTrue(ofDevice("tricorder-ent/scan")); assertTrue(!ofDevice("ent/key"))
+        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet(), Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.startsWith("ent/") }) }
+
     @Test fun `markdown blocks`() {
         val b = markdown("---\ntags: x\n---\n# Crew #\ntwo\nlines\n\n- [x] done\n  - sub\n1. one\n> said\n> more\n\n| A | B |\n|---|:-:|\n| 1 | 2 |\n\n***\n```\na | b\n```\nend")
         assertEquals(listOf(Block.Head(1, "Crew"), Block.Para("two lines"), Block.Item(0, "•", "done", true), Block.Item(1, "•", "sub"), Block.Item(0, "1.", "one"), Block.Quote("said\nmore"), Block.Table(listOf(listOf("A", "B"), listOf("1", "2"))), Block.Rule, Block.Code("a | b"), Block.Para("end")), b)
@@ -96,7 +104,7 @@ class CoreTest {
     }
     private fun assertEquals(want: Int, got: Int, by: Int) = assertTrue("$want $got", kotlin.math.abs(want - got) <= by)
     @Test fun `each cue has a recording and a place`() {
-        assertEquals(7 + 4 * PADD_CUES.size, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
+        assertEquals(7 + 6 * PADD_CUES.size, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
 }

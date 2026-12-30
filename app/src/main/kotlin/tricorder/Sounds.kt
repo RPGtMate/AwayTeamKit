@@ -36,19 +36,23 @@ import kotlin.math.*
 /** What each cue is called in the list, for the device and for the PADD of one era. */
 val DEVICE_CUES = listOf("open" to "LID OPENS", "close" to "LID CLOSES", "key" to "KEY", "result" to "RESULT", "alert" to "WARNING", "scan" to "SCAN, LIVE", "deep" to "SCAN, SIMULATED", "medical" to "SCAN, MEDICAL")
 val PADD_CUES = listOf("key" to "KEY", "open" to "PAGE OPENS", "close" to "PAGE CLOSES", "on" to "PADD ON", "off" to "PADD OFF", "ok" to "DONE", "denied" to "REFUSED", "busy" to "WORKING", "alarm" to "RED ALERT", "yellow" to "YELLOW ALERT")
+/** The sounds of a device, for all of them or in the folder of one: "scan", "tricorder-tos/scan". */
+fun ofDevice(cue: String) = '/' !in cue || cue.startsWith("tricorder-")
 private val LOOPS = setOf("scan", "deep", "medical")
 
 /** Star Trek Dimension, a fan site: its author asks for credit with a link. The app holds only the addresses, none of the recordings. */
 object Community {
     const val SITE = "https://www.stdimension.org/MediaLib/"
     private const val T = "effects/technology/federation/"; private const val F = "effects/computer/federation/"; private const val C = "effects/computer/cardassian/"
-    private fun era(name: String, from: String, vararg files: String) = PADD_CUES.map { it.first }.zip(files.toList()) { cue, f -> "$name/$cue" to (if (f[0] == '+') F + f.drop(1) else from + f) }
+    private fun era(name: String, from: String, vararg files: String) = PADD_CUES.map { it.first }.zip(files.toList()) { cue, f -> "$name/$cue" to (if (f[0] == '+') F + f.drop(1) else if (f[0] == '*') T + f.drop(1) else from + f) }
     /** Cue to file. Screens of the station Deep Space Nine are Cardassian. */
     val FILES: Map<String, String> = (listOf("open" to T + "tricopen", "key" to T + "deskviewer1", "result" to T + "deskviewer2", "alert" to T + "tricdeath", "scan" to T + "tricscan1", "deep" to T + "tricscan2", "medical" to T + "medicalscan") +
         era("tng", F, "keyok1", "scrdisplay1", "scrclose1", "scrshow", "scrhide", "inputok1", "keydenied", "scrsearch", "alarm1", "alarm6") +
         era("ds9", C, "keyok", "scrdisplay2", "scroff", "scrdisplay1", "scroff", "inputok1", "keydenied", "processing", "+alarm1", "+alarm6") +
         era("voy", F, "keyok3", "scrdisplay1", "scrclose1", "voiceinput3", "scrhide", "inputok2", "keydenied", "scrsearch", "alarm2", "alarm6") +
-        era("film", F, "keyok5", "scrdisplay2", "scrclose2", "keyok4", "scrclose2", "keyok4", "inputfailed1", "scrsearch", "alarm2", "alarm6")).toMap().mapValues { it.value + ".wav" }
+        era("film", F, "keyok5", "scrdisplay2", "scrclose2", "keyok4", "scrclose2", "keyok4", "inputfailed1", "scrsearch", "alarm2", "alarm6") +
+        // The site has nothing of Enterprise; Strange New Worlds, the same ship a few years earlier, borrows the keys of the old series.
+        listOf("tos", "snw").flatMap { era(it, F, "keypress1", "keypress3", "keypress4", "*mainscr1", "keypress6", "keypress5", "keypress7", "compaccess", "alarm1", "alarm6") }).toMap().mapValues { it.value + ".wav" }
 }
 
 /** The arithmetic of tools/sounds.py: any recording becomes 44.1 kHz, mono, equally loud, without clicks. */
@@ -89,10 +93,10 @@ object Pcm {
 
     /** Ready to be stored for [cue]; null if there is nothing to hear. */
     fun cue(c: Clip, cue: String): ByteArray? {
-        val name = cue.substringAfterLast('/'); val loops = '/' !in cue && name in LOOPS; val seconds = if (loops) 20 else if ('/' in cue) 3 else 10
+        val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val seconds = if (loops) 20 else if (!ofDevice(cue)) 3 else 10
         var x = resample(Clip(c.rate, if (c.x.size > c.rate * seconds) c.x.copyOf(c.rate * seconds) else c.x)); if (x.size < RATE / 50) return null
         highpass(x); if (x.maxOf { abs(it) } < .001f) return null
-        level(x, if (loops) .14 else if ('/' in cue) .12 else .16); if (loops) x = loop(x) else edges(x)
+        level(x, if (loops) .14 else if (!ofDevice(cue)) .12 else .16); if (loops) x = loop(x) else edges(x)
         val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(x.size * 2)
         for (v in x) b.putShort((v.coerceIn(-1f, 1f) * 32000).toInt().toShort()); return b.array()
@@ -103,7 +107,7 @@ fun InputStream.atMost(limit: Int): ByteArray { val to = ByteArrayOutputStream()
 
 /** The cue of a file in a pack: "tng/key.wav", "key.mp3", with or without folders above. */
 fun cueOf(path: String): String? { val p = path.replace('\\', '/').lowercase().substringBeforeLast('.').split('/'); val name = p.last(); val era = p.getOrNull(p.size - 2)
-    return if (era in setOf("tng", "ds9", "voy", "film")) "$era/$name".takeIf { PADD_CUES.any { it.first == name } } else name.takeIf { DEVICE_CUES.any { it.first == name } } }
+    return if (Era.entries.any { it.name.lowercase() == era }) "$era/$name".takeIf { PADD_CUES.any { it.first == name } } else if (Mark.entries.any { it.classic && it.folder == era }) "$era/$name".takeIf { DEVICE_CUES.any { it.first == name } } else name.takeIf { DEVICE_CUES.any { it.first == name } } }
 
 /** Sounds that came from outside: the owner's own files first, then those of the community. Both lie only in the storage of the app. */
 class SoundStore(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit, private val say: (Boolean, String) -> Unit) {
@@ -177,14 +181,14 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
             Say(t("Recordings from the series, straight from Star Trek Dimension, a fan site; thanks to its author. They belong to CBS and Paramount and are neither part of this app nor offered by it."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
             Pill("OPEN THE SITE", LILAC, Modifier.fillMaxWidth().height(38.dp)) { close(); d.browsing = true; d.web.open("https://www.stdimension.org/int/index.htm"); m.openPadd("WEB") }
             Say(t("YOUR OWN SOUNDS"), 20.sp, PEACH, Modifier.padding(top = 14.dp))
-            Say(t("They go before all others and stay on this phone. A pack is a ZIP with files named as in this list; those of the PADD lie in a folder tng, ds9, voy or film."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
+            Say(t("They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
             Pill("LOAD A PACK", LILAC, Modifier.fillMaxWidth().height(38.dp)) { d.pickSound(null) }
             val era = m.era.name.lowercase()
-            for ((title, prefix, cues) in listOf(Triple(t("TRICORDER"), "", DEVICE_CUES), Triple("PADD · " + t(m.era.title), "$era/", PADD_CUES))) {
+            for ((title, prefix, cues) in listOf(Triple(t("TRICORDER"), "", DEVICE_CUES)) + (if (m.mark.classic) listOf(Triple(m.mark.full, m.mark.folder + "/", DEVICE_CUES)) else emptyList()) + Triple(t(m.desk) + " · " + t(m.era.title), "$era/", PADD_CUES)) {
                 Say(title, 18.sp, PEACH, Modifier.padding(top = 12.dp, bottom = 2.dp), lines = 2)
                 for ((name, label) in cues) { val cue = prefix + name
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(40.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(name + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN"), 12.sp, LILAC) }
+                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN"), 12.sp, LILAC) }
                         Pill("PLAY", LILAC, Modifier.width(74.dp).fillMaxHeight()) { m.sound.play(cue) }
                         if (cue in s.mine) Pill("REMOVE", PEACH, Modifier.width(86.dp).fillMaxHeight()) { s.remove(cue) } else Pill("CHOOSE", GREEN, Modifier.width(86.dp).fillMaxHeight()) { d.pickSound(cue) }
                     } }

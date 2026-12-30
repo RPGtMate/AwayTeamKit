@@ -20,16 +20,25 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 /**
- * The devices, drawn after photographs of the props. All three have the same controls; the case, the prints, the lights and the screen differ.
+ * The devices, drawn after photographs of the props. The three TR have the same controls; the case, the prints, the lights and the screen differ. The older ones are in Classic.kt.
  * [w0], [w1]: how far the lid comes in at the hinge and at its end. [cut]: the size of the corners. [round]: the frame of the screen has round corners.
  */
-enum class Mark(val title: String, val roman: String, val seen: String, val metal: Color, val print: Color, val key: Color, val cut: Float, val round: Boolean) {
+enum class Mark(val title: String, val roman: String, val seen: String, val metal: Color, val print: Color, val key: Color, val cut: Float, val round: Boolean, val year: Int = 2365) {
     TR560("TR-560", "VI", "THE NEXT GENERATION, SEASONS 1-2", Color(0xFF85877F), Color(0xFF5A5046), Color(0xFFF7CB7C), 48f, true),
     TR580("TR-580", "VII", "THE NEXT GENERATION 3-7, DEEP SPACE NINE 1-3, VOYAGER 1, GENERATIONS", Color(0xFF84848A), Color(0xFF29292C), Color(0xFFEFE3B2), 44f, true),
-    TR590("TR-590", "X", "DEEP SPACE NINE FROM 4, VOYAGER FROM 2, FIRST CONTACT, INSURRECTION", Color(0xFF666B6C), Color(0xFF64544F), Color(0xFFEBDACD), 26f, false);
+    TR590("TR-590", "X", "DEEP SPACE NINE FROM 4, VOYAGER FROM 2, FIRST CONTACT, INSURRECTION", Color(0xFF666B6C), Color(0xFF64544F), Color(0xFFEBDACD), 26f, false),
+    // The order is that of the saved choice; the lists show them by [year].
+    ENT("ENT 2151", "", "ENTERPRISE", Color(0xFFC3C4C6), Color.Black, Color.White, 0f, false, 2151), SNW("SNW 2259", "", "STRANGE NEW WORLDS", Color(0xFF1B1C1F), Color.Black, Color.White, 0f, false, 2259), TOS("TOS 2266", "", "THE ORIGINAL SERIES", Color(0xFF1B1C1F), Color.Black, Color.White, 0f, false, 2266);
+
+    val classic get() = roman.isEmpty()
+    val full get() = if (this == ENT) "$title HAND SCANNER" else if (classic) "$title TRICORDER" else "$title TRICORDER $roman"
+    /** The folder for sounds of this device alone; the TR share the common ones. */
+    val folder get() = if (classic) "tricorder-" + name.lowercase() else ""
+    fun next() = BY_YEAR[(BY_YEAR.indexOf(this) + 1) % BY_YEAR.size]
+    companion object { val BY_YEAR by lazy { entries.sortedBy { it.year } } }
 
     /** The medical kind of the first two carries a second head with the hand scanner; the third keeps it in its back. */
-    fun crown(medical: Boolean) = if (medical && this != TR590) 150f else 0f
+    fun crown(medical: Boolean) = if (medical && this != TR590 && !classic) 150f else 0f
 }
 
 /** The units of the drawing: the case is 514 wide and stands in [W]. All heights count from the head; a [Mark.crown] pushes them down. */
@@ -64,14 +73,14 @@ private val grain by lazy {
     val r = Random(7); val n = 256
     Bitmap.createBitmap(IntArray(n * n) { val v = r.nextInt(256); (r.nextInt(6, 26) shl 24) or (v shl 16) or (v shl 8) or v }, n, n, Bitmap.Config.ARGB_8888)
 }
-private fun mix(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)
+fun mix(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)
 
 /** Straight or slightly leaning sides from [x0] in at the top to [x1] in at the bottom, with corners of [a] above and [b] below. */
 private fun plate(y0: Float, y1: Float, x0: Float, x1: Float, a: Float, b: Float, round: Boolean) = Path().apply {
     fun corner(cx: Float, cy: Float, x: Float, y: Float) { if (round) quadraticTo(cx, cy, x, y) else lineTo(x, y) }
     moveTo(x0, y0 + a); corner(x0, y0, x0 + a, y0); lineTo(W - x0 - a, y0); corner(W - x0, y0, W - x0, y0 + a); lineTo(W - x1, y1 - b); corner(W - x1, y1, W - x1 - b, y1); lineTo(x1 + b, y1); corner(x1, y1, x1, y1 - b); close()
 }
-private fun DrawScope.metal(p: Path, c: Color, y0: Float, y1: Float, top: Float = .22f, low: Float = .2f) {
+fun DrawScope.metal(p: Path, c: Color, y0: Float, y1: Float, top: Float = .22f, low: Float = .2f) {
     drawPath(p, Brush.verticalGradient(listOf(mix(c, Color.White, top), c, mix(c, Color.Black, low)), y0, y1))
     drawPath(p, Brush.horizontalGradient(0f to Color.Black.copy(.3f), .05f to Color.White.copy(.14f), .12f to Color.Transparent, .9f to Color.Transparent, 1f to Color.Black.copy(.38f), startX = 0f, endX = W))
     clipPath(p) { drawRect(ShaderBrush(BitmapShader(grain, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)), Offset(0f, y0), Size(W, y1 - y0), blendMode = BlendMode.Overlay) }
@@ -79,7 +88,7 @@ private fun DrawScope.metal(p: Path, c: Color, y0: Float, y1: Float, top: Float 
 }
 /** A printed foil on the case. */
 private fun DrawScope.foil(k: Mark, r: Rect, radius: Float = 9f) { drawRoundRect(k.print, r.topLeft, r.size, CornerRadius(radius)); drawRoundRect(Color.White.copy(.13f), r.topLeft, r.size, CornerRadius(radius), style = Stroke(1.5f)) }
-private fun box(x: Float, y: Float, w: Float, h: Float) = Rect(Offset(x, y), Size(w, h))
+fun box(x: Float, y: Float, w: Float, h: Float) = Rect(Offset(x, y), Size(w, h))
 
 /** What stands still above the hinge. [medical] adds the crown, drawn above zero. */
 fun DrawScope.body(k: Mark, medical: Boolean, print: Pen) {
@@ -139,7 +148,7 @@ fun DrawScope.lidOutside(k: Mark) {
 }
 
 // --- lights
-private fun DrawScope.led(r: Rect, c: Color, power: Float, round: Boolean = false) {
+fun DrawScope.led(r: Rect, c: Color, power: Float, round: Boolean = false) {
     val q = power.coerceIn(0f, 1f); val dark = mix(Color.Black, c, .26f); val radius = CornerRadius(if (round) r.height / 2 else 2.5f)
     if (q > .3f) drawRoundRect(Brush.radialGradient(listOf(c.copy(.5f * q), Color.Transparent), r.center, r.maxDimension), Offset(r.center.x - r.maxDimension, r.center.y - r.maxDimension), Size(2 * r.maxDimension, 2 * r.maxDimension))
     drawRoundRect(mix(dark, c, q), r.topLeft, r.size, radius); if (q > .3f) drawRoundRect(Brush.radialGradient(listOf(Color.White.copy(.75f * q), Color.Transparent), r.center, r.maxDimension * .6f), r.topLeft, r.size, radius)
@@ -212,6 +221,9 @@ fun DrawScope.frame(k: Mark, r: Rect, print: Pen): Rect = when (k) {
         Rect(r.left + 14 * u, r.top + 5 * u, r.right - 13 * u, r.bottom) }
     Mark.TR590 -> { val u = r.width / 300; drawRect(Color(0xFF07080A), r.topLeft, r.size); val y = Color(0xFFF4E51C); drawRect(y, Offset(r.left, r.top + 13 * u), Size(24 * u, r.height - 13 * u)); drawRect(y, Offset(r.left, r.top), Size(178 * u, 10 * u)); for (i in 0..1) drawRect(Color(0xFF07080A), Offset(r.left, r.top + (64 + i * 60) * u), Size(24 * u, 2 * u))
         with(print) { text("STARFLEET DATA R–9053", r.right - 2 * u, r.top + 5 * u, 10 * u, y, Paint.Align.RIGHT, 114 * u) }; Rect(r.left + 25 * u, r.top + 11 * u, r.right, r.bottom) }
+    Mark.ENT -> { drawRect(Color(0xFF070B2C), r.topLeft, r.size); drawRect(Color(0xFF39F26A), r.topLeft, r.size, style = Stroke(r.width * .012f)); r }
+    Mark.SNW -> { val u = r.width / 300; drawRoundRect(Color(0xFF07131A), r.topLeft, r.size, CornerRadius(10 * u)); for (i in 0..5) drawRect(Color(0xFFF0B25A).copy(if (i % 2 == 0) .9f else .4f), Offset(r.left + 4 * u, r.top + (22 + i * 27) * u), Size(4 * u, 18 * u)); Rect(r.left + 6 * u, r.top, r.right, r.bottom) }
+    Mark.TOS -> { drawRoundRect(Color(0xFF10151B), r.topLeft, r.size, CornerRadius(r.width * .06f)); drawRoundRect(Brush.radialGradient(listOf(Color(0xFF274058), Color.Transparent), r.center, r.width * .6f), r.topLeft, r.size, CornerRadius(r.width * .06f)); val q = r.width * .012f; Rect(r.left + q, r.top + q, r.right - q, r.bottom - q) }
 }
 
 /** The scanner for the hand: polished metal with a cone, a groove and a ring with lights at the end. 60 x 210 units. */

@@ -31,10 +31,10 @@ class Sound(private val context: Context, scope: CoroutineScope, say: (Boolean, 
 
     /** The one the app made itself. */
     private fun own(cue: String): String {
-        val plain = when (cue.substringAfter('/')) { "ok" -> "result"; "denied", "alarm", "yellow" -> "alert"; "on" -> "open"; "off" -> "close"; "busy" -> "padd"; else -> if ('/' in cue && !cue.endsWith("open") && !cue.endsWith("close")) "padd" else cue.substringAfter('/') }
+        val plain = when (cue.substringAfter('/')) { "ok" -> "result"; "denied", "alarm", "yellow" -> "alert"; "on" -> "open"; "off" -> "close"; "busy" -> "padd"; else -> if (!ofDevice(cue) && !cue.endsWith("open") && !cue.endsWith("close")) "padd" else cue.substringAfter('/') }
         return "sounds/synth/$plain.wav"
     }
-    private fun file(cue: String) = if (original) store.file(cue) else null
+    private fun file(cue: String) = if (original) store.file(cue) ?: (if (ofDevice(cue)) store.file(cue.substringAfter('/')) else null) else null
     private fun id(cue: String): Int? = loaded[cue] ?: runCatching { file(cue)?.let { pool.load(it.path, 1) } ?: context.assets.openFd(own(cue)).use { pool.load(it, 1) } }.getOrNull()?.also { loaded[cue] = it }
     fun prepare(cues: List<String>) { soon = cues; cues.forEach(::id) }
     private fun start(id: Int) { pool.play(id, 1f, 1f, 1, 0, 1f) }
