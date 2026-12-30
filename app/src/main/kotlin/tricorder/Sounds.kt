@@ -250,7 +250,7 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
             val era = m.era.name.lowercase()
             for ((title, prefix, cues) in listOf(Triple(t("TRICORDER"), "", DEVICE_CUES)) + (if (m.mark.classic) listOf(Triple(m.mark.full, m.mark.folder + "/", DEVICE_CUES)) else emptyList()) + Triple(t(m.desk) + " · " + t(m.era.title), "$era/", PADD_CUES)) {
                 Say(title, 18.sp, PEACH, Modifier.padding(top = 12.dp, bottom = 2.dp), lines = 2)
-                for ((name, label) in cues) { val cue = prefix + name
+                for ((name, own) in cues) { val cue = prefix + name; if (cue == "ent/yellow") continue; val label = if (cue == "ent/alarm") Alert.RED.name(m.era) else own // Enterprise has one alert
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(40.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN") + (if (cue in s.theirs && cue !in s.mine && cue in Community.BORROWED) "  ·  " + t("BORROWED") else "") + (if (cue in s.missing) "  ·  " + t("NOT AVAILABLE") else ""), 12.sp, LILAC) }
                         Pill("PLAY", LILAC, Modifier.width(74.dp).fillMaxHeight()) { m.sound.play(cue) }

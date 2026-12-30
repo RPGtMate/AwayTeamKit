@@ -55,6 +55,9 @@ val LOOKS = mapOf(
     Era.SNW to Look(Color(0xFFF4A94A), Color(0xFF5CD3E4), Color(0xFFE2574A), Color(0xFFD9DEE1), Color(0xFFFFC777), Color(0xFFF3E9DA), Skin.SNW, Color(0xFF05080B)),
     Era.TOS to Look(Color(0xFFFFC43A), Color(0xFFFF7A3C), Color(0xFF5FCF74), Color(0xFF5AAEFF), Color(0xFFFFE08A), Color(0xFFEFE9DC), Skin.TOS, Color(0xFF0B1016))
 )
+/** Nobody in Enterprise ever calls a red or a yellow alert: that crew has one, the tactical alert (from "Singularity" on). */
+fun alertsOf(era: Era): List<Alert> = if (era == Era.ENT) listOf(Alert.RED) else Alert.entries
+fun Alert.name(era: Era) = if (era == Era.ENT) "TACTICAL ALERT" else title
 /** The two alerts: red sounds until it ends, yellow sounds once and then only shows. */
 enum class Alert(val title: String, val cue: String, val color: Color, val look: Look) {
     YELLOW("YELLOW ALERT", "yellow", Color(0xFFFFD42A), Look(Color(0xFFFFD42A), Color(0xFFD9A900), Color(0xFFFFE47A), Color(0xFFB38600), Color(0xFFFFDF55), Color(0xFFFFF3C4))),
@@ -92,6 +95,7 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
 
 @Composable fun Padd(m: Model, d: Desk) {
     val plain = LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
+    LaunchedEffect(m.era) { if (d.alert != null && d.alert !in alertsOf(m.era)) d.alert = null }
     DisposableEffect(d.alert, m.era) { val a = d.alert; if (a == Alert.RED) m.siren(true) else if (a != null) m.tone(a.cue); onDispose { if (a == Alert.RED) m.siren(false) } }
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
     fun go(p: String) { m.tone("open"); m.page = p }
@@ -127,7 +131,7 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
                 Elbow(look.c, rail, false, Modifier.fillMaxWidth().height(58.dp)) {
                     Row(Modifier.align(Alignment.TopEnd).padding(start = rail + 10.dp).widthIn(max = 420.dp).height(32.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Pill("WIDE", look.b, Modifier.weight(.7f).fillMaxHeight()) { m.tone("key"); d.wide = true }
-                        Alert.entries.forEach { a -> val on = d.alert == a; Pill(if (on) "STAND DOWN" else a.title, if (on) Color.White else a.color, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } }
+                        alertsOf(m.era).forEach { a -> val on = d.alert == a; Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } }
                         Pill("TRICORDER", look.d, Modifier.weight(1f).fillMaxHeight()) { m.tone("off"); m.view = View.DEVICE }
                     }
                 }

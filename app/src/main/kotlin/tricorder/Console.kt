@@ -104,7 +104,7 @@ fun DrawScope.cap(c: Color, skin: Skin, lit: Boolean = true) {
         Knob(t("PAGE"), at, pages.size, look, Modifier.width(56.dp), { go(pages[(at + 1) % pages.size]) }) { go(pages[(at + it).mod(pages.size)]) }
         Knob(t("LIGHT"), d.light, LIGHTS, look, Modifier.width(56.dp), { m.tone("key"); d.dim((d.light + 1) % LIGHTS) }) { val to = (d.light + it).coerceIn(0, LIGHTS - 1); if (to != d.light) { m.tone("key"); d.dim(to) } }
         Column(Modifier.weight(1f).widthIn(max = 460.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Alert.entries.forEach { a -> val on = d.alert == a; Rocker(if (on) "STAND DOWN" else a.title, a.color, on, look, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } } }
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) { alertsOf(m.era).forEach { a -> val on = d.alert == a; Rocker(if (on) "STAND DOWN" else a.name(m.era), a.color, on, look, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } } }
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Rocker("WIDE", look.b, false, look, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.wide = true }; Rocker("TRICORDER", look.d, false, look, Modifier.weight(1f).fillMaxHeight()) { m.tone("off"); m.view = View.DEVICE } }
         }
     }
