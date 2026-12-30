@@ -1,0 +1,12 @@
+{
+ "tag_name": "v0.7.2",
+ "body": "Links to all sites in the credits. A press on the lower edge shuts the tricorder. Updates are found more reliably.",
+ "assets": [
+  {
+   "name": "awayteamkit-0.7.2.apk",
+   "size": 24046281,
+   "digest": "sha256:9f03e2b069fe8ac7fd73769441d4587ab33e418abc7a947828cc8770c59128bf",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.2.apk"
+  }
+ ]
+}
