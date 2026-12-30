@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.3",
- "body": "Own sounds for the eras and tricorders of ENT, SNW and TOS; red and yellow alert sound different in every era. Asks at the start when the list of community sounds has changed. Messages are shown on the tricorder screen too.",
+ "tag_name": "v0.7.4",
+ "body": "Series sounds checked one by one: real red alerts for TOS and DS9, the TOS tricorder, sounds of Enterprise. Three sources with backups, checked after each update.",
  "assets": [
   {
-   "name": "awayteamkit-0.7.3.apk",
-   "size": 28351886,
-   "digest": "sha256:ee525acc05e1c8b0bc9bbb970974aa9fc341975a6f665a1ed57ad7dbcb185ae9",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.3.apk"
+   "name": "awayteamkit-0.7.4.apk",
+   "size": 28370970,
+   "digest": "sha256:0827d670f4c07f4ca191dee5d71a8cab130ee22c4b5f62c8a0b93c5f6a4899c7",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.4.apk"
   }
  ]
 }
