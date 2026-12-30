@@ -195,6 +195,8 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     var page by mutableStateOf("HOME")
     fun openPadd(at: String) { interrupt(); page = at; view = View.PADD; tone("on") }
     private fun padd(cue: String) = "${era.name.lowercase()}/$cue"
+    /** The red alert sounds in its own rhythm until it is stood down. */
+    fun siren(on: Boolean) = if (on) sound.loop(padd("alarm")) else sound.stop()
     fun tone(cue: String) { sound.play(padd(cue)); if (cue == "key") buzz(10) }
 
     companion object {

@@ -39,7 +39,7 @@ val PADD_CUES = listOf("key" to "KEY", "open" to "PAGE OPENS", "close" to "PAGE 
 /** The sounds of a device, for all of them or in the folder of one: "scan", "tricorder-tos/scan". */
 fun ofDevice(cue: String) = '/' !in cue || cue.startsWith("tricorder-")
 /** Eras and devices with computed sounds of their own, made by tools/sounds.py. */
-val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } }).toSet()
+val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } } + "voy/alarm").toSet()
 private val LOOPS = setOf("scan", "deep", "medical")
 
 /** A place with recordings. The app holds only the addresses, none of the recordings. */
@@ -101,6 +101,8 @@ object Pcm {
         if (c.rate == RATE) return c.x; val step = c.rate.toDouble() / RATE; val cut = min(1.0, 1 / step); val wide = 8 / cut
         return FloatArray((c.x.size / step).toInt()) { i -> val p = i * step; var s = 0.0; for (k in max(0, ceil(p - wide).toInt())..min(c.x.size - 1, floor(p + wide).toInt())) { val u = (p - k); val v = PI * u * cut; s += c.x[k] * cut * (if (abs(v) < 1e-9) 1.0 else sin(v) / v) * (0.5 + 0.5 * cos(PI * u / wide)) }; s.toFloat() }
     }
+    /** A red alert repeats without a gap of its own; a single call is filled up with silence to the 1.92 s of the original and the next generation. */
+    private const val SIREN = RATE * 192 / 100
     /** Second order high pass at 80 Hz: small speakers only rattle below it. */
     private fun highpass(x: FloatArray) { val w = 2 * PI * 80 / RATE; val a = sin(w) / sqrt(2.0); val c = cos(w); val n = 1 + a; val b0 = (1 + c) / 2 / n; val a1 = -2 * c / n; val a2 = (1 - a) / n
         var x1 = 0.0; var x2 = 0.0; var y1 = 0.0; var y2 = 0.0; for (i in x.indices) { val v = x[i].toDouble(); val y = b0 * (v - 2 * x1 + x2) - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = y; x[i] = y.toFloat() } }
@@ -111,10 +113,11 @@ object Pcm {
 
     /** Ready to be stored for [cue]; null if there is nothing to hear. */
     fun cue(c: Clip, cue: String): ByteArray? {
-        val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val seconds = if (loops) 20 else if (!ofDevice(cue)) 3 else 10
+        val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val siren = name == "alarm"; val seconds = if (loops) 20 else if (siren) 11 else if (!ofDevice(cue)) 3 else 10
         var x = resample(Clip(c.rate, if (c.x.size > c.rate * seconds) c.x.copyOf(c.rate * seconds) else c.x)); if (x.size < RATE / 50) return null
         highpass(x); val top = x.maxOf { abs(it) }; if (top < .001f) return null
-        val from = x.indexOfFirst { abs(it) > .02f * top } - RATE / 200; if (from > 0) x = x.copyOfRange(from, x.size); if (x.size < RATE / 50) return null // a key must sound at once
+        val from = x.indexOfFirst { abs(it) > .02f * top } - RATE / 200; if (from > 0) x = if (siren) x.copyOfRange(from, x.size) + x.copyOf(from) else x.copyOfRange(from, x.size) // a siren keeps its length, which is its rhythm
+        if (siren && x.size < SIREN) x = x.copyOf(SIREN); if (x.size < RATE / 50) return null // a key must sound at once
         level(x, if (loops) .14 else if (!ofDevice(cue)) .12 else .16); if (loops) x = loop(x) else edges(x)
         val b = ByteBuffer.allocate(44 + x.size * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + x.size * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(RATE).putInt(RATE * 2).putShort(2).putShort(16).put("data".toByteArray()).putInt(x.size * 2)

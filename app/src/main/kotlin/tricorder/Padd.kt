@@ -92,7 +92,7 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
 
 @Composable fun Padd(m: Model, d: Desk) {
     val plain = LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
-    LaunchedEffect(d.alert) { val a = d.alert ?: return@LaunchedEffect; do { m.tone(a.cue); delay(2600) } while (a == Alert.RED) }
+    DisposableEffect(d.alert, m.era) { val a = d.alert; if (a == Alert.RED) m.siren(true) else if (a != null) m.tone(a.cue); onDispose { if (a == Alert.RED) m.siren(false) } }
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
     fun go(p: String) { m.tone("open"); m.page = p }
     // Coming back to a page that is still open.

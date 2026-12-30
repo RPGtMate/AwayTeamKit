@@ -23,7 +23,7 @@ class Sound(private val context: Context, scope: CoroutineScope, say: (Boolean, 
     private val loaded = HashMap<String, Int>(); private val ready = HashSet<Int>(); private var wanted = 0
     private val manager = context.getSystemService(AudioManager::class.java)
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { if (it < 0) onLost() }.build()
+        .setOnAudioFocusChangeListener { if (it < 0) { stop(); onLost() } }.build()
     private var track: AudioTrack? = null
     val hasOriginal get() = store.mine.isNotEmpty() || store.theirs.isNotEmpty()
 

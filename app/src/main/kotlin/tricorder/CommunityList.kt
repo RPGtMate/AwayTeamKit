@@ -4,6 +4,7 @@ package tricorder
  * Where each sound can be loaded, the best first, then the backups: first the same recording on another site, then another one of the same show.
  * T TrekCore, D Star Trek Dimension, A Internet Archive (see Community.SITES). #from-to in seconds: only that part. ~ before a cue: borrowed from a neighbouring era, for want of its own.
  * Checked in December 2026 by the labels of the sites, by comparing the recordings with each other, and by Codex. What is not here has no authentic recording on these sites, and the app plays its own sound:
+ * A red alert is a whole number of its own periods, measured in the recording, because the app repeats it without a gap.
  * no yellow alert of any show, no alert of Enterprise, no closing lid. tools/check_sources.py asks every address before each release.
  */
 const val COMMUNITY_LIST = """
@@ -47,7 +48,7 @@ tos/on = D technology/federation/mainscr1.wav, T toscomputer/tos_com_beep_3.mp3
 tos/off = D computer/federation/keypress6.wav, T toscomputer/tos_keypress6.mp3
 tos/ok = D computer/federation/keypress5.wav, T toscomputer/tos_keypress5.mp3
 tos/busy = T toscomputer/tos_computerthinking1_ep.mp3#0.1-2.6, D computer/federation/compaccess.wav, T toscomputer/sequences/tos_library.mp3
-tos/alarm = T redalertandklaxons/tos_red_alert.mp3#0.1-2.1, T redalertandklaxons/tos_red_alert_4.mp3#0-1.9, A ALARM/SCIAlrm_Original Star Trek Enterprise alarm horn_CS_USC.mp3#0-2.5
+tos/alarm = T redalertandklaxons/tos_red_alert.mp3#1.95-7.678, T redalertandklaxons/tng_red_alert1.mp3#2.3-8.071, D computer/federation/alarm1.wav // the original and the next generation share it
 
 ~snw/key = D computer/federation/keypress1.wav, T toscomputer/tos_keypress1.mp3
 ~snw/open = D technology/federation/sensordisplay.wav, T toscomputer/tos_sensordisplay_clean.mp3
@@ -56,7 +57,7 @@ tos/alarm = T redalertandklaxons/tos_red_alert.mp3#0.1-2.1, T redalertandklaxons
 ~snw/off = D computer/federation/keypress6.wav, T toscomputer/tos_keypress6.mp3
 ~snw/ok = D computer/federation/keypress5.wav, T toscomputer/tos_keypress5.mp3
 ~snw/busy = T toscomputer/tos_computerthinking1_ep.mp3#0.1-2.6, D computer/federation/compaccess.wav, T toscomputer/sequences/tos_library.mp3
-~snw/alarm = T redalertandklaxons/tos_red_alert.mp3#0.1-2.1, T redalertandklaxons/tos_red_alert_4.mp3#0-1.9, A ALARM/SCIAlrm_Original Star Trek Enterprise alarm horn_CS_USC.mp3#0-2.5
+~snw/alarm = T redalertandklaxons/tos_red_alert.mp3#1.95-7.678, T redalertandklaxons/tng_red_alert1.mp3#2.3-8.071, D computer/federation/alarm1.wav
 
 film/key = D computer/federation/keyok5.wav, T computer/keyok5.mp3
 film/open = D computer/federation/scrdisplay2.wav
@@ -76,7 +77,7 @@ tng/off = D computer/federation/scrhide.wav, T computer/computerbeep_41.mp3
 tng/ok = D computer/federation/inputok1.wav, T computer/input_ok_1_clean.mp3
 tng/denied = D computer/federation/inputfailed1.wav, T computer/input_failed_clean.mp3
 tng/busy = D computer/federation/processing2.wav, T computer/processing2.mp3
-tng/alarm = D computer/federation/alarm1.wav, T redalertandklaxons/tng_red_alert3.mp3
+tng/alarm = T redalertandklaxons/tng_red_alert1.mp3#2.3-8.071, D computer/federation/alarm1.wav, T redalertandklaxons/tng_red_alert3.mp3
 
 ds9/key = D computer/cardassian/keyok.wav, T computer/ds9_ops_button_1.mp3
 ds9/open = D computer/cardassian/scrdisplay2.wav
@@ -96,5 +97,5 @@ voy/close = D computer/federation/scrclose1.wav
 voy/ok = D computer/federation/inputok2.wav, T computer/input_ok_3_clean.mp3
 voy/denied = D computer/federation/keydenied.wav
 ~voy/busy = D computer/federation/processing3.wav, T computer/processing3.mp3
-voy/alarm = D computer/federation/alarm2.wav, T redalertandklaxons/voy_redalert_2.mp3#0-1.9
+voy/alarm = T redalertandklaxons/voy_redalert.mp3#0.8-5.452, T redalertandklaxons/voy_redalert_2.mp3#0-5, D computer/federation/alarm2.wav
 """
