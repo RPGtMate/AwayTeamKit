@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.2",
- "body": "Links to all sites in the credits. A press on the lower edge shuts the tricorder. Updates are found more reliably.",
+ "tag_name": "v0.7.3",
+ "body": "Own sounds for the eras and tricorders of ENT, SNW and TOS; red and yellow alert sound different in every era. Asks at the start when the list of community sounds has changed. Messages are shown on the tricorder screen too.",
  "assets": [
   {
-   "name": "awayteamkit-0.7.2.apk",
-   "size": 24046281,
-   "digest": "sha256:9f03e2b069fe8ac7fd73769441d4587ab33e418abc7a947828cc8770c59128bf",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.2.apk"
+   "name": "awayteamkit-0.7.3.apk",
+   "size": 28351886,
+   "digest": "sha256:ee525acc05e1c8b0bc9bbb970974aa9fc341975a6f665a1ed57ad7dbcb185ae9",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.3.apk"
   }
  ]
 }
