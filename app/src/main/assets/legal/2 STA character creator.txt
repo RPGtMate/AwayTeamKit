@@ -1,0 +1,22 @@
+STA character creator ("Star Trek Adventures character generator", sta.bcholmes.org)
+https://github.com/bcholmes/StarTrek2d20
+
+The app contains an unchanged copy of this creator, so that it works without a network, and can also open its site. It is the work of its authors, not of the author of this app.
+
+ISC License
+
+Copyright 2023 Christoffer Lundberg, BC Holmes
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+----------
+
+Parts in the creator that belong to others and are not covered by the licence above:
+
+Star Trek Adventures, its rules, names and official character sheets: Modiphius Entertainment Ltd. Star Trek: CBS Studios Inc. and Paramount Pictures Corporation. Character and ship sheets made by fans: the authors named on the sheets.
+
+Fonts: Open Sans, Copyright Google, Apache License 2.0. Roboto, Copyright Google, Apache License 2.0. Michroma, Copyright Vernon Adams, SIL Open Font License 1.1. Bebas Neue, Copyright Ryoichi Tsunekawa. Trek Arrowheads, Copyright Neale Davidson, all rights reserved. Swiss 911, Copyright Bitstream Inc., all rights reserved.
+
+If you own one of these parts and do not want it here, please open an issue at the project of this app; it will be taken out.

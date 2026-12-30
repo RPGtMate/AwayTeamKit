@@ -1,0 +1,160 @@
+package tricorder
+
+import android.graphics.Paint
+import android.graphics.Typeface
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+
+val CYAN = Color(0xFF45DDF5)
+val AMBER = Color(0xFFFFC94A)
+private val VIOLET = Color(0xFF8E6BC8)
+val RED = Color(0xFFFF6A55)
+
+fun latin(s: String) = s.all { it.code < 0x250 || it.code in 0x2000..0x2BFF }
+fun cyrillic(s: String) = s.all { it.code < 0x250 || it.code in 0x400..0x52F || it.code in 0x2000..0x2BFF }
+/** [other]: for letters that neither [face] nor [cyr] has. [wide]: as the prints on the props. */
+class Pen(private val face: Typeface, private val other: Typeface = face, private val cyr: Typeface = other, wide: Float = 1f) {
+    private fun pick(s: String) = if (latin(s)) face else if (cyrillic(s)) cyr else other
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = face; letterSpacing = .04f; textScaleX = wide }
+    private val c = Paint.FontMetrics()
+    fun width(s: String, size: Float): Float { p.typeface = pick(s); p.textSize = size; return p.measureText(s) }
+    /** [y] is the middle of the capitals; [room] makes long texts smaller. */
+    fun DrawScope.text(s: String, x: Float, y: Float, size: Float, color: Color, align: Paint.Align = Paint.Align.LEFT, room: Float = 0f) {
+        p.typeface = pick(s); p.textSize = size; p.color = color.toArgb(); p.textAlign = align
+        if (room > 0) { val w = p.measureText(s); if (w > room) p.textSize = size * room / w }
+        p.getFontMetrics(c); drawContext.canvas.nativeCanvas.drawText(s, x, y - (c.ascent * .82f) / 2, p)
+    }
+}
+
+/** The display. It fills any [r]: small in the device, wide or tall when enlarged. */
+fun DrawScope.display(m: Model, pen: Pen, r: Rect) = with(pen) {
+    m.beats // read, so that each frame of a scan is drawn
+    val tall = r.height > r.width; val u = if (tall) r.width / 230f else min(r.width / 301f, r.height / 196f); val pad = 11 * u
+    val on = m.lid == Lid.SCANNING; val done = m.lid == Lid.RESULT; val live = m.live && m.probe != null; val old = m.replay
+    val x0 = r.left + pad; val x1 = r.right - pad; var y = r.top + 17 * u
+    text(t(if (old != null) old.title else if (live) m.probe!!.title else if (m.owner) "OWNER" else m.scene.title), x0, y, 17 * u, CYAN, room = (x1 - x0) * .6f)
+    val real = old?.live ?: (live || m.owner); val tag = t(if (old != null) (if (old.live) "RECORDED" else "SIM") else if (live || m.owner && m.health.pulse != null) "LIVE" else if (m.owner) "HEALTH DATA" else if (m.medical) "SIMULATION" else "SIM")
+    val tw = width(tag, 11 * u); drawRoundRect(if (real) CYAN.copy(.2f) else AMBER.copy(.25f), Offset(x1 - tw - 8 * u, y - 8 * u), Size(tw + 8 * u, 16 * u), CornerRadius(3 * u)); text(tag, x1 - 4 * u, y, 11 * u, if (real) CYAN else AMBER, Paint.Align.RIGHT)
+    y += 12 * u; drawLine(CYAN.copy(.7f), Offset(x0, y), Offset(x1, y), u); y += 4 * u
+    val foot = r.bottom - 13 * u; val body = Rect(x0, y, x1, foot - 9 * u)
+    val rows = if (live) liveRows(m) else if (m.owner) m.health.rows(m.graph == Graph.NUMBERS || tall) else m.finding.rows
+    if (old != null) { val rows2 = old.lines; val h = min(body.height / rows2.size.coerceAtLeast(5), 30 * u); rows2.forEachIndexed { i, l -> text(l, body.left, body.top + h * (i + .5f), min(15 * u, h * .62f), Color.White, room = body.width) } }
+    else if (!on && !done) {
+        text(t(if (real || !m.medical) "STANDBY" else "NO SAMPLE"), r.center.x, body.center.y - 9 * u, 24 * u, CYAN.copy(.8f), Paint.Align.CENTER, body.width)
+        text(t(if (m.tapToScan) "TAP SCAN" else "HOLD SCAN"), r.center.x, body.center.y + 16 * u, 13 * u, AMBER, Paint.Align.CENTER, body.width)
+    } else if (live) {
+        val (a, b) = split(body, tall, u, if (m.graph == Graph.NUMBERS) .99f else .36f)
+        if (m.graph == Graph.NUMBERS) big(pen, rows, a, u) else { table(pen, rows, a, u, on); trace(m, b, u) }
+    } else if (m.owner) {
+        if (m.graph == Graph.NUMBERS) table(pen, rows, body, u, on) else {
+            val a = if (tall) Rect(body.left, body.top, body.right, body.top + min(body.height * .62f, 25 * u * rows.size)) else Rect(body.left, body.top, body.left + body.width * .5f, body.bottom)
+            table(pen, rows, a, u, on); pulses(m, pen, if (tall) Rect(body.left, a.bottom + 6 * u, body.right, body.bottom) else Rect(a.right + 6 * u, body.top, body.right, body.bottom), u)
+        }
+    } else when (m.scene) {
+        Scene.SPECTRUM -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); if (m.graph == Graph.TRACE) wave(m, b, u) else spectrum(m, b, u) }
+        Scene.VITALS -> { val (a, b) = split(body, tall, u, .4f); table(pen, rows, a, u, on); val fw = if (tall) b.width * .3f else b.width * .34f; heart(m, Rect(b.left, b.top, b.right - fw - 5 * u, b.bottom), u); figure(Rect(b.right - fw, b.top, b.right, b.bottom), u, on, m.time) }
+        Scene.LIFE -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); radar(m, b, u) }
+        Scene.ENERGY -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); wave(m, b, u) }
+        else -> bars(pen, rows, body, u, on, m.time)
+    }
+    val say = when { m.message.isNotEmpty() -> m.message; old != null -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(old.time)); on -> t("SCANNING") + "  %.1f s".format(m.time); done && !m.live && m.finding.nothing -> t("NO LIFE SIGNS"); done -> t("SCAN COMPLETE"); m.view == View.DEVICE && !m.labels -> t("ID: WHAT THE KEYS DO"); else -> "" }
+    text(say, x0, foot + 3 * u, 12 * u, if (on) GREEN else AMBER, room = (x1 - x0) * .78f)
+    if (m.scans.isNotEmpty()) text(if (old != null) "${m.scans.indexOf(old) + 1} / ${m.scans.size}" else t("REC %s", m.scans.size), x1, foot + 3 * u, 10 * u, CYAN.copy(.6f), Paint.Align.RIGHT)
+}
+private fun split(r: Rect, tall: Boolean, u: Float, part: Float): Pair<Rect, Rect> =
+    if (tall) { val h = min(r.height * .42f, 120 * u); Rect(r.left, r.top, r.right, r.top + h) to Rect(r.left, r.top + h + 6 * u, r.right, r.bottom) }
+    else Rect(r.left, r.top, r.left + r.width * part, r.bottom) to Rect(r.left + r.width * part + 6 * u, r.top, r.right, r.bottom)
+private fun liveRows(m: Model): List<Row> {
+    val t = m.trace; val p = m.probe!!
+    fun f(v: Float) = if (v.isNaN()) "--" else if (abs(v) >= 1000) "%.0f".format(v) else "%.2f".format(v)
+    return listOf(Row("NOW", f(t.last - m.zero) + " " + p.unit), Row("MIN", f(t.min - m.zero)), Row("MAX", f(t.max - m.zero)), Row("AVG", f(t.mean - m.zero)))
+}
+
+private fun DrawScope.table(pen: Pen, rows: List<Row>, r: Rect, u: Float, on: Boolean) = with(pen) {
+    val h = min(r.height / rows.size, 27 * u); val s = min(15 * u, h * .62f)
+    rows.forEachIndexed { i, row -> val y = r.top + h * (i + .5f); text(t(row.name), r.left, y, s, AMBER, room = r.width * .34f); text(t(row.value), r.left + r.width * .37f, y, s, if (on) AMBER.copy(.75f) else Color.White, room = r.width * .63f) }
+}
+private fun DrawScope.big(pen: Pen, rows: List<Row>, r: Rect, u: Float) = with(pen) {
+    text(rows[0].value, r.center.x, r.top + r.height * .36f, 58 * u, CYAN, Paint.Align.CENTER, r.width)
+    rows.drop(1).forEachIndexed { i, row -> text("${t(row.name)}  ${row.value}", r.left + r.width * (i * 2 + 1) / 6, r.top + r.height * .82f, 14 * u, AMBER, Paint.Align.CENTER, r.width / 3.2f) }
+}
+private fun DrawScope.grid(r: Rect, u: Float, nx: Int = 6, ny: Int = 4) {
+    for (i in 0..nx) { val x = r.left + r.width * i / nx; drawLine(CYAN.copy(.16f), Offset(x, r.top), Offset(x, r.bottom), .7f * u) }
+    for (i in 0..ny) { val y = r.top + r.height * i / ny; drawLine(CYAN.copy(.16f), Offset(r.left, y), Offset(r.right, y), .7f * u) }
+    drawLine(CYAN, Offset(r.left, r.top), Offset(r.left, r.bottom), 1.4f * u); drawLine(CYAN, Offset(r.left, r.bottom), Offset(r.right, r.bottom), 1.4f * u)
+}
+private fun DrawScope.curve(r: Rect, n: Int, color: Color, width: Float, f: (Int) -> Float) {
+    if (n < 2) return; val p = Path(); for (i in 0 until n) { val x = r.left + r.width * i / (n - 1); val y = r.bottom - r.height * f(i).coerceIn(0f, 1f); if (i == 0) p.moveTo(x, y) else p.lineTo(x, y) }
+    drawPath(p, color.copy(.25f), style = Stroke(width * 3)); drawPath(p, color, style = Stroke(width))
+}
+private fun DrawScope.trace(m: Model, r: Rect, u: Float) {
+    grid(r, u); val t = m.trace; val n = min(t.count, 240 / m.zoom); if (n < 2) return; val from = t.count - n
+    var lo = Float.MAX_VALUE; var hi = -Float.MAX_VALUE; for (i in from until t.count) { lo = min(lo, t[i]); hi = max(hi, t[i]) }
+    if (!m.ownScale) { lo = 0f; hi = max(hi, m.probe!!.full) } else { val gap = max((hi - lo) * .15f, m.probe!!.full * .004f); lo -= gap; hi += gap }
+    m.before?.let { b -> val k = min(b.size, n); curve(r, k, VIOLET, 1.2f * u) { (b[b.size - k + it] - lo) / (hi - lo) } }
+    curve(r, n, AMBER, 1.6f * u) { (t[from + it] - lo) / (hi - lo) }
+}
+private fun DrawScope.spectrum(m: Model, r: Rect, u: Float) {
+    grid(r, u, 5, 5); val on = m.lid == Lid.SCANNING; val grown = if (on) (m.time / 1.6f).coerceAtMost(1f) else 1f; val n = 110; val w = r.width / n
+    for (i in 0 until n) { val x = i / (n - 1f); val v = m.finding.spectrum(x, if (on) m.time else 0f) * grown; val low = min(v, .16f); drawRect(VIOLET, Offset(r.left + i * w, r.bottom - r.height * low), Size(w * .8f, r.height * low)); if (v > low) drawRect(AMBER, Offset(r.left + i * w, r.bottom - r.height * v), Size(w * .8f, r.height * (v - low))) }
+    m.before?.let { b -> curve(r, b.size, CYAN, u) { b[it] } }
+    if (on) { val x = r.left + r.width * (m.time * .6f % 1f); drawLine(GREEN, Offset(x, r.top), Offset(x, r.bottom), 1.5f * u) }
+}
+private fun DrawScope.wave(m: Model, r: Rect, u: Float) {
+    grid(r, u); val t = if (m.calm) 0f else m.time; val f = m.finding.peaks
+    for ((k, color) in listOf(VIOLET, CYAN, AMBER).withIndex()) curve(r, 120, color, 1.3f * u) { i -> val x = i / 119f; .5f + .4f * f[k].second * Finding.wave(x * (2 + 5 * f[k].first) + t * (.5f + k * .3f)) * Finding.wave(x * .5f) }
+}
+private fun DrawScope.heart(m: Model, r: Rect, u: Float) {
+    grid(r, u); val per = m.finding.patient.pulse / 60f; val now = m.time * per; val span = min(3.2f, 2.6f * per)
+    curve(r, 180, CYAN, 1.6f * u) { .22f + .62f * Finding.beat(now - span + span * it / 179f) }
+}
+/** The owner's heart rate as measured: from the sensor now, or of the last day. No invented heart trace. */
+private fun DrawScope.pulses(m: Model, pen: Pen, r: Rect, u: Float) {
+    val g = Rect(r.left, r.top, r.right, r.bottom - 13 * u); grid(g, u); val live = m.health.pulse != null; val v: List<Float> = if (live) m.health.recent else m.health.day
+    if (v.size > 1) { val lo = v.min() - 5; val hi = v.max() + 5; curve(g, v.size, CYAN, 1.5f * u) { (v[it] - lo) / (hi - lo) }; with(pen) { text("${v.max().toInt()}", g.right - 2 * u, g.top + 7 * u, 10 * u, AMBER, Paint.Align.RIGHT); text("${v.min().toInt()}", g.right - 2 * u, g.bottom - 6 * u, 10 * u, AMBER, Paint.Align.RIGHT) } }
+    with(pen) { text(t(if (live) "HEART RATE" else if (v.size > 1) "HEART RATE, 24 H" else "NO HEART RATE TODAY"), r.center.x, r.bottom - 4 * u, 10 * u, CYAN.copy(.8f), Paint.Align.CENTER, r.width) }
+}
+private fun DrawScope.figure(r: Rect, u: Float, on: Boolean, t: Float) {
+    val h = min(r.height * .94f, r.width * 2.6f); val c = r.center.x; val y0 = r.center.y - h / 2; val w = h * .5f
+    fun y(v: Float) = y0 + h * v
+
+    val s = Stroke(1.6f * u); drawCircle(CYAN, h * .062f, Offset(c, y(.07f)), style = s)
+    val half = listOf(.03f to .14f, .035f to .165f, .13f to .185f, .16f to .23f, .19f to .4f, .2f to .54f, .165f to .54f, .135f to .36f, .115f to .27f, .11f to .42f, .125f to .56f, .1f to .78f, .095f to .97f, .035f to .97f, .035f to .78f, .012f to .58f)
+    val p = Path(); half.forEachIndexed { i, (a, b) -> if (i == 0) p.moveTo(c + a * w, y(b)) else p.lineTo(c + a * w, y(b)) }; half.reversed().forEach { (a, b) -> p.lineTo(c - a * w, y(b)) }; p.close()
+    drawPath(p, CYAN.copy(.12f)); drawPath(p, CYAN, style = s)
+    if (on) { val q = y0 + h * (.5f + .5f * Finding.wave(t * .35f)); drawLine(GREEN, Offset(r.left, q), Offset(r.right, q), 2 * u) }
+    val k = 7 * u; for ((x, sx) in listOf(r.left to 1, r.right to -1)) for ((yy, sy) in listOf(r.top to 1, r.bottom to -1)) { drawLine(CYAN, Offset(x, yy), Offset(x + k * sx, yy), u); drawLine(CYAN, Offset(x, yy), Offset(x, yy + k * sy), u) }
+}
+private fun DrawScope.radar(m: Model, r: Rect, u: Float) {
+    val c = r.center; val q = min(r.width, r.height) / 2 - u; for (i in 1..3) drawCircle(CYAN.copy(.35f), q * i / 3, c, style = Stroke(u)); drawLine(CYAN.copy(.3f), Offset(c.x - q, c.y), Offset(c.x + q, c.y), u); drawLine(CYAN.copy(.3f), Offset(c.x, c.y - q), Offset(c.x, c.y + q), u)
+    if (m.lid == Lid.SCANNING) { val a = m.time * 2.2f; drawLine(GREEN, c, Offset(c.x + q * kotlin.math.cos(a), c.y + q * kotlin.math.sin(a)), 2 * u) }
+    val n = m.finding.rows[0].value.toInt(); m.finding.peaks.take(n).forEach { (a, d, _) -> val o = Offset(c.x + q * .9f * d * kotlin.math.cos(a * 6.28f), c.y + q * .9f * d * kotlin.math.sin(a * 6.28f)); drawCircle(AMBER.copy(.3f), 6 * u, o); drawCircle(AMBER, 3 * u, o) }
+}
+private fun DrawScope.bars(pen: Pen, rows: List<Row>, r: Rect, u: Float, on: Boolean, t: Float) = with(pen) {
+    val h = min(r.height / rows.size, 44 * u); val s = min(16 * u, h * .5f)
+    rows.forEachIndexed { i, row ->
+        val y = r.top + h * (i + .5f); text(t(row.name), r.left, y, s, AMBER, room = r.width * .36f); val x = r.left + r.width * .39f; val w = r.width * .36f
+        if (row.part >= 0) { val v = if (on) row.part * (t / 1.5f).coerceAtMost(1f) * (1 + .08f * Finding.wave(t * 2 + i)) else row.part; drawRect(CYAN.copy(.15f), Offset(x, y - s * .4f), Size(w, s * .8f)); drawRect(listOf(CYAN, AMBER, VIOLET, GREEN)[i % 4], Offset(x, y - s * .4f), Size(w * v.coerceIn(0f, 1f), s * .8f)); text(row.value, r.right, y, s, Color.White, Paint.Align.RIGHT, r.width * .23f) }
+        else text(t(row.value), x, y, s, if (on) AMBER.copy(.7f) else Color.White, room = r.width * .6f)
+    }
+}
+/** The five lights at the side: green first, amber above it. */
+fun DrawScope.meter(m: Model, r: Rect, across: Boolean = false) {
+    m.beats; val lit = if (m.lid == Lid.CLOSED) 0f else m.strength * 5
+    for (i in 0..4) {
+        val step = (if (across) r.width else r.height) / 5; val g = step * .2f; val color = if (i == 0) Color(0xFF7CE000) else Color(0xFFFFB400); val p = (lit - i).coerceIn(if (m.lid == Lid.CLOSED) 0f else .16f, 1f)
+        val o = if (across) Offset(r.left + i * step + g / 2, r.top) else Offset(r.left, r.bottom - (i + 1) * step + g / 2); val s = if (across) Size(step - g, r.height) else Size(r.width, step - g)
+        drawRoundRect(color.copy(alpha = .1f + .9f * p), o, s, CornerRadius(3f)); if (p > .5f) drawRoundRect(color.copy(.22f), Offset(o.x - 4, o.y - 4), Size(s.width + 8, s.height + 8), CornerRadius(6f))
+    }
+}

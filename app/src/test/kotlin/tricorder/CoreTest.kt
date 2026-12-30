@@ -1,0 +1,102 @@
+package tricorder
+
+import org.junit.Assert.*
+import org.junit.Test
+import kotlin.random.Random
+
+class CoreTest {
+    private val fx = mutableListOf<Fx>()
+    private val m = Machine { fx += it }
+    private fun open() { m.toggleLid(); m.settled(); fx.clear() }
+
+    @Test fun `ten rounds leave no loop and one cue each`() {
+        repeat(10) { m.toggleLid(); m.settled(); m.scan(); m.release(); m.toggleLid(); m.settled() }
+        assertEquals(Lid.CLOSED, m.lid)
+        for (f in Fx.entries) assertEquals(f.name, 10, fx.count { it == f })
+    }
+    @Test fun `closing during a scan is silent about a result`() { open(); m.scan(); m.toggleLid(); assertEquals(listOf(Fx.SENSORS_ON, Fx.LOOP_ON, Fx.LOOP_OFF, Fx.SENSORS_OFF, Fx.CLOSE), fx) }
+    @Test fun `leaving stops everything`() { open(); m.scan(); m.interrupt(); m.release(); assertEquals(listOf(Fx.SENSORS_ON, Fx.LOOP_ON, Fx.LOOP_OFF, Fx.SENSORS_OFF), fx); assertEquals(Lid.READY, m.lid) }
+    @Test fun `closed does not scan and a moving lid is left alone`() { m.scan(); assertTrue(fx.isEmpty()); m.toggleLid(); m.toggleLid(); m.scan(); assertEquals(listOf(Fx.OPEN), fx) }
+
+    @Test fun `findings come back and add up`() {
+        for (s in Scene.entries) for (seed in 1..40) { assertEquals(Finding(s, seed).rows, Finding(s, seed).rows); assertTrue(Finding(s, seed).rows.isNotEmpty()) }
+        assertEquals(1f, Finding(Scene.ELEMENT, 7).rows.map { it.part }.sum(), .001f)
+    }
+    @Test fun `trace keeps the newest`() { val t = Trace(4); assertTrue(t.last.isNaN()); (1..6).forEach { t.add(it.toFloat()) }; assertEquals(listOf(3f, 4f, 5f, 6f), t.toList()); assertEquals(6f, t.last, 0f); assertEquals(3f, t.min, 0f) }
+    @Test fun `stardate`() { assertEquals(41000f, stardate(1987, 1, 365, 0f), .1f); assertEquals(80500f, stardate(2026, 183, 365, .5f), 1f) }
+
+    @Test fun `markdown blocks`() {
+        val b = markdown("---\ntags: x\n---\n# Crew #\ntwo\nlines\n\n- [x] done\n  - sub\n1. one\n> said\n> more\n\n| A | B |\n|---|:-:|\n| 1 | 2 |\n\n***\n```\na | b\n```\nend")
+        assertEquals(listOf(Block.Head(1, "Crew"), Block.Para("two lines"), Block.Item(0, "•", "done", true), Block.Item(1, "•", "sub"), Block.Item(0, "1.", "one"), Block.Quote("said\nmore"), Block.Table(listOf(listOf("A", "B"), listOf("1", "2"))), Block.Rule, Block.Code("a | b"), Block.Para("end")), b)
+    }
+    @Test fun `markdown inside a line`() {
+        assertEquals(listOf(Span("a "), Span("b", bold = true), Span(" "), Span("c", italic = true), Span(" snake_case_x "), Span("Док", link = "note:Док"), Span(" "), Span("t", link = "https://e.org/x"), Span(" "), Span("https://e.org", link = "https://e.org")), spans("a **b** *c* snake_case_x [[Док]] [t](https://e.org/x) https://e.org"))
+        assertEquals("**", spans("**").joinToString("") { it.text }); assertEquals("", spans("").joinToString("") { it.text })
+    }
+    @Test fun `never fails on odd texts`() { val r = Random(1); repeat(3000) { val s = List(r.nextInt(40)) { "#*_-|[]()>`\n x1.~!\\".random(r) }.joinToString(""); markdown(s).forEach { b -> if (b is Block.Para) spans(b.text) } } }
+
+    @Test fun `task roll`() {
+        val t = Task(listOf(1, 4, 12, 20), 13, 4, 3); assertEquals(5, t.successes); assertEquals(1, t.complications); assertEquals(2, t.momentum)
+        assertEquals(2, Task(listOf(1), 9, 0, 1).successes); assertEquals(0, Task(listOf(15, 16), 14, 0, 1).momentum)
+        val c = Challenge(listOf(1, 2, 3, 4, 5, 6)); assertEquals(5, c.total); assertEquals(2, c.effects)
+    }
+
+    @Test fun rosterKeepsMoreThanTheSite() {
+        fun p(n: Int) = Person("P$n", false, "c$n", n.toLong())
+        val five = (1..5).map(::p)
+        assertEquals((1..6).map(::p), merge(five, five, (2..6).map(::p)))                              // pushed out: stays here
+        assertEquals(listOf(p(1), p(3)), merge(listOf(p(1), p(2)), listOf(p(1), p(2)), listOf(p(1), p(3)))) // edited: replaced
+        assertEquals((1..5).map(::p) + p(9), merge(five + p(6), listOf(p(2), p(3), p(4), p(5), p(6)), listOf(p(2), p(3), p(4), p(5), p(9))))
+    }
+
+    @Test fun heartRateOfASensor() {
+        assertEquals(72, pulseOf(byteArrayOf(0, 72))); assertEquals(200, pulseOf(byteArrayOf(16, 200.toByte(), 1, 2))); assertEquals(260, pulseOf(byteArrayOf(1, 4, 1)))
+        assertEquals(null, pulseOf(byteArrayOf(0, 0))); assertEquals(null, pulseOf(byteArrayOf(1, 72))); assertEquals(null, pulseOf(byteArrayOf()))
+        val now = java.time.Instant.ofEpochSecond(1_000_000); assertEquals(listOf("NOW", "5 MIN AGO", "3 H AGO", "2 D AGO"), listOf(20L, 300L, 3 * 3600L, 2 * 86400L).map { age(now.minusSeconds(it), now) })
+    }
+
+    @Test fun `languages have the same texts and placeholders`() {
+        val files = java.io.File("src/main/assets/lang").listFiles()!!.sortedBy { it.name }; assertEquals(Words.ALL.map { it.first }.filter { it.isNotEmpty() && it != "en" }.sorted(), files.map { it.nameWithoutExtension }.sorted())
+        val all = files.map { f -> Regex("^\"(.*?)\": \"(.*)\",?$", RegexOption.MULTILINE).findAll(f.readText()).associate { it.groupValues[1] to it.groupValues[2] } }
+        for (one in all) { assertTrue(one.size > 280); assertEquals(all[0].keys, one.keys); for ((k, v) in one) { assertTrue(k, v.isNotBlank()); assertEquals(k, k.split("%s").size, v.split("%s").size) } }
+    }
+    @Test fun `language of the phone`() { assertEquals("pt-BR", Words.ofPhone("pt")); assertEquals("he", Words.ofPhone("iw")); assertEquals("en", Words.ofPhone("ja")); assertEquals("ru", Words.ofPhone("ru")) }
+    @Test fun `label in two lines`() { assertEquals(listOf("SEND", "ALL"), twoLines("SEND ALL")); assertEquals(listOf("SCAN"), twoLines("SCAN")) }
+
+    @Test fun `backup comes back whole, and restoring never replaces anything`() {
+        val top = kotlin.io.path.createTempDirectory().toFile(); val from = java.io.File(top, "a/notes").apply { mkdirs() }; val to = java.io.File(top, "b/notes").apply { mkdirs() }
+        java.io.File(from, "Журнал.md").writeText("один"); java.io.File(from, "Same.md").writeText("x"); java.io.File(from, "Other.md").writeText("theirs")
+        java.io.File(to, "Same.md").writeText("x"); java.io.File(to, "Other.md").writeText("mine")
+        val out = java.io.ByteArrayOutputStream()
+        Backup.write(out, mapOf("scans.json" to "[5]", "secret.txt" to "?"), mapOf("notes" to from))
+        val (lists, added) = Backup.read(out.toByteArray().inputStream(), setOf("scans.json"), mapOf("notes" to to))!!
+        assertEquals(mapOf("scans.json" to "[5]"), lists); assertEquals(2, added)
+        assertEquals(mapOf("Журнал.md" to "один", "Same.md" to "x", "Other.md" to "mine", "Other (2).md" to "theirs"), to.listFiles()!!.associate { it.name to it.readText() })
+        assertEquals(0, Backup.read(out.toByteArray().inputStream(), setOf("scans.json"), mapOf("notes" to to))!!.second)
+        assertEquals(null, Backup.read("no zip".byteInputStream(), emptySet(), emptyMap()))
+        assertTrue(Backup.place(to, "../../out.md", byteArrayOf(1))); assertEquals(false, java.io.File(top, "out.md").exists()); top.deleteRecursively()
+    }
+    @Test fun `newer versions`() {
+        for ((a, b) in listOf("0.5.0" to "0.4.9", "v0.10.0" to "0.9.0", "1.0" to "0.9.9", "0.5.1" to "0.5")) assertTrue("$a > $b", newer(a, b))
+        for ((a, b) in listOf("0.5.0" to "0.5.0", "0.5" to "0.5.0", "0.4.9" to "0.5.0", "beta" to "0.1", "" to "0.1", "0.6-rc1" to "0.5", "99999999999" to "1")) assertEquals("$a > $b", false, newer(a, b))
+    }
+
+    private fun wav(rate: Int, channels: Int, bits: Int, seconds: Double, f: (Double) -> Double): ByteArray { val n = (rate * seconds).toInt(); val b = java.nio.ByteBuffer.allocate(44 + n * channels * bits / 8).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        b.put("RIFF".toByteArray()).putInt(36).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(channels.toShort()).putInt(rate).putInt(rate * channels * bits / 8).putShort((channels * bits / 8).toShort()).putShort(bits.toShort()).put("data".toByteArray()).putInt(n * channels * bits / 8)
+        for (i in 0 until n) repeat(channels) { val v = f(i / rate.toDouble()); if (bits == 8) b.put((128 + v * 127).toInt().toByte()) else b.putShort((v * 32767).toInt().toShort()) }; return b.array() }
+    @Test fun `a recording becomes a cue`() {
+        for ((rate, channels, bits) in listOf(Triple(22050, 1, 8), Triple(22050, 2, 16), Triple(48000, 1, 16), Triple(44100, 1, 16))) {
+            val c = Pcm.wav(wav(rate, channels, bits, 1.0) { .1 * kotlin.math.sin(2 * Math.PI * 1000 * it) })!!; assertEquals(rate, c.rate); assertEquals(rate, c.x.size)
+            val out = Pcm.wav(Pcm.cue(c, "key")!!)!!; assertEquals(44100, out.rate); assertEquals(44100.0, out.x.size.toDouble(), 3.0)
+            val mid = out.x.slice(10000 until 34100); assertEquals(.16, kotlin.math.sqrt(mid.sumOf { (it * it).toDouble() } / mid.size), .02); assertEquals(1093, mid.zipWithNext().count { (a, b) -> a < 0 && b >= 0 } * 2, 3)
+            assertTrue(Pcm.wav(Pcm.cue(c, "scan")!!)!!.x.size < out.x.size)
+        }
+        assertNull(Pcm.cue(Pcm.Clip(22050, FloatArray(22050)), "key")); assertNull(Pcm.cue(Pcm.Clip(22050, FloatArray(3)), "key"))
+        val r = Random(5); repeat(2000) { Pcm.wav(wav(22050, 1, 16, .01) { 0.0 }.also { b -> repeat(4) { b[r.nextInt(b.size)] = r.nextInt().toByte() } }.copyOf(r.nextInt(500))) }
+    }
+    private fun assertEquals(want: Int, got: Int, by: Int) = assertTrue("$want $got", kotlin.math.abs(want - got) <= by)
+    @Test fun `each cue has a recording and a place`() {
+        assertEquals(7 + 4 * PADD_CUES.size, Community.FILES.size); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
+        assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
+    }
+}

@@ -1,0 +1,17 @@
+# A tag v1.2.3 becomes a release with the signed APK, which lies on the branch "apk". The signing key is never here.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "awayteamkit-${GITHUB_REF_NAME#v}.apk" --repo "$GITHUB_REPOSITORY" --title "AwayTeamKit ${GITHUB_REF_NAME#v}" --notes-file notes.md

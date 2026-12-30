@@ -1,0 +1,11 @@
+PRIVACY
+
+The app has no account, no advertising and no statistics. Its author receives no data from it.
+
+Health data: only if you allow it, the app reads heart rate, resting heart rate, heart rate variability, blood pressure, oxygen saturation, breathing rate, body temperature, sleep and steps from Health Connect, to show them on the tricorder. It never writes to Health Connect. With your permission it also reads the pulse from a Bluetooth heart rate sensor, and remembers the name and address of that sensor until you press FORGET.
+
+Health values are kept only if you record a scan of yourself. The recording stays in the storage of the app on this phone. If you make a backup, recorded scans are in the backup file, unencrypted, at the place you choose. The app does not send health values to anyone.
+
+You can take the permission back at any time in Health Connect. Removing the app deletes everything it has stored, but not backups and files you saved elsewhere.
+
+Internet: web pages you open in the PADD, the online character creator among them, see what any browser shows them and follow their own privacy rules. If this version can look for updates, it asks GitHub at the start for the newest version; GitHub then sees the internet address of the phone. This can be turned off in SETUP. If you press DOWNLOAD COMMUNITY SOUNDS, the app loads files from stdimension.org, which then sees that address too. Sounds you choose yourself stay on this phone.

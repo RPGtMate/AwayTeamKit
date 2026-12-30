@@ -1,0 +1,28 @@
+# AwayTeamKit
+
+An unofficial, free fan app for Android, created by RPGtMate: the tricorders TR-560 (VI), TR-580 (VII) and TR-590 (X), science and medical, and a PADD with LCARS panels, for the table of Star Trek Adventures and for fun.
+
+**Install:** load the APK from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 10 or newer. The app looks there for updates at its start and asks before it loads one.
+
+Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pictures Corporation or Modiphius Entertainment Ltd. STAR TREK and related marks are trademarks of CBS Studios Inc. Not a medical device.
+
+- **Tricorder:** hold SCAN. *LIVE* are the sensors of the phone. *SIM* and *SIMULATION* are invented for play. *HEALTH DATA* and *OWNER* are the owner's own values from Health Connect, with their age, or a Bluetooth heart rate sensor (service 180D). Only read, only on the phone. What nobody measured is "--".
+- **Lid:** swipe down or press it to open; swipe up, or press the head, the hinge, the lower rim or PWR to close.
+- **Keys:** they carry the prints of the props. ID shows what each does here, in the chosen language. ALPHA to DELTA choose the sensor or program, GEO / MET / BIO the field, INPUT records, FWD / RVS leaf through the records, INTRSHP and EMRG hand one or all records to another app. A real tricorder has no scan key: SCAN is below the device.
+- **Language:** SETUP, MAIN LANGUAGE; texts in `app/src/main/assets/lang`, keyed by the English text. The creator follows it unless CREW, LANGUAGE says otherwise. Prints on the devices stay English.
+- **PADD:** WEB (bookmarks, pages kept offline), READER (Markdown and text, files or a folder, `[[links]]`), NOTES, CREW (STA character creator), DICE (2d20), SCANS, SETUP (era: colours and sounds). RED ALERT sounds until STAND DOWN; YELLOW ALERT sounds once and stays on the screen.
+- **Sounds:** the app has its own computed sounds. SETUP, LOAD SOUNDS gets recordings of the series straight from [Star Trek Dimension](https://www.stdimension.org/int/index.htm), a fan site, or takes your own files, one by one or as a ZIP. No recording is in this project; only the addresses are (`Sounds.kt`).
+- **CREW:** BC Holmes' creator runs from the app without a network, or from its site; both get the same list. The site keeps five entries, the app keeps all. KEEP adds the sheet on the screen. The language goes into the creator's own `settings.language`, for both. Only these two addresses can talk to the app (`Web.kt`); pages in WEB cannot.
+
+## What the devices are drawn after
+Photographs of screen-used props, not the concept plates of the first plan: [TR-560](https://www.startrekpropcollector.com) and [TR-580](https://tng-picard.com/collection/mark-vii-science-tricorder), the light-up TR-560 at [Propstore](https://propstore.com), a TR-590 hero prop. All three share one layout of keys and prints. Sure: layout, prints, colours, lights, screens' frames. Free: what the keys do in this app, the readings on the screen, the order in which the lights run, the hand scanner's small lights. Uncertain: the blue ID light of the medical TR-590 (a fan wiki; auction photographs show red).
+
+## Build
+`JAVA_HOME=<jdk 21> ./gradlew testDebugUnitTest assembleRelease`. `keystore.properties` with the signing key is not in git; without it the release stays unsigned.
+- `tools/sounds.py` makes the sounds of the app.
+- `tools/sta.sh <build folder of the creator>` packs the creator, `tools/sta_licences.py` collects the licences of its libraries.
+- `-Pupdates=<address>` switches the update check on: the address of the newest GitHub release (`https://api.github.com/repos/<owner>/<project>/releases/latest`). The app asks at the start, compares the tag, loads the APK only after UPDATE, checks its size and SHA-256 and hands it to Android, which accepts only the same signature. Without the address there is no check and no UPDATES section.
+- `-Pinspect` lets tests look into the web pages. Never for the phone. `src/debug` has `FillActivity`, which writes test values into Health Connect of an emulator.
+
+## Credits
+STA character creator: BC Holmes and Christoffer Lundberg, ISC (`docs/sta-bcholmes-LICENSE.txt`). Fonts Antonio and, for Cyrillic, Roboto Flex changed by `tools/cyrillic_font.py`, both SIL OFL. All notices and licence texts are in `app/src/main/assets/legal` and in the app under SETUP, ABOUT, LICENCES. The licence of the creator does not cover the game's rules, character sheets and two of the fonts inside it: see `2 STA character creator.txt` there.
