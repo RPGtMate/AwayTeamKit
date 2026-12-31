@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,6 +74,8 @@ private fun classicKeys(m: Model): List<Key> {
         @Composable fun Part(r: Rect, name: Any, draw: DrawScope.() -> Unit) = Still(s, r, Modifier.at(r), k, name, draw = draw)
         @Composable fun Keys(of: List<Key>) = of.forEach { ClassicKey(m, it, on, Modifier.at(box(it.x, it.y, it.w, it.h)), s) }
         @Composable fun Screen() = Canvas(Modifier.at(screenOf(k)).then(if (!shut) Modifier.semantics { contentDescription = "DISPLAY " + m.lid + " " + m.message }.sideways(m).clickable(onClickLabel = t("FULL SCREEN")) { m.press("FULL SCREEN") } else Modifier)) { if (on) display(m, pen, frame(k, Rect(Offset.Zero, size), print)) }
+        /** What glows within [y0]..[y1], and the names of the keys. It belongs to the part it is on and moves and hides with it: a finger can hold the lid shut while the device still counts as open. */
+        @Composable fun Face(y0: Float, y1: Float, of: List<Key>, names: Boolean = true) = Canvas(Modifier.fillMaxSize()) { scale(s, s, Offset.Zero) { if (on) clipRect(-W, y0, 2 * W, y1) { lamps(m, k) }; if (names && m.labels) tags(of, pen) } }
         /** A layer that turns about a line at [y]; what it holds is never drawn anew while it moves. */
         @Composable fun Turning(y: Float, how: GraphicsLayerScope.(Float) -> Unit, content: @Composable BoxScope.() -> Unit) = Box(Modifier.fillMaxSize().graphicsLayer { transformOrigin = TransformOrigin(.5f, y / TALL); cameraDistance = 14 * density.density; how(open.value) }, content = content)
         // Shut, the scanner and the old tricorder are shorter: they stay in the middle. The head and the hood open upwards, the panel downwards.
@@ -81,25 +84,23 @@ private fun classicKeys(m: Model): List<Key> {
             if (on) { val y = when (k) { Mark.ENT -> 750f; Mark.SNW -> 850f; else -> 740f }; Box(Modifier.at(box(0f, y, W, TALL - y)).edge("EDGE", m)) }
             when (k) {
                 Mark.ENT -> {
-                    Turning(0f, { translationY = (1 - it) * SLIDE * s }) { Part(Rect(40f, 10f, 490f, 545f), "head") { scannerHead() }; Screen(); Keys(keys.filter { it.y < 470 }) }
-                    Part(Rect(16f, 466f, 514f, TALL), "body") { scannerBody() }; Keys(keys.filter { it.y > 470 })
+                    Turning(0f, { translationY = (1 - it) * SLIDE * s }) { Part(Rect(40f, 10f, 490f, 545f), "head") { scannerHead() }; Screen(); keys.filter { it.y < 470 }.let { Keys(it); Face(0f, 470f, it) } }
+                    Part(Rect(16f, 466f, 514f, TALL), "body") { scannerBody() }; keys.filter { it.y > 470 }.let { Keys(it); Face(470f, TALL, it, on) }
                 }
                 Mark.SNW -> {
-                    Part(Rect(20f, 30f, 510f, TALL), if (m.medical) "case, medical" else "case") { foldingCase(m.medical) }; Screen(); Keys(keys.filter { it.y < 300 || it.y > 660 })
-                    Turning(FOLD, { val a = (1 - it) * 180; rotationX = a; alpha = if (a > 90) 0f else 1f }) { Part(Rect(48f, FOLD, 482f, 660f), "panel") { foldingPanel() }; Keys(keys.filter { it.y > 400 && it.y < 660 }) }
+                    Part(Rect(20f, 30f, 510f, TALL), if (m.medical) "case, medical" else "case") { foldingCase(m.medical) }; Screen(); keys.filter { it.y < 300 }.let { Keys(it); Face(0f, FOLD, it) }; keys.filter { it.y > 660 }.let { Keys(it); Face(660f, TALL, it, on) }
+                    Turning(FOLD, { val a = (1 - it) * 180; rotationX = a; alpha = if (a > 90) 0f else 1f }) { Part(Rect(48f, FOLD, 482f, 660f), "panel") { foldingPanel() }; keys.filter { it.y > 400 && it.y < 660 }.let { Keys(it); Face(FOLD, 660f, it) } }
                     Turning(FOLD, { val a = (1 - it) * 180; rotationX = -(180 - a); alpha = if (a > 90) 1f else 0f }) { Part(Rect(48f, 60f, 482f, FOLD + 6), "cover") { foldingCover() } }
                 }
                 else -> {
-                    Part(Rect(0f, 256f, W, TALL), if (m.medical) "case, medical" else "case") { hoodedCase(m.medical) }; Keys(keys.filter { it.y > 330 && it.id != "INPUT" })
+                    Part(Rect(0f, 256f, W, TALL), if (m.medical) "case, medical" else "case") { hoodedCase(m.medical) }; keys.filter { it.y in 330f..460f }.let { Keys(it); Face(326f, 462f, it) }; keys.filter { it.y > 550 }.let { Keys(it); Face(550f, TALL, it, on) }
                     Turning(462f, { scaleY = cos(it * PI.toFloat()).coerceAtLeast(.01f); alpha = if (it < .5f) 1f else 0f }) { Part(Rect(40f, 322f, 490f, 466f), "door") { slab(box(44f, 326f, 442f, 136f), Color(0xFF1E1F22), 4f, .12f); slab(box(222f, 334f, 86f, 22f), STEEL, 5f) } }
-                    Turning(462f, { scaleY = -cos(it * PI.toFloat()).coerceAtMost(-.01f); alpha = if (it < .5f) 0f else 1f }) { Part(Rect(40f, 458f, 490f, 540f), "door, open") { slab(box(44f, 462f, 442f, 62f), Color(0xFF26272B), 4f, .2f); slab(box(222f, 506f, 86f, 26f), STEEL, 5f) }; Keys(keys.filter { it.id == "INPUT" }) }
+                    Turning(462f, { scaleY = -cos(it * PI.toFloat()).coerceAtMost(-.01f); alpha = if (it < .5f) 0f else 1f }) { Part(Rect(40f, 458f, 490f, 540f), "door, open") { slab(box(44f, 462f, 442f, 62f), Color(0xFF26272B), 4f, .2f); slab(box(222f, 506f, 86f, 26f), STEEL, 5f) }; keys.filter { it.id == "INPUT" }.let { Keys(it); Face(462f, 550f, it) } }
                     Turning(288f, { scaleY = .16f + .84f * sin(it * PI.toFloat() / 2); alpha = if (it < .5f) 1f else 0f }) { Part(Rect(30f, 30f, 500f, 296f), "hood") { slab(box(34f, 34f, 462f, 254f), BLACK, 16f, .16f) } }
-                    Turning(288f, { scaleY = .16f + .84f * sin(it * PI.toFloat() / 2); alpha = if (it < .5f) 0f else 1f }) { Part(Rect(30f, 30f, 500f, 296f), "hood, open") { hoodFace() }; Screen(); Keys(keys.filter { it.y < 280 }) }
+                    Turning(288f, { scaleY = .16f + .84f * sin(it * PI.toFloat() / 2); alpha = if (it < .5f) 0f else 1f }) { Part(Rect(30f, 30f, 500f, 296f), "hood, open") { hoodFace() }; Screen(); keys.filter { it.y < 280 }.let { Keys(it); Face(0f, 288f, it) } }
                     Part(Rect(36f, 280f, 494f, 330f), "band") { slab(box(40f, 284f, 450f, 40f), Color(0xFF9DA1A4), 5f, .4f) }
                 }
             }
-            Canvas(Modifier.matchParentSize()) { if (on) scale(s, s, Offset.Zero) { lamps(m, k) } }
-            Canvas(Modifier.matchParentSize()) { if (on && m.labels) scale(s, s, Offset.Zero) { tags(keys, pen) } }
             // What has no key of its own opens and shuts: all of the shut device, the cap, the upper rim or the band.
             Box(Modifier.at(if (shut) box(0f, 0f, W, TALL) else when (k) { Mark.ENT -> box(0f, 0f, W, 165f); Mark.SNW -> box(0f, 30f, W, 40f); else -> box(0f, 282f, W, 46f) }).press("LID") { m.toggleLid() })
             if (m.probeOut && k != Mark.ENT) { val r = Rect(442f, 640f, 520f, 913f); Still(s * 1.3f, box(0f, 0f, 60f, 210f), Modifier.at(r)) { handProbe() }; Canvas(Modifier.at(r)) { scale(s * 1.3f, s * 1.3f, Offset.Zero) { m.beats; probeLights(m.lid == Lid.SCANNING && !m.calm, m.time, k == Mark.SNW) } } }

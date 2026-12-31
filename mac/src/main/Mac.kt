@@ -79,7 +79,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
         if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) offer = r else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
     } }
     private fun read(s: String): Release? { val j = JSONObject(s); val all = j.getJSONArray("assets"); val f = (0 until all.length()).map { all.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".dmg") } ?: return null
-        return Release(j.getString("tag_name").removePrefix("v"), j.optString("body").trim(), f.getString("browser_download_url"), f.optLong("size"), f.optString("digest").takeIf { it.startsWith("sha256:") }?.substring(7)) }
+        return Release(j.getString("tag_name").removePrefix("v"), newsOf(j), f.getString("browser_download_url"), f.optLong("size"), f.optString("digest").takeIf { it.startsWith("sha256:") }?.substring(7)) }
     fun load() { val r = offer ?: return; if (percent >= 0) return; percent = 0; scope.launch {
         val ok = withContext(Dispatchers.IO) { runCatching {
             val file = File(app.cacheDir, "AwayTeamKit-${r.version.filter { it.isDigit() || it == '.' }}.dmg"); val sum = MessageDigest.getInstance("SHA-256"); var n = 0L

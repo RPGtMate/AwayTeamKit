@@ -25,6 +25,9 @@ fun newer(there: String, here: String): Boolean {
 
 class Release(val version: String, val notes: String, val url: String, val size: Long, val sha256: String?)
 
+/** What was fixed and what is new, in the language of the app where the release has it, otherwise in English. */
+fun newsOf(j: org.json.JSONObject): String = (j.optJSONObject("bodies")?.optString(Words.code).orEmpty().ifBlank { j.optString("body") }).trim()
+
 /** The question, over whatever is shown. */
 @Composable fun UpdateOffer(u: Updater) { val r = u.offer ?: return
     androidx.activity.compose.BackHandler { u.later() }

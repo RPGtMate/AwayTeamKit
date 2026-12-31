@@ -15,9 +15,10 @@ object Words {
     private var words by mutableStateOf<Map<String, String>>(emptyMap())
     private fun prefs(c: Context) = c.getSharedPreferences("settings", 0)
     fun start(c: Context) { choice = prefs(c).getString("language", "").orEmpty().takeIf { x -> ALL.any { it.first == x } } ?: ""; load(c) }
+    /** The language that is shown now. */
+    val code get() = choice.ifEmpty { ofPhone(Locale.getDefault().language) }
     fun choose(c: Context, code: String) { choice = code; prefs(c).edit().putString("language", code).apply(); load(c) }
     private fun load(c: Context) {
-        val code = choice.ifEmpty { ofPhone(Locale.getDefault().language) }
         words = if (code == "en") emptyMap() else runCatching { parse(c.assets.open("lang/$code.json").bufferedReader().use { it.readText() }) }.getOrDefault(emptyMap())
     }
     fun ofPhone(language: String) = when (language) { "pt" -> "pt-BR"; "iw" -> "he"; else -> language }.takeIf { l -> l.isNotEmpty() && ALL.any { it.first == l } } ?: "en"
