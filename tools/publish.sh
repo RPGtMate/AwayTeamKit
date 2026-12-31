@@ -11,5 +11,6 @@ python3 -I - $V "$NEWS" <<'P'
 import hashlib,json,sys
 v,news=sys.argv[1:]; f=f'awayteamkit-{v}.apk'; d=open(f,'rb').read()
 json.dump({'tag_name':'v'+v,'body':news,'assets':[{'name':f,'size':len(d),'digest':'sha256:'+hashlib.sha256(d).hexdigest(),'browser_download_url':f'https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/{f}'}]},open('latest.json','w'),indent=1)
+open('notes.md','w').write(news+'\n')
 P
 git add -A; git commit -q -m "AwayTeamKit $V, signed APK"; git checkout -q main; git push -q origin apk main; git push -q origin v$V; echo "published $V"

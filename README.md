@@ -4,6 +4,8 @@ An unofficial, free fan app for Android and macOS, created by RPGtMate: the hand
 
 **Install:** load the newest APK from the branch [`apk`](https://github.com/RPGtMate/AwayTeamKit/tree/apk) or from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 10 or newer. The app looks there for updates at its start and asks before it loads one.
 
+**Mac:** `AwayTeamKit-X.Y.Z.dmg` from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), macOS 12 or newer on Apple silicon. It is not signed with an Apple account: open it once, then allow it in System Settings, Privacy & Security, Open Anyway.
+
 Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pictures Corporation or Modiphius Entertainment Ltd. STAR TREK and related marks are trademarks of CBS Studios Inc. Not a medical device.
 
 - **Tricorder:** hold SCAN. *LIVE* are the sensors of the phone. *SIM* and *SIMULATION* are invented for play. *HEALTH DATA* and *OWNER* are the owner's own values from Health Connect, with their age, or a Bluetooth heart rate sensor (service 180D). Only read, only on the phone. What nobody measured is "--".
@@ -20,7 +22,7 @@ Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pi
 
 ## Mac
 The folder `mac` builds the same source for macOS 12 or newer on Apple silicon; `src/shim` stands in for the little that the app uses of Android. Not there: the sensors, Health Connect and vibration, so the tricorder shows SIM. Escape goes back, a sent record goes to the clipboard. The creator is given to the web view by a server on 127.0.0.1 that answers only this app's pages.
-`JAVA_HOME=<jdk 21 or newer, not Homebrew's> mac/package.sh` makes `mac/dist/AwayTeamKit-X.Y.Z.dmg`. It is not signed with an Apple account: the first time, open it with System Settings, Privacy & Security, Open Anyway. `mac/gradlew test` draws the screens, `mac/gradlew checkWeb` tries the creator in the real web view.
+`JAVA_HOME=<jdk 21 or newer, not Homebrew's> mac/package.sh` makes `mac/dist/AwayTeamKit-X.Y.Z.dmg`. `tools/publish-mac.sh` puts it on the release. `mac/gradlew test` draws the screens, `mac/gradlew checkWeb` tries the creator in the real web view.
 
 ## What the devices are drawn after
 Photographs of screen-used props, not the concept plates of the first plan: [TR-560](https://www.startrekpropcollector.com) and [TR-580](https://tng-picard.com/collection/mark-vii-science-tricorder), the light-up TR-560 at [Propstore](https://propstore.com), a TR-590 hero prop. ENT, SNW and TOS after screen pictures on Memory Alpha ([scanner](https://memory-alpha.fandom.com/wiki/Scanner), [Starfleet tricorder](https://memory-alpha.fandom.com/wiki/Starfleet_tricorder)) and, for SNW, the published [prop designs](https://raygun-mfg-startrek.myportfolio.com/star-trek-strange-new-worlds); their readings and what each key does are free. All three eras had a kind of PADD too; the console is a choice of this app. The three TR share one layout of keys and prints. Sure: layout, prints, colours, lights, screens' frames. Free: what the keys do in this app, the readings on the screen, the order in which the lights run, the hand scanner's small lights. Uncertain: the blue ID light of the medical TR-590 (a fan wiki; auction photographs show red).
