@@ -1,5 +1,3 @@
-Fixed:
-• Finding a heart rate sensor: the app now tells you when location has to be turned on (up to Android 11).
 New:
-• Works on older phones and tablets, from Android 5.1.1 on.
-• Old devices lack certificates that much of the web uses today. The app brings them along, so updates, sounds and web pages load there too.
+• PADDLauncher, a Home screen in the look of a PADD, is now a second app of this project.
+• Community sounds are shared: if one of the two apps has loaded them, the other one takes them over and does not load them again.
