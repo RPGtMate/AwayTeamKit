@@ -1,6 +1,6 @@
 {
  "tag_name": "v0.8.1",
- "body": "Fixed: \u2022 SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid. \u2022 The labels no longer appear late when the device opens. New: \u2022 The update message lists what was fixed, in the language of the app.",
+ "body": "Fixed:\n\u2022 SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid.\n\u2022 The labels no longer appear late when the device opens.\nNew:\n\u2022 The update message lists what was fixed, in the language of the app.",
  "bodies": {
   "en": "Fixed:\n\u2022 SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid.\n\u2022 The labels no longer appear late when the device opens.\nNew:\n\u2022 The update message lists what was fixed, in the language of the app.",
   "de": "Behoben:\n\u2022 SNW 2259, TOS 2266, ENT 2151: Beschriftungen und Lichter schweben nicht mehr \u00fcber dem geschlossenen Ger\u00e4t; sie klappen mit dem Deckel ein.\n\u2022 Die Beschriftungen erscheinen beim \u00d6ffnen des Ger\u00e4ts nicht mehr verz\u00f6gert.\nNeu:\n\u2022 Die Update-Meldung listet die Korrekturen in der Sprache der App auf.",
