@@ -1,12 +1,12 @@
 {
- "tag_name": "v0.7.7",
- "body": "The tactical alert of Enterprise now rises like the klaxon of the episode \"Singularity\".",
+ "tag_name": "v0.8.0",
+ "body": "Five alerts, explained on a page of their own; without a confirmed sound only the colour pulses. Alert sounds of Voyager and the TNG films. Translator mode together with the STA Translation Workbench. Smoother closing of the lid from the lower edge.",
  "assets": [
   {
-   "name": "awayteamkit-0.7.7.apk",
-   "size": 28214081,
-   "digest": "sha256:0c92e0b82b13cd038762e647fe69581c38315d49ce4fac77942ed52b802a8f28",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.7.7.apk"
+   "name": "awayteamkit-0.8.0.apk",
+   "size": 28910134,
+   "digest": "sha256:d0eb5fcf145a09f5a8f8f83172fe1db5698de7a0f2651ece90fcb7e489579e01",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.8.0.apk"
   }
  ]
 }
