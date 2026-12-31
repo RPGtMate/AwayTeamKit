@@ -21,7 +21,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
-    <queries><package android:name="com.google.android.apps.healthdata" /></queries>
+    <queries>
+        <package android:name="it.pitron.sta.workbench" /><package android:name="com.google.android.apps.healthdata" /></queries>
     <application android:label="AwayTeamKit" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="${inspect}" android:theme="@style/App">
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
@@ -41,6 +42,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" android:mimeType="text/markdown" />
                 <data android:scheme="content" android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- The translation workbench asks where an entry is shown. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="awayteamkit" android:host="creator" />
             </intent-filter>
             <intent-filter><action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" /></intent-filter>
         </activity>

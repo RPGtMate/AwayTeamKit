@@ -114,6 +114,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     override fun onSensorChanged(e: SensorEvent) { val p = probe ?: return; if (e.sensor.type == p.type) raw = p.value(e.values) }
     override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
     private fun fresh() { turn = turn * 31 + 17; finding = Finding(scene, abs(turn % 100000)) }
+    val canBuzz = vibrator != null
     fun buzz(ms: Long) { if (haptic) vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)) }
 
     /** 0..1 for the lights at the side. */
@@ -196,7 +197,9 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     fun openPadd(at: String) { interrupt(); page = at; view = View.PADD; tone("on") }
     private fun padd(cue: String) = "${era.name.lowercase()}/$cue"
     /** The red alert sounds in its own rhythm until it is stood down. */
-    fun siren(on: Boolean) = if (on) sound.loop(padd("alarm")) else sound.stop()
+    /** Sounds until [silence], if this era has a sound for it; otherwise the colour alone has to do. */
+    fun siren(a: Alert): Boolean { val cue = padd(a.cue); if (!sound.has(cue)) return false; sound.loop(cue); return true }
+    fun silence() = sound.stop()
     fun tone(cue: String) { sound.play(padd(cue)); if (cue == "key") buzz(10) }
 
     companion object {

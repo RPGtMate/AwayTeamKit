@@ -5,7 +5,7 @@ package tricorder
  * T TrekCore, D Star Trek Dimension, A Internet Archive (see Community.SITES). #from-to in seconds: only that part. ~ before a cue: borrowed from a neighbouring era, for want of its own.
  * Checked in December 2026 by the labels of the sites, by comparing the recordings with each other, and by Codex. What is not here has no authentic recording on these sites, and the app plays its own sound:
  * A red alert is a whole number of its own periods, measured in the recording, because the app repeats it without a gap.
- * no yellow alert of any show, no alert of Enterprise, no closing lid. tools/check_sources.py asks every address before each release.
+ * no yellow alert of the later shows (they have none), no alert of Enterprise, no closing lid. The yellow alert of the original series is its red one (Alerts.kt). tools/check_sources.py asks every address before each release.
  */
 const val COMMUNITY_LIST = """
 open = D technology/federation/tricopen.wav, T tricorder/tng_tricorder_open.mp3
@@ -68,6 +68,7 @@ film/ok = D computer/federation/keyok4.wav, T computer/keyok4.mp3
 ~film/denied = D computer/federation/inputfailed1.wav, T computer/input_failed_clean.mp3
 ~film/busy = D computer/federation/processing3.wav, T computer/processing3.mp3
 film/alarm = D computer/federation/alarm2.wav
+film/intruder = T redalertandklaxons/tng_nemesis_intruder_alert.mp3#0.05-8.642
 
 tng/key = D computer/federation/keyok1.wav, T computer/keyok1.mp3
 tng/open = D computer/federation/scrdisplay1.wav, T computer/computerbeep_16.mp3
@@ -97,5 +98,7 @@ voy/close = D computer/federation/scrclose1.wav
 voy/ok = D computer/federation/inputok2.wav, T computer/input_ok_3_clean.mp3
 voy/denied = D computer/federation/keydenied.wav
 ~voy/busy = D computer/federation/processing3.wav, T computer/processing3.mp3
+voy/blue = T redalertandklaxons/voybluealert.mp3#0.487-10.412
+voy/intruder = T redalertandklaxons/voy_intruder_alert.mp3#0-6.002
 voy/alarm = T redalertandklaxons/voy_redalert.mp3#0.8-5.452, T redalertandklaxons/voy_redalert_2.mp3#0-5, D computer/federation/alarm2.wav
 """

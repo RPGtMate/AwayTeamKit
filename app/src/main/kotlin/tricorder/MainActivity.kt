@@ -10,27 +10,13 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.health.connect.client.PermissionController
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private lateinit var m: Model
@@ -45,19 +31,9 @@ class MainActivity : ComponentActivity() {
     private val restoreFrom = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) restore(it) }
     private var soundFor: String? = null
     private val sound = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) soundFor.let { c -> if (c == null) m.sound.store.pack(it) else m.sound.store.choose(c, it) } }
-    private val dirs get() = mapOf("notes" to d.notes.dir, "pages" to d.pages)
     private fun tell(ok: Boolean, text: String) { m.tone(if (ok) "ok" else "denied"); d.status = text }
-    private fun backUp(to: Uri) {
-        val lists = mapOf("scans.json" to m.backup(), "crew.json" to d.creator.backup(), "marks.txt" to d.marks.joinToString("\n") { it.first + "\t" + it.second })
-        lifecycleScope.launch { val ok = withContext(Dispatchers.IO) { runCatching { Backup.write(contentResolver.openOutputStream(to, "wt")!!, lists, dirs) }.isSuccess }; tell(ok, if (ok) "BACKUP SAVED" else "NOT SAVED") }
-    }
-    private fun restore(from: Uri) { lifecycleScope.launch {
-        val got = withContext(Dispatchers.IO) { runCatching { Backup.read(contentResolver.openInputStream(from)!!, setOf("scans.json", "crew.json", "marks.txt"), dirs) }.getOrNull() } ?: return@launch tell(false, "NOT A BACKUP OF THIS APP")
-        var n = got.second; val lists = got.first
-        runCatching { lists["scans.json"]?.let { n += m.restore(it) }; lists["crew.json"]?.let { n += d.creator.restore(it) }
-            lists["marks.txt"]?.lines()?.filter { '\t' in it }?.map { it.substringBefore('\t') to it.substringAfter('\t') }?.filter { x -> d.marks.none { it.second == x.second } }?.let { d.marks.addAll(it); n += it.size; d.saveMarks() } }.onFailure { return@launch tell(false, "CANNOT BE READ") }
-        tell(true, if (n == 0) "NOTHING NEW IN THE BACKUP" else t("ADDED: %s", n))
-    } }
+    private fun backUp(to: Uri) { lifecycleScope.launch { backUp(m, d, ::tell) { contentResolver.openOutputStream(to, "wt")!! } } }
+    private fun restore(from: Uri) { lifecycleScope.launch { restore(m, d, ::tell) { contentResolver.openInputStream(from)!! } } }
 
     private val healthRights = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { m.health.refresh() }
     private val bluetoothRights = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (m.health.mayConnect) m.health.find() else d.status = "NOT ALLOWED" }
@@ -78,31 +54,8 @@ class MainActivity : ComponentActivity() {
         if (saved == null) { take(intent); u.check(); m.sound.store.checkOnce() }
         setContent {
             LaunchedEffect(m.view) { requestedOrientation = if (m.view == View.DEVICE) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
-            LaunchedEffect(m.lid) {
-                if (m.lid == Lid.CLOSED) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                if (m.lid == Lid.SCANNING) { var last = withFrameNanos { it }; while (true) withFrameNanos { m.frame((it - last) / 1e9f); last = it } }
-            }
-            // The panels are the same in every language; only the words of Hebrew run the other way.
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { when (m.view) {
-                View.PADD -> Padd(m, d)
-                View.FULL -> { BackHandler { m.view = View.DEVICE }; FullScreen(m) }
-                View.DEVICE -> Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).safeDrawingPadding().padding(4.dp)) {
-                    Device(m, Modifier.weight(1f).fillMaxWidth())
-                    val pen = rememberPen()
-                    Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ScanKey(m, pen, Modifier.weight(2.2f).fillMaxHeight())
-                        PlainKey("ENLARGE", t("FULL SCREEN"), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { if (m.lid == Lid.CLOSED) m.toggleLid(); m.view = View.FULL }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(42.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlainKey("MARK", m.mark.title, LILAC, pen, Modifier.weight(1f).fillMaxHeight()) { m.press("MARK"); m.take(m.mark.next()) }
-                        PlainKey("KIND", t(if (m.medical) "MEDICAL" else "SCIENCE"), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(!m.medical) }
-                        PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
-                    }
-                }
-            }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; if (u.offer != null) UpdateOffer(u) else if (!d.sounds) { SoundsOffer(m.sound.store); SourcesNotice(m.sound.store) } else SourcesNotice(m.sound.store)
-                if (m.view != View.PADD && !d.sounds && d.status.isNotEmpty()) { // the PADD and the list of sounds show it themselves
-                    LaunchedEffect(d.status) { kotlinx.coroutines.delay(6000); d.status = "" }
-                    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(8.dp), androidx.compose.ui.Alignment.TopCenter) { Say(t(d.status), 18.sp, GREEN, Modifier.background(Color.Black, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp), lines = 2) } } }
+            LaunchedEffect(m.lid) { if (m.lid == Lid.CLOSED) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            App(m, d, u)
         }
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
@@ -110,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private fun take(i: Intent) {
         // Health Connect asks why the app wants to read: the privacy page says it.
         if (i.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || i.action == "android.intent.action.VIEW_PERMISSION_USAGE") { m.openPadd("SETUP"); d.page = PRIVACY; d.legal = true; return }
+        if (i.action == Intent.ACTION_VIEW && i.data?.scheme == "awayteamkit") { creatorLink(m, d, i.data!!); return }
         @Suppress("DEPRECATION") val uri = if (i.action == Intent.ACTION_VIEW) i.data else if (i.action == Intent.ACTION_SEND) i.getParcelableExtra<Uri>(Intent.EXTRA_STREAM) else return
         val text = i.getStringExtra(Intent.EXTRA_TEXT)?.trim()
         if (uri != null && uri.scheme == "content") read(uri)
@@ -118,6 +72,6 @@ class MainActivity : ComponentActivity() {
     }
     private fun read(uri: Uri) { val t = d.folder.read(uri); m.openPadd("READER"); if (t != null) d.reading = d.folder.name(uri) to t else { m.tone("denied"); d.status = "CANNOT BE READ" } }
     override fun onPause() { super.onPause(); m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
-    override fun onResume() { super.onResume(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume() }
+    override fun onResume() { super.onResume(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
     override fun onDestroy() { u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
 }

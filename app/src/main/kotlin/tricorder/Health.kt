@@ -34,16 +34,11 @@ import java.util.UUID
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 
-/** One measured value of the owner of the phone and when it was measured. */
-data class Reading(val name: String, val value: String, val at: Instant)
-
-fun age(at: Instant, now: Instant): String { val m = Duration.between(at, now).toMinutes(); return when { m < 1 -> t("NOW"); m < 60 -> t("%s MIN AGO", m); m < 48 * 60 -> t("%s H AGO", m / 60); else -> t("%s D AGO", m / 1440) } }
-/** The "heart rate measurement" of Bluetooth: the first bit says whether the number has one byte or two. */
-fun pulseOf(b: ByteArray): Int? = when { b.size < 2 -> null; b[0].toInt() and 1 == 0 -> b[1].toInt() and 255; b.size < 3 -> null; else -> (b[1].toInt() and 255) or ((b[2].toInt() and 255) shl 8) }?.takeIf { it in 20..300 }
-
 /** Reads what watches and rings have left in Health Connect, and a heart rate sensor over Bluetooth. It only reads, and nothing leaves the phone. */
 class Health(private val context: Context, private val scope: CoroutineScope) {
     private val prefs = context.getSharedPreferences("health", 0)
+    /** This kind of device can have such data at all. */
+    val possible = true
     val available get() = HealthConnectClient.getSdkStatus(context) == HealthConnectClient.SDK_AVAILABLE
     private val client by lazy { HealthConnectClient.getOrCreate(context) }
     var allowed by mutableStateOf(0); private set
@@ -105,13 +100,8 @@ class Health(private val context: Context, private val scope: CoroutineScope) {
     @SuppressLint("MissingPermission") fun disconnect() { stopSearch(); gatt?.let { runCatching { it.disconnect(); it.close() } }; gatt = null; pulse = null; recent.clear(); link = "" }
     fun forget() { disconnect(); sensor = null; prefs.edit().clear().apply() }
 
-    /** For the display: always the same names, and "--" for what nobody has measured. */
-    fun rows(all: Boolean): List<Row> {
-        val now = Instant.now(); val live = pulse
-        return (if (all) NAMES else NAMES.take(5)).map { n -> if (n == "HR" && live != null) Row(n, "$live bpm  " + t("LIVE")) else readings.find { it.name == n }.let { Row(n, if (it == null) "--" else it.value + "  " + (if (n == "STEPS") t("TODAY") else age(it.at, now))) } }
-    }
+    fun rows(all: Boolean) = vitals(all, readings, pulse)
     companion object {
-        val NAMES = listOf("HR", "BP", "RESP", "SpO2", "TEMP", "HRV", "REST HR", "SLEEP", "STEPS")
         val WANTED = setOf(HeartRateRecord::class, BloodPressureRecord::class, RespiratoryRateRecord::class, OxygenSaturationRecord::class, BodyTemperatureRecord::class, HeartRateVariabilityRmssdRecord::class, RestingHeartRateRecord::class, SleepSessionRecord::class, StepsRecord::class).map { HealthPermission.getReadPermission(it) }.toSet()
         val BLUETOOTH = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
         private val HEART = UUID.fromString("0000180d-0000-1000-8000-00805f9b34fb"); private val MEASURE = UUID.fromString("00002a37-0000-1000-8000-00805f9b34fb"); private val NOTIFY = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")

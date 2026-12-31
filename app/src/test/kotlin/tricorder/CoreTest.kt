@@ -31,7 +31,7 @@ class CoreTest {
         assertEquals(Mark.entries.toSet(), generateSequence(Mark.TR580) { it.next() }.take(6).toSet()); assertEquals("TR580", Mark.entries[1].name) // the saved choice of older versions
     }
     @Test fun `sound names`() { assertEquals("tos/key", cueOf("My pack/tos/key.WAV")); assertEquals("tricorder-tos/scan", cueOf("tricorder-tos/scan.mp3")); assertEquals("scan", cueOf("scan.ogg")); assertEquals(null, cueOf("tos/scan.wav")); assertTrue(ofDevice("tricorder-ent/scan")); assertTrue(!ofDevice("ent/key"))
-        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet() - "tos/yellow" - "tos/denied", Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.endsWith("/yellow") }) }
+        assertEquals(PADD_CUES.map { "tos/" + it.first }.toSet() - "tos/denied", Community.FILES.keys.filter { it.startsWith("tos/") }.toSet()); assertTrue(Community.FILES.keys.none { it.endsWith("/yellow") }) }
     @Test fun `sources take turns`() {
         val a = "https://trekcore.com/audio/a.mp3"; val b = "https://www.stdimension.org/MediaLib/effects/b.wav"; val c = "https://archive.org/download/SSE_Library_SCIFI/c.mp3"
         assertEquals(emptySet<String>(), Community.gather(mapOf("x" to listOf(a, b), "y" to listOf(b))) { u, q -> if (u == a) emptySet() else q.toSet() }) // gone at the first, there at the second
@@ -43,9 +43,16 @@ class CoreTest {
     }
 
     @Test fun `stamp of the sound list`() { val f = Community.FILES; assertEquals(Community.STAMP, Community.stampOf(f.entries.reversed().associate { it.key to it.value })); assertTrue(Community.STAMP != Community.stampOf(f - "scan")); assertTrue(Community.STAMP != Community.stampOf(f + ("scan" to listOf("other.wav")))) }
-    @Test fun `computed sounds`() { val at = java.io.File("src/main/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm", "yellow")
+    @Test fun `computed sounds`() { val at = java.io.File("src/main/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm")
         assertEquals(all.map { "$it.wav" }.toSet(), at.walkTopDown().filter { it.isFile }.map { it.relativeTo(at).path }.toSet())
-        for (e in listOf("", "ent/", "snw/", "tos/")) { val x = listOf("alarm", "yellow", if (e.isEmpty()) "alert" else "denied").map { java.io.File(at, "$e$it.wav").readBytes().toList() }; assertEquals(3, x.toSet().size); assertTrue(x[0].size > 44 + 44100 * 2 * 1.4) } } // a red alert is repeated without a gap
+        for (e in listOf("", "ent/", "snw/", "tos/")) { val x = listOf("alarm", if (e.isEmpty()) "alert" else "denied").map { java.io.File(at, "$e$it.wav").readBytes().toList() }; assertEquals(2, x.toSet().size); assertTrue(x[0].size > 44 + 44100 * 2 * 1.4) } } // a red alert is repeated without a gap
+    @Test fun `an alert sounds only where the show has a sound`() {
+        for (e in Era.entries) { val l = signalsOf(e); assertEquals(l.size, l.map { it.alert }.toSet().size); assertTrue(l.any { it.alert == Alert.RED })
+            for (s in l) if (s.alert != Alert.RED) { val cue = e.name.lowercase() + "/" + s.alert.cue; val has = when (s.heard) { Heard.RECORDED -> cue in Community.FILES || SAME[cue] in Community.FILES; Heard.MEASURED -> cue in SPECIAL; Heard.SILENT -> cue !in Community.FILES && cue !in SPECIAL && cue !in SAME }; assertTrue(cue, has) } }
+        assertEquals(listOf(Alert.RED), alertsOf(Era.ENT)); assertEquals(listOf(Alert.YELLOW, Alert.RED), alertKeys(Era.VOY, null)); assertEquals(listOf(Alert.BLUE, Alert.RED), alertKeys(Era.VOY, Alert.BLUE)); assertEquals("voy/blue", cueOf("pack/voy/Blue.mp3"))
+    }
+    @Test fun `links of the workbench`() { val s = spot("/npc/stats", "NpcStats.title", "ru")!!; assertEquals("/npc/stats", s.at); assertNull(s.page); assertEquals(12, spot("#12", "a.b_one", "xx")!!.page); assertEquals("", spot("#12", "a.b", "xx")!!.lang)
+        for (at in listOf("//evil.example/x", "https://evil.example", "/a?b", "#x", "", null)) assertNull(spot(at, "a.b", "ru")); assertNull(spot("/npc", "a'b", "ru")); assertNull(spot("/npc", null, "ru")) }
     @Test fun `a siren keeps its rhythm`() { fun secs(n: Double, lead: Double) = Pcm.cue(Pcm.Clip(44100, FloatArray((n * 44100).toInt()) { if (it < lead * 44100) 0f else kotlin.math.sin(it * .09f) * .5f }), "tng/alarm")!!.let { (it.size - 44) / 88200.0 }
         assertEquals(5.77, secs(5.77, .2), .001); assertEquals(1.92, secs(1.0, .1), .001); assertEquals(11.0, secs(20.0, .0), .001) }
     @Test fun `candidates`() { val at = java.io.File(System.getenv("CANDIDATES") ?: return); at.listFiles()!!.filter { it.name.endsWith(".in.wav") }.forEach { f -> val cue = f.name.substringBefore("__").replace('-', '/'); java.io.File(at, f.name.replace(".in.wav", ".out.wav")).writeBytes(Pcm.cue(Pcm.wav(f.readBytes())!!, cue)!!) } }
@@ -120,7 +127,7 @@ class CoreTest {
     }
     private fun assertEquals(want: Int, got: Int, by: Int) = assertTrue("$want $got", kotlin.math.abs(want - got) <= by)
     @Test fun `each cue has a recording and a place`() {
-        assertEquals(79, Community.FILES.size); assertTrue(Community.FILES.keys.containsAll(Community.BORROWED)); assertEquals(COMMUNITY_LIST.lines().count { " = " in it }, Community.FILES.size); assertTrue(Community.FILES["tos/alarm"] != Community.FILES["tng/alarm"]); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
+        assertEquals(82, Community.FILES.size); assertTrue(Community.FILES.keys.containsAll(Community.BORROWED)); assertEquals(COMMUNITY_LIST.lines().count { " = " in it }, Community.FILES.size); assertTrue(Community.FILES["tos/alarm"] != Community.FILES["tng/alarm"]); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
 }

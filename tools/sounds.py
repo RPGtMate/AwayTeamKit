@@ -76,9 +76,8 @@ def eras():
     fill = lambda x, s: x + quiet(s - len(x) / RATE)
     put('alarm', fill(voice(1.02, rise(1.02), swell(1.02, .12, .2), SIREN), 1.92), .16)
     put('voy/alarm', fill(echo(voice(.72, lambda t: 615, swell(.72, .012, .05), SIREN), .11, .4, 4), 2.326), .16)
-    # A yellow alert is shown, not sounded; only a Galaxy class ship gives "a short, high signal" (Memory Alpha, German, "Gelber Alarm"). So: one short, high, quiet tone in every era.
-    BRIGHT = [(1, 1), (2, .25), (3, .12)]
-    put('yellow', voice(.5, lambda t: 1100, swell(.5, .01, .3), BRIGHT), .1)
+    # Yellow alert in "The Wrath of Khan": a tone that climbs again and again. Measured: 505 to 815 Hz in .708 s, overtones .14 and .03. The other shows have none, or the red one.
+    put('film/yellow', voice(.708 * 4, lambda t: 505 * (815 / 505) ** (t / .708 % 1), lambda t: 1, [(1, 1), (2, .14), (3, .03)]), .12)
     # ENT 2151: plain beeps behind a switch, a low horn for the alert.
     beep = lambda f, s=.07: mix(click(), voice(s, lambda t: f, swell(s, .004, .02), [(1, 1), (3, .15)]))
     put('ent/key', beep(960)); put('ent/open', beep(780, .06) + quiet(.03) + beep(1040, .08)); put('ent/close', beep(1040, .06) + quiet(.03) + beep(780, .08))
@@ -90,7 +89,6 @@ def eras():
     def tactical(t):
         p = min(8.999, t / .85 * 9); i = int(p); return TACTICAL[i] + (TACTICAL[i + 1] - TACTICAL[i]) * (p - i)
     put('ent/alarm', fill(voice(.87, tactical, swell(.87, .03, .1), [(1, .8), (2, 1), (3, .4), (4, .2), (5, .15), (6, .08)]), 1.611), .16)
-    put('ent/yellow', beep(960, .4), .1)
 
     # SNW 2259: glass that rings, and a klaxon that rises.
     ring = lambda f, s=.28: voice(s, lambda t: f, lambda t: min(1, t / .003) * math.exp(-t * 14), BELL)
@@ -99,7 +97,6 @@ def eras():
     put('snw/ok', mix(ring(1320), quiet(.11) + ring(1980, .4))); put('snw/denied', mix(ring(392), quiet(.14) + ring(330, .4)))
     put('snw/busy', mix(*(quiet(.09 * n) + ring(f, .2) for n, f in enumerate((1175, 1480, 1760, 1480, 1980, 1175, 1760, 2350, 1480, 1980)))))
     put('snw/alarm', fill(echo(mix(voice(.95, rise(.95), swell(.95, .1, .12), SIREN), voice(.95, rise(.95, .5), swell(.95, .1, .12), HORN)), .09, .3, 3), 1.92), .16)
-    put('snw/yellow', ring(1175, .6), .1)
 
     # TOS 2266: relays that chirp, a computer that chatters, a siren that swings.
     chirp = lambda f, wide, rate, s=.09: voice(s, lambda t: f + wide * math.sin(tau * rate * t), swell(s, .004, .02), PURE)
@@ -108,7 +105,6 @@ def eras():
     put('tos/ok', chirp(1400, 300, 40, .08) + quiet(.04) + chirp(1900, 300, 40, .16)); put('tos/denied', sum((voice(.13, lambda t: 260 + 40 * math.sin(tau * 50 * t), swell(.13, .004, .03), REED) + quiet(.05) for _ in range(3)), []))
     put('tos/busy', sum((mix(click(.02, 90), voice(.045, lambda t, f=rnd.choice((620, 780, 930, 1170, 1560)): f, swell(.045, .003, .012), [(1, 1), (2, .4)])) + quiet(rnd.choice((.012, .02, .045))) for _ in range(24)), []))
     put('tos/alarm', fill(voice(1.0, rise(1.0), swell(1.0, .15, .3), HORN), 1.91), .16)
-    put('tos/yellow', chirp(1050, 120, 24, .45), .1)
 
     # The devices. Every rate of a loop fits a whole number of times into its length: no seam.
     def loop(s, base, wide, slow, fast, parts, low=.55): return voice(s, lambda t: base + wide * math.sin(tau * slow * t), lambda t: low + (1 - low) * math.sin(tau * fast * t), parts)

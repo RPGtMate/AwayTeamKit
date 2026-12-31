@@ -11,7 +11,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "org.handscanner.tr580"; minSdk = 29; targetSdk = 36
-        versionCode = ((project.findProperty("code") ?: "16") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.7.7") as String
+        versionCode = ((project.findProperty("code") ?: "17") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.8.0") as String
         // For tests of the small, signed kind of build: -Pinspect
         buildConfigField("boolean", "INSPECT", "${project.hasProperty("inspect")}")
         // Where the releases are described; empty: no update check.

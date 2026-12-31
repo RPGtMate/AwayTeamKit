@@ -2,8 +2,6 @@ package tricorder
 
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -23,16 +21,11 @@ data class Entry(val name: String, val uri: Uri, val folder: Boolean)
 private val READABLE = setOf("md", "markdown", "txt", "text")
 /** Folders of the phone, a memory card or a cloud app, opened through the system's own picker. */
 class Folder(private val context: Context) {
-    private fun query(tree: Uri, id: String): List<Entry> {
-        val out = mutableListOf<Entry>(); val c = DocumentsContract.Document.COLUMN_DOCUMENT_ID; val n = DocumentsContract.Document.COLUMN_DISPLAY_NAME; val t = DocumentsContract.Document.COLUMN_MIME_TYPE
-        context.contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, id), arrayOf(c, n, t), null, null, null)?.use { while (it.moveToNext()) { val name = it.getString(1) ?: continue; val dir = it.getString(2) == DocumentsContract.Document.MIME_TYPE_DIR; if (!name.startsWith(".") && (dir || name.substringAfterLast('.', "").lowercase() in READABLE)) out += Entry(name, DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0)), dir) } }
-        return out.sortedWith(compareBy({ !it.folder }, { it.name.lowercase() }))
-    }
-    fun list(at: Uri): List<Entry> = runCatching { query(at, if (DocumentsContract.isDocumentUri(context, at)) DocumentsContract.getDocumentId(at) else DocumentsContract.getTreeDocumentId(at)) }.getOrDefault(emptyList())
+    fun list(at: Uri): List<Entry> = runCatching { children(context, at).filter { !it.name.startsWith(".") && (it.folder || it.name.substringAfterLast('.', "").lowercase() in READABLE) }.sortedWith(compareBy({ !it.folder }, { it.name.lowercase() })) }.getOrDefault(emptyList())
     /** For [[links]] between notes. */
     fun find(tree: Uri, name: String): Entry? { val want = name.substringBefore('#').substringAfterLast('/').trim().lowercase(); val todo = ArrayDeque(listOf(tree)); var seen = 0; while (todo.isNotEmpty() && seen++ < 400) for (e in list(todo.removeFirst())) { if (e.folder) todo += e.uri else if (e.name.substringBeforeLast('.').lowercase() == want) return e }; return null }
     fun read(uri: Uri): String? = runCatching { context.contentResolver.openInputStream(uri)!!.use { i -> val b = ByteArray(4_000_000); var n = 0; while (n < b.size) { val k = i.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n, Charsets.UTF_8).removePrefix("\uFEFF") } }.getOrNull()
-    fun name(uri: Uri): String = runCatching { context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)!!.use { it.moveToFirst(); it.getString(0) } }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "FILE"
+    fun name(uri: Uri): String = runCatching { nameOf(context, uri) }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "FILE"
 }
 
 /** Everything that is the owner's, in one zip file. [lists]: small texts by name; [dirs]: folders of files by name. */

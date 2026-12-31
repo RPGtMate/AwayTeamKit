@@ -55,7 +55,7 @@ class Web(private val activity: Activity, private val pick: (ValueCallback<Array
             }
             override fun onPageStarted(v: WebView, u: String, i: android.graphics.Bitmap?) { url = u; problem = "" }
             override fun doUpdateVisitedHistory(v: WebView, u: String, again: Boolean) { url = u; canBack = v.canGoBack() }
-            override fun onPageFinished(v: WebView, u: String) { title = v.title.orEmpty(); canBack = v.canGoBack() }
+            override fun onPageFinished(v: WebView, u: String) { title = v.title.orEmpty(); canBack = v.canGoBack(); creator?.ready(v) }
             override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) problem = e.description.toString() }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { renew(v); return true }
         }
@@ -80,7 +80,7 @@ class Web(private val activity: Activity, private val pick: (ValueCallback<Array
     fun open(address: String) { val u = address(address); if (u.isEmpty()) return; view.settings.allowFileAccess = false; url = u; view.loadUrl(u) }
     /** A page kept earlier with [keep]. */
     fun openKept(f: File) { view.settings.allowFileAccess = true; view.loadUrl(Uri.fromFile(f).toString()) }
-    fun keep(dir: File, done: (Boolean) -> Unit) { dir.mkdirs(); val name = title.ifBlank { Uri.parse(url).host ?: "page" }.replace(Regex("""[^\p{L}\p{N} ._-]"""), " ").trim().take(60).ifEmpty { "page" }; view.saveWebArchive(File(dir, "$name.mht").path, false) { done(it != null) } }
+    fun keep(dir: File, done: (Boolean) -> Unit) { dir.mkdirs(); val name = title.ifBlank { Uri.parse(url).host ?: "page" }.replace(Regex("""[^\p{L}\p{N} ._-]"""), " ").trim().take(60).ifEmpty { "page" }; view.saveWebArchive(File(dir, "$name.$KEPT").path, false) { done(it != null) } }
     companion object {
         /** An address, or else words to look for. */
         fun address(typed: String): String { val t = typed.trim(); return when { t.isEmpty() -> ""; t.startsWith("https://") || t.startsWith("http://") -> t; ' ' !in t && Regex("""^[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)+([/?#:].*)?$""").matches(t) -> "https://$t"; else -> "https://duckduckgo.com/?q=" + Uri.encode(t) } }
@@ -106,6 +106,13 @@ fun person(code: String): Person? = runCatching {
     val bytes = java.util.Base64.getUrlDecoder().decode(code.replace('+', '-').replace('/', '_').trimEnd('=')); val text = java.util.zip.InflaterInputStream(bytes.inputStream()).use { it.readBytes() }.toString(Charsets.UTF_8); val j = JSONObject(text)
     Person(j.optString("name"), j.optString("stereotype") in setOf("starship", "simple", "soloStarship"), code, code.hashCode().toLong())
 }.getOrNull()
+
+/** The translation workbench for the texts of the creator, an app of its own. */
+const val WORKBENCH = "it.pitron.sta.workbench"
+/** Where an entry of the spreadsheet is shown: awayteamkit://creator?at=/talents&key=…&lang=ru, or at=#12 for a page of the workflow. */
+class Spot(val at: String, val page: Int?, val key: String, val lang: String)
+fun spot(at: String?, key: String?, lang: String?): Spot? { if (key == null || !Regex("""[\w.\- ]{1,200}""").matches(key)) return null; val l = lang.orEmpty().takeIf { c -> TONGUES.any { it.first == c } } ?: ""
+    if (at != null && Regex("""#\d{1,3}""").matches(at)) return Spot("/", at.drop(1).toInt(), key, l); return if (at != null && Regex("""/[A-Za-z/]{0,60}""").matches(at) && "//" !in at) Spot(at, null, key, l) else null }
 
 /** BC Holmes' character creator (ISC licence), from the app or from its site. Both see the same list of characters, which lies in [store]. */
 class Creator(private val activity: Activity, private val told: (String) -> Unit) {
@@ -148,6 +155,23 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
         WebViewCompat.addWebMessageListener(view, "paddHost", origins) { _, message, _, main, _ -> if (main) runCatching { receive(view, JSONObject(message.data!!)) }.onFailure { told("NOT SAVED") } }
         views += view; seed(view)
     }
+    /** Marks each entry of the translation spreadsheet in the pages, for the translation workbench (translator.js). */
+    var translating by mutableStateOf(prefs.getBoolean("translating", false)); private set
+    fun translate(on: Boolean) { translating = on; prefs.edit().putBoolean("translating", on).apply(); views.forEach { v -> if (on) mark(v) else v.evaluateJavascript("window.staKeys && staKeys.off()", null) } }
+    private fun asset(name: String) = activity.assets.open(name).use { it.readBytes().toString(Charsets.UTF_8) }
+    /** The texts of the page's language, and the English ones, which stand for what is not translated yet. */
+    private fun index(code: String) = (listOf("en") + code).distinct().mapNotNull { c -> runCatching { asset("keys/$c.json") }.getOrNull() }.joinToString(",", "[", "]")
+    private fun script(view: WebView, call: (String) -> String) = view.evaluateJavascript("localStorage.getItem('settings.language')") { l -> val code = l.trim('"').takeIf { c -> TONGUES.any { it.first == c } } ?: "en"
+        tongue = code; view.evaluateJavascript(asset("translator.js") + ";" + call(index(code)), null) }
+    private var tongue = "en"
+    private fun ours(view: WebView) = view.url.orEmpty().let { u -> origins.any { u == it || u.startsWith("$it/") } }
+    private fun mark(view: WebView) { if (ours(view)) script(view) { "staKeys.on($it)" } }
+    /** An entry that the workbench wants to see: its page, or the number of a page without an address, and its key. */
+    private var wanted: Spot? = null
+    fun seek(s: Spot) { wanted = s }
+    /** A page has come up. */
+    fun ready(view: WebView) { if (!ours(view)) return; if (translating) mark(view)
+        val s = wanted ?: return; wanted = null; script(view) { "staKeys.load($it);staKeys.show(${JSONObject.quote(s.key)},${s.page ?: -1})" } }
     fun detach(view: WebView) { if (views.remove(view)) script = null }
     private fun seed(view: WebView) {
         given = people.takeLast(SITE_KEEPS); val list = JSONObject.quote(text(given))
@@ -156,7 +180,9 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
     private fun receive(view: WebView, m: JSONObject) {
         when (m.getString("kind")) {
             "crew" -> { val now = list(m.getString("text")); set(merge(people, given, now)) }
-            "language" -> speak(m.getString("text"))
+            "language" -> { speak(m.getString("text")); if (translating) mark(view) }
+            "entry" -> if (translating) { val i = Intent(Intent.ACTION_VIEW, Uri.Builder().scheme("staworkbench").authority("entry").appendQueryParameter("key", m.getString("key")).appendQueryParameter("lang", if (tongue == "en") "" else tongue).build()).setPackage(WORKBENCH); runCatching { activity.startActivity(i) }.onFailure { told("NOT FOUND: THE WORKBENCH") } }
+            "nopage" -> told("NOT SHOWN: THIS PAGE NEEDS A CHARACTER THAT IS BEING MADE"); "notext" -> told("NOT SEEN: THE TEXT APPEARS HERE ONLY AFTER A CHOICE")
             "file" -> save(m.getString("name"), m.getString("type"), Base64.decode(m.getString("data"), Base64.DEFAULT))
         }
     }

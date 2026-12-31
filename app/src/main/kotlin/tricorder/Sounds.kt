@@ -1,9 +1,6 @@
 package tricorder
 
 import android.content.Context
-import android.media.MediaCodec
-import android.media.MediaExtractor
-import android.media.MediaFormat
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -35,11 +32,25 @@ import kotlin.math.*
 
 /** What each cue is called in the list, for the device and for the PADD of one era. */
 val DEVICE_CUES = listOf("open" to "LID OPENS", "close" to "LID CLOSES", "key" to "KEY", "result" to "RESULT", "alert" to "WARNING", "scan" to "SCAN, LIVE", "deep" to "SCAN, SIMULATED", "medical" to "SCAN, MEDICAL")
-val PADD_CUES = listOf("key" to "KEY", "open" to "PAGE OPENS", "close" to "PAGE CLOSES", "on" to "PADD ON", "off" to "PADD OFF", "ok" to "DONE", "denied" to "REFUSED", "busy" to "WORKING", "alarm" to "RED ALERT", "yellow" to "YELLOW ALERT")
+val PADD_CUES = listOf("key" to "KEY", "open" to "PAGE OPENS", "close" to "PAGE CLOSES", "on" to "PADD ON", "off" to "PADD OFF", "ok" to "DONE", "denied" to "REFUSED", "busy" to "WORKING", "alarm" to "RED ALERT")
+private val ALERT_NAMES = ALERT_CUES.map { it.first }.toSet()
+val QUIET: Set<String> = ALERT_NAMES
+/** One sound for two alerts. */
+val SAME = mapOf("tos/yellow" to "tos/alarm")
+/** The cues of the PADD of one era. */
+fun paddCues(era: Era) = PADD_CUES + alertsOf(era).filter { it != Alert.RED }.map { it.cue to it.title }
 /** The sounds of a device, for all of them or in the folder of one: "scan", "tricorder-tos/scan". */
 fun ofDevice(cue: String) = '/' !in cue || cue.startsWith("tricorder-")
 /** Eras and devices with computed sounds of their own, made by tools/sounds.py. */
-val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } } + "voy/alarm").toSet()
+val SPECIAL: Set<String> = (listOf("ent", "snw", "tos").flatMap { e -> PADD_CUES.map { "$e/${it.first}" } } + listOf("ent", "snw", "tos").flatMap { e -> DEVICE_CUES.map { "tricorder-$e/${it.first}" } } + "voy/alarm" + "film/yellow").toSet()
+/** Alerts besides the red one sound only where a show has a sound for it, or the user has chosen one. */
+fun hasCue(cue: String, file: (String) -> File?) = cue.substringAfter('/') !in QUIET || cue in SPECIAL || cue in SAME || file(cue) != null
+/** The sound that the app made itself: of the era or device, else the common one. */
+fun ownCue(cue: String): String { if (cue in SPECIAL) return "sounds/synth/$cue.wav"; SAME[cue]?.let { return ownCue(it) }
+    val plain = when (cue.substringAfter('/')) { "ok" -> "result"; "denied" -> "alert"; "alarm" -> "alarm"; "on" -> "open"; "off" -> "close"; "busy" -> "padd"; else -> if (!ofDevice(cue) && !cue.endsWith("open") && !cue.endsWith("close")) "padd" else cue.substringAfter('/') }
+    return "sounds/synth/$plain.wav" }
+/** The loaded one. An older device takes only the user's own common files, never a recording of a later one. */
+fun loadedCue(store: SoundStore, cue: String): File? = store.file(cue) ?: if (ofDevice(cue) && cue.substringAfter('/') in store.mine) store.file(cue.substringAfter('/')) else SAME[cue]?.let(store::file)
 private val LOOPS = setOf("scan", "deep", "medical")
 
 /** A place with recordings. The app holds only the addresses, none of the recordings. */
@@ -113,7 +124,7 @@ object Pcm {
 
     /** Ready to be stored for [cue]; null if there is nothing to hear. */
     fun cue(c: Clip, cue: String): ByteArray? {
-        val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val siren = name == "alarm"; val seconds = if (loops) 20 else if (siren) 11 else if (!ofDevice(cue)) 3 else 10
+        val name = cue.substringAfterLast('/'); val loops = ofDevice(cue) && name in LOOPS; val siren = name == "alarm" || name in QUIET; val seconds = if (loops) 20 else if (siren) 11 else if (!ofDevice(cue)) 3 else 10
         var x = resample(Clip(c.rate, if (c.x.size > c.rate * seconds) c.x.copyOf(c.rate * seconds) else c.x)); if (x.size < RATE / 50) return null
         highpass(x); val top = x.maxOf { abs(it) }; if (top < .001f) return null
         val from = x.indexOfFirst { abs(it) > .02f * top } - RATE / 200; if (from > 0) x = if (siren) x.copyOfRange(from, x.size) + x.copyOf(from) else x.copyOfRange(from, x.size) // a siren keeps its length, which is its rhythm
@@ -129,7 +140,7 @@ fun InputStream.atMost(limit: Int): ByteArray { val to = ByteArrayOutputStream()
 
 /** The cue of a file in a pack: "tng/key.wav", "key.mp3", with or without folders above. */
 fun cueOf(path: String): String? { val p = path.replace('\\', '/').lowercase().substringBeforeLast('.').split('/'); val name = p.last(); val era = p.getOrNull(p.size - 2)
-    return if (Era.entries.any { it.name.lowercase() == era }) "$era/$name".takeIf { PADD_CUES.any { it.first == name } } else if (Mark.entries.any { it.classic && it.folder == era }) "$era/$name".takeIf { DEVICE_CUES.any { it.first == name } } else name.takeIf { DEVICE_CUES.any { it.first == name } } }
+    return if (Era.entries.any { it.name.lowercase() == era }) "$era/$name".takeIf { (PADD_CUES + ALERT_CUES).any { it.first == name } } else if (Mark.entries.any { it.classic && it.folder == era }) "$era/$name".takeIf { DEVICE_CUES.any { it.first == name } } else name.takeIf { DEVICE_CUES.any { it.first == name } } }
 
 /** Sounds that came from outside: the owner's own files first, then those of the community. Both lie only in the storage of the app. */
 class SoundStore(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit, private val say: (Boolean, String) -> Unit) {
@@ -201,26 +212,7 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
     fun remove(cue: String) { if (percent < 0) { File(own, "$cue.wav").delete(); refresh() } }
     fun clear() { if (percent < 0) { own.deleteRecursively(); site.deleteRecursively(); refresh() } }
 
-    /** Plain WAV here, everything else through the decoders of Android. */
-    private fun decode(uri: Uri): Pcm.Clip {
-        runCatching { context.contentResolver.openInputStream(uri)!!.use { Pcm.wav(it.atMost(20_000_000)) } }.getOrNull()?.let { return it }
-        val ex = MediaExtractor(); var codec: MediaCodec? = null
-        try {
-            ex.setDataSource(context, uri, null); val i = (0 until ex.trackCount).first { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)!!.startsWith("audio/") }
-            val f = ex.getTrackFormat(i); ex.selectTrack(i); f.setInteger(MediaFormat.KEY_PCM_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT)
-            val c = MediaCodec.createDecoderByType(f.getString(MediaFormat.KEY_MIME)!!); codec = c; c.configure(f, null, null, 0); c.start()
-            var rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); var channels = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT); val info = MediaCodec.BufferInfo(); val out = ByteArrayOutputStream(); var fed = false; val until = System.nanoTime() + 30_000_000_000
-            while (System.nanoTime() < until) {
-                if (!fed) { val k = c.dequeueInputBuffer(5000); if (k >= 0) { val n = ex.readSampleData(c.getInputBuffer(k)!!, 0); if (n < 0) { c.queueInputBuffer(k, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); fed = true } else { c.queueInputBuffer(k, 0, n, ex.sampleTime, 0); ex.advance() } } }
-                val k = c.dequeueOutputBuffer(info, 5000)
-                if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { rate = c.outputFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE); channels = c.outputFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT) }
-                else if (k >= 0) { val b = ByteArray(info.size); c.getOutputBuffer(k)!!.apply { position(info.offset); get(b) }; out.write(b); c.releaseOutputBuffer(k, false)
-                    if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0 || out.size() > rate * channels * 2 * 20) break }
-            }
-            val s = ByteBuffer.wrap(out.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer()
-            return Pcm.Clip(rate, FloatArray(s.limit() / channels) { n -> var v = 0f; for (q in 0 until channels) v += s.get(n * channels + q) / 32768f; v / channels })
-        } finally { runCatching { codec?.stop() }; codec?.release(); ex.release() }
-    }
+    private fun decode(uri: Uri) = decode(context, uri)
     fun file(cue: String): File? = File(own, "$cue.wav").takeIf { cue in mine } ?: File(site, "$cue.wav").takeIf { cue in theirs }
 }
 
@@ -248,11 +240,11 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
             Say(t("They go before all others and stay on this phone. A pack is a ZIP with files and folders named as in this list."), 14.sp, white, Modifier.padding(vertical = 6.dp), lines = 8)
             Pill("LOAD A PACK", LILAC, Modifier.fillMaxWidth().height(38.dp)) { d.pickSound(null) }
             val era = m.era.name.lowercase()
-            for ((title, prefix, cues) in listOf(Triple(t("TRICORDER"), "", DEVICE_CUES)) + (if (m.mark.classic) listOf(Triple(m.mark.full, m.mark.folder + "/", DEVICE_CUES)) else emptyList()) + Triple(t(m.desk) + " · " + t(m.era.title), "$era/", PADD_CUES)) {
+            for ((title, prefix, cues) in listOf(Triple(t("TRICORDER"), "", DEVICE_CUES)) + (if (m.mark.classic) listOf(Triple(m.mark.full, m.mark.folder + "/", DEVICE_CUES)) else emptyList()) + Triple(t(m.desk) + " · " + t(m.era.title), "$era/", paddCues(m.era))) {
                 Say(title, 18.sp, PEACH, Modifier.padding(top = 12.dp, bottom = 2.dp), lines = 2)
-                for ((name, own) in cues) { val cue = prefix + name; if (cue == "ent/yellow") continue; val label = if (cue == "ent/alarm") Alert.RED.name(m.era) else own // Enterprise has one alert
+                for ((name, own) in cues) { val cue = prefix + name; val label = if (cue == "ent/alarm") Alert.RED.name(m.era) else own // Enterprise has one alert
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(40.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else "BUILT IN") + (if (cue in s.theirs && cue !in s.mine && cue in Community.BORROWED) "  ·  " + t("BORROWED") else "") + (if (cue in s.missing) "  ·  " + t("NOT AVAILABLE") else ""), 12.sp, LILAC) }
+                        Column(Modifier.weight(1f)) { Say(t(label), 16.sp, white); Say(cue + ".wav  ·  " + t(if (cue in s.mine) "YOUR OWN" else if (cue in s.theirs) "COMMUNITY" else if (m.sound.has(cue)) "BUILT IN" else "COLOUR ONLY") + (if (cue in s.theirs && cue !in s.mine && cue in Community.BORROWED) "  ·  " + t("BORROWED") else "") + (if (cue in s.missing) "  ·  " + t("NOT AVAILABLE") else ""), 12.sp, LILAC) }
                         Pill("PLAY", LILAC, Modifier.width(74.dp).fillMaxHeight()) { m.sound.play(cue) }
                         if (cue in s.mine) Pill("REMOVE", PEACH, Modifier.width(86.dp).fillMaxHeight()) { s.remove(cue) } else Pill("CHOOSE", GREEN, Modifier.width(86.dp).fillMaxHeight()) { d.pickSound(cue) }
                     } }

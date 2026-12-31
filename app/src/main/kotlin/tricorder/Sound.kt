@@ -29,20 +29,15 @@ class Sound(private val context: Context, scope: CoroutineScope, say: (Boolean, 
 
     init { pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) { ready += id; if (wanted == id) { wanted = 0; start(id) } } } }
 
-    /** The one the app made itself: of the era or device, else the common one. */
-    private fun own(cue: String): String { if (cue in SPECIAL) return "sounds/synth/$cue.wav"
-        val plain = when (cue.substringAfter('/')) { "ok" -> "result"; "denied" -> "alert"; "alarm" -> "alarm"; "yellow" -> "yellow"; "on" -> "open"; "off" -> "close"; "busy" -> "padd"; else -> if (!ofDevice(cue) && !cue.endsWith("open") && !cue.endsWith("close")) "padd" else cue.substringAfter('/') }
-        return "sounds/synth/$plain.wav"
-    }
-    /** An older device takes only the user's own common files, never a recording of a later one. */
-    private fun file(cue: String) = if (original) store.file(cue) ?: (if (ofDevice(cue) && cue.substringAfter('/') in store.mine) store.file(cue.substringAfter('/')) else null) else null
-    private fun id(cue: String): Int? = loaded[cue] ?: runCatching { file(cue)?.let { pool.load(it.path, 1) } ?: context.assets.openFd(own(cue)).use { pool.load(it, 1) } }.getOrNull()?.also { loaded[cue] = it }
+    fun has(cue: String) = hasCue(cue) { file(it) }
+    private fun file(cue: String): java.io.File? = if (original) loadedCue(store, cue) else null
+    private fun id(cue: String): Int? = loaded[cue] ?: runCatching { file(cue)?.let { pool.load(it.path, 1) } ?: context.assets.openFd(ownCue(cue)).use { pool.load(it, 1) } }.getOrNull()?.also { loaded[cue] = it }
     fun prepare(cues: List<String>) { soon = cues; cues.forEach(::id) }
     private fun start(id: Int) { pool.play(id, 1f, 1f, 1, 0, 1f) }
-    fun play(cue: String) { if (muted) return; val id = id(cue) ?: return; if (id in ready) start(id) else wanted = id }
+    fun play(cue: String) { if (muted || !has(cue)) return; val id = id(cue) ?: return; if (id in ready) start(id) else wanted = id }
 
     fun loop(cue: String) {
-        stop(); val bytes = runCatching { file(cue)?.readBytes() }.getOrNull() ?: context.assets.open(own(cue)).use { it.readBytes() }
+        stop(); val bytes = runCatching { file(cue)?.readBytes() }.getOrNull() ?: context.assets.open(ownCue(cue)).use { it.readBytes() }
         // 44 bytes of head, then 16-bit mono at 44.1 kHz: tools/sounds.py and Pcm.cue write nothing else.
         val pcm = ShortArray((bytes.size - 44) / 2); ByteBuffer.wrap(bytes, 44, pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(pcm)
         if (manager.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return
