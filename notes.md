@@ -1,5 +1,5 @@
 Fixed:
-• SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid.
-• The labels no longer appear late when the device opens.
+• Finding a heart rate sensor: the app now tells you when location has to be turned on (up to Android 11).
 New:
-• The update message lists what was fixed, in the language of the app.
+• Works on older phones and tablets, from Android 5.1.1 on.
+• Old devices lack certificates that much of the web uses today. The app brings them along, so updates, sounds and web pages load there too.
