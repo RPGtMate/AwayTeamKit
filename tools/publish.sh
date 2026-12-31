@@ -1,6 +1,6 @@
 #!/bin/zsh
 # publish.sh VERSION APK ["what is new"]: the news come from tools/news/VERSION.json (language code -> text, "en" at least), as a list under "Fixed:" and "New:". Copies this project without private/ to the public one, checks it, and pushes source, APK, latest.json and the tag.
-set -e; V=$1; APK=${2:A}; W=${0:A:h:h}; J=$W/tools/news/$V.json; NEWS=${3:-$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['en'])" $J)}; A=$W/../AwayTeamKit; T=$'\n\n'"${TRAILER:-}"
+set -e; V=$1; APK=${2:A}; W=${0:A:h:h}; J=$W/tools/news/$V.json; NEWS="${3:-$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['en'])" $J)}"; A=$W/../AwayTeamKit; T=$'\n\n'"${TRAILER:-}"
 [[ -z $(git -C $W status --porcelain) ]] || { echo "commit first"; exit 1; }
 python3 -I $W/tools/check_sources.py || { echo "sounds without a source, stopped"; exit 1; }
 cd $A; git checkout -q main; git rm -rq --cached .; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +; git -C $W archive HEAD -- . ':!private' | tar x -C $A; git add -A

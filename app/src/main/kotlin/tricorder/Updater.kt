@@ -14,8 +14,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,7 +40,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     fun flip() { on = !on; prefs.edit().putBoolean("updates", on).apply(); if (on) check(true) }
     fun later() { if (percent < 0) offer = null }
 
-    private fun open(url: String) = (URL(url).openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream"); if (responseCode == 404) throw java.io.FileNotFoundException(url); if (responseCode != 200) error("HTTP $responseCode") }
+    private fun open(url: String) = Trust.open(app, url).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); setRequestProperty("Accept", "application/vnd.github+json, application/octet-stream"); if (responseCode == 404) throw java.io.FileNotFoundException(url); if (responseCode != 200) error("HTTP $responseCode") }
     /** [asked]: by a press, so it also answers when there is nothing new. */
     fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0) scope.launch {
         val got = withContext(Dispatchers.IO) { runCatching { read(open(BuildConfig.UPDATES).inputStream.bufferedReader().use { it.readText() }) } }

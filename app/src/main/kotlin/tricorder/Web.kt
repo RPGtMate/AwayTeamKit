@@ -2,10 +2,8 @@ package tricorder
 
 import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
-import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.*
 import androidx.compose.runtime.getValue
@@ -44,7 +42,7 @@ class Web(private val activity: Activity, private val pick: (ValueCallback<Array
         if (BuildConfig.INSPECT) WebView.setWebContentsDebuggingEnabled(true)
         view.setBackgroundColor(0xFF000000.toInt())
         view.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; builtInZoomControls = true; displayZoomControls = false; useWideViewPort = true; loadWithOverviewMode = true; allowFileAccess = false; allowContentAccess = false; mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW; setGeolocationEnabled(false) }
-        view.webViewClient = object : WebViewClient() {
+        view.webViewClient = object : Client({ at, text -> if (at.trimEnd('/') == url.trimEnd('/')) problem = text }) {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest) = if (creator != null && r.url.host == Uri.parse(STA_OFFLINE).host) creator.serve(r.url.path ?: "/") else null
             override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                 val u = r.url
@@ -56,7 +54,7 @@ class Web(private val activity: Activity, private val pick: (ValueCallback<Array
             override fun onPageStarted(v: WebView, u: String, i: android.graphics.Bitmap?) { url = u; problem = "" }
             override fun doUpdateVisitedHistory(v: WebView, u: String, again: Boolean) { url = u; canBack = v.canGoBack() }
             override fun onPageFinished(v: WebView, u: String) { title = v.title.orEmpty(); canBack = v.canGoBack(); creator?.ready(v) }
-            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) problem = e.description.toString() }
+            override fun onReceivedError(v: WebView, r: WebResourceRequest, e: WebResourceError) { if (r.isForMainFrame) problem = e.words }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { renew(v); return true }
         }
         view.webChromeClient = object : WebChromeClient() {
@@ -103,7 +101,7 @@ const val SITE_KEEPS = 5
 
 /** The link of a sheet carries all of it: packed JSON. */
 fun person(code: String): Person? = runCatching {
-    val bytes = java.util.Base64.getUrlDecoder().decode(code.replace('+', '-').replace('/', '_').trimEnd('=')); val text = java.util.zip.InflaterInputStream(bytes.inputStream()).use { it.readBytes() }.toString(Charsets.UTF_8); val j = JSONObject(text)
+    val bytes = @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class) kotlin.io.encoding.Base64.UrlSafe.withPadding(kotlin.io.encoding.Base64.PaddingOption.ABSENT).decode(code.replace('+', '-').replace('/', '_').trimEnd('=')); val text = java.util.zip.InflaterInputStream(bytes.inputStream()).use { it.readBytes() }.toString(Charsets.UTF_8); val j = JSONObject(text)
     Person(j.optString("name"), j.optString("stereotype") in setOf("starship", "simple", "soloStarship"), code, code.hashCode().toLong())
 }.getOrNull()
 
@@ -186,11 +184,13 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
             "file" -> save(m.getString("name"), m.getString("type"), Base64.decode(m.getString("data"), Base64.DEFAULT))
         }
     }
+    /** Older phones ask before the first file; then goes on. */
+    var askRight: (() -> Unit) -> Unit = { it() }
     private fun save(name: String, type: String, bytes: ByteArray) {
         val mime = type.substringBefore(';').ifEmpty { "application/octet-stream" }; val end = MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
         val clean = name.replace(Regex("""[^\p{L}\p{N} ._-]"""), "_").take(80).ifEmpty { "sheet" }.let { if (end != null && !it.endsWith(".$end")) "$it.$end" else it }
-        val r = activity.contentResolver; val uri = r.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, ContentValues().apply { put(MediaStore.Downloads.DISPLAY_NAME, clean); put(MediaStore.Downloads.MIME_TYPE, mime); put(MediaStore.Downloads.IS_PENDING, 1) }) ?: error("no place")
-        r.openOutputStream(uri)!!.use { it.write(bytes) }; r.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+        if (!maySave(activity)) { askRight { if (maySave(activity)) runCatching { save(name, type, bytes) }.onFailure { told("NOT SAVED") } else told("NOT SAVED") }; return }
+        val uri = toDownloads(activity, clean, mime, bytes)
         told(t("SAVED TO DOWNLOADS: %s", clean))
         if (mime == "application/pdf") runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
     }
@@ -216,6 +216,8 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
     companion object {
         /** Runs before the page: gives it the saved characters, tells the app of each change, and turns its downloads into files. */
         private val HOOK = """(() => { if (window.top !== window) return
+            // Web views before 98, the last ones for Android 5 and 6, do not have it yet.
+            if (!window.structuredClone) window.structuredClone = v => v === undefined ? v : JSON.parse(JSON.stringify(v))
             const K = 'constructs.records', L = 'settings.language', lang = __LANG__, list = __LIST__, set = Storage.prototype.setItem; let first = null
             if (lang) set.call(localStorage, L, lang); else localStorage.removeItem(L)
             if (list !== null) set.call(localStorage, K, list)

@@ -10,8 +10,8 @@ android {
     buildToolsVersion = "37.0.0"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
-        applicationId = "org.handscanner.tr580"; minSdk = 29; targetSdk = 36
-        versionCode = ((project.findProperty("code") ?: "18") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.8.1") as String
+        applicationId = "org.handscanner.tr580"; minSdk = 22; targetSdk = 36
+        versionCode = ((project.findProperty("code") ?: "19") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.9.0") as String
         // For tests of the small, signed kind of build: -Pinspect
         buildConfigField("boolean", "INSPECT", "${project.hasProperty("inspect")}")
         // Where the releases are described; empty: no update check.
@@ -30,9 +30,9 @@ android {
     lint { checkReleaseBuilds = false }
 }
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation(platform("androidx.compose:compose-bom:2025.06.01"))
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.activity:activity-compose:1.12.0")
+    implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("org.tukaani:xz:1.10")

@@ -38,7 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
-import java.time.ZonedDateTime
+import java.util.Calendar
 import java.util.Date
 
 /** The colours of the panels: warm in The Next Generation, bluer later, the station and the films have their own. */
@@ -53,7 +53,7 @@ val LOOKS = mapOf(
     Era.SNW to Look(Color(0xFFF4A94A), Color(0xFF5CD3E4), Color(0xFFE2574A), Color(0xFFD9DEE1), Color(0xFFFFC777), Color(0xFFF3E9DA), Skin.SNW, Color(0xFF05080B)),
     Era.TOS to Look(Color(0xFFFFC43A), Color(0xFFFF7A3C), Color(0xFF5FCF74), Color(0xFF5AAEFF), Color(0xFFFFE08A), Color(0xFFEFE9DC), Skin.TOS, Color(0xFF0B1016))
 )
-@OptIn(ExperimentalTextApi::class) private val ANTONIO = FontFamily(Font(R.font.antonio, FontWeight.Normal, variationSettings = FontVariation.Settings(FontVariation.weight(400))), Font(R.font.antonio, FontWeight.Bold, variationSettings = FontVariation.Settings(FontVariation.weight(700))))
+private val ANTONIO = FontFamily(paddFonts())
 /** Roboto Flex, narrow and as tall as Antonio: `tools/cyrillic_font.py`. */
 private val CYRILLIC = FontFamily(Font(R.font.cyrillic, FontWeight.Normal), Font(R.font.cyrillic_bold, FontWeight.Bold))
 /** For all other letters. */
@@ -188,13 +188,13 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
 
 // --- pages
 @Composable private fun Home(m: Model, d: Desk, go: (String) -> Unit) { val l = LocalLook.current
-    var now by remember { mutableStateOf(ZonedDateTime.now()) }; LaunchedEffect(Unit) { while (true) { now = ZonedDateTime.now(); delay(1000) } }
+    var now by remember { mutableStateOf(Calendar.getInstance()) }; LaunchedEffect(Unit) { while (true) { now = Calendar.getInstance(); delay(1000) } }
     Column(Modifier.verticalScroll(rememberScrollState())) {
-        val part = now.toLocalTime().toSecondOfDay() / 86400f
+        val hour = now[Calendar.HOUR_OF_DAY]; val minute = now[Calendar.MINUTE]; val second = now[Calendar.SECOND]; val part = (hour * 3600 + minute * 60 + second) / 86400f
         // Enterprise used the calendar of Earth; the old series and the years before it had four figures.
-        if (m.era == Era.ENT) { Say(t("DATE"), 15.sp, l.b); Say(now.format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)), 34.sp, l.title) }
-        else { Say(t("STARDATE"), 15.sp, l.b); Say("%.1f".format(java.util.Locale.ROOT, if (m.era.console) stardateOld(now.toLocalDate().toEpochDay(), part) else stardate(now.year, now.dayOfYear, now.toLocalDate().lengthOfYear(), part)), 44.sp, l.title) }
-        Line("SHIP TIME", "%02d:%02d:%02d".format(now.hour, now.minute, now.second)); Line("ERA", t(m.era.title)); Line("NOTES", "${d.notes.all().size}"); Line("CREW AND SHIPS", "${d.creator.people.size}"); Line("RECORDED SCANS", "${m.scans.size}")
+        if (m.era == Era.ENT) { Say(t("DATE"), 15.sp, l.b); Say(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(now.time), 34.sp, l.title) }
+        else { Say(t("STARDATE"), 15.sp, l.b); Say("%.1f".format(java.util.Locale.ROOT, if (m.era.console) stardateOld(epochDay(now), part) else stardate(now[Calendar.YEAR], now[Calendar.DAY_OF_YEAR], now.getActualMaximum(Calendar.DAY_OF_YEAR), part)), 44.sp, l.title) }
+        Line("SHIP TIME", "%02d:%02d:%02d".format(hour, minute, second)); Line("ERA", t(m.era.title)); Line("NOTES", "${d.notes.all().size}"); Line("CREW AND SHIPS", "${d.creator.people.size}"); Line("RECORDED SCANS", "${m.scans.size}")
         Spacer(Modifier.height(12.dp))
         for ((i, x) in listOf("NEW NOTE" to "NOTES", "CREW MANIFEST" to "CREW", "OPEN A DOCUMENT" to "READER", "SUBSPACE NETWORK" to "WEB", "ALERTS" to "ALERTS").withIndex()) Item(x.first, "", listOf(l.a, l.b, l.c, l.d)[i % 4], { if (x.second == "NOTES") d.note = d.notes.create(); go(x.second) })
     } }
@@ -275,6 +275,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         if (d.workbench) Pill("文A", if (c.translating) l.title else l.c, Modifier.width(48.dp).fillMaxHeight().semantics { contentDescription = t("TRANSLATOR MODE") }) { m.tone(if (c.translating) "close" else "open"); c.translate(!c.translating); d.status = if (c.translating) "TRANSLATOR MODE: PRESS THE GREEN SIGN AT A TEXT" else "TRANSLATOR MODE IS OFF" }
         if (c.hasOffline) Pill(if (online) "SITE" else "OFFLINE", l.b, Modifier.fillMaxHeight()) { m.tone("key"); online = !online; d.prefs.edit().putBoolean("online", online).apply(); if (d.creating) work = "/" }
         Choice(m, "LANGUAGE", TONGUES, c.language, if (lost) "The character that you are making is not finished and will be lost." else "", Modifier.fillMaxHeight().then(if (d.creating) Modifier else Modifier.weight(1f, false)), { lost = false; if (d.creating) c.unfinished(d.crew.view) { lost = it } }) { m.tone("ok"); if (it != c.language) { c.speak(it); if (d.creating) d.crew.reload() } } }
+        val old = androidx.compose.ui.platform.LocalContext.current.let { remember(d.creating) { webTooOld(it) } }; if (old) Say(t("The character creator needs Android System WebView %s or newer. Update it in the app store.", WEB_NEEDED), 15.sp, l.b, Modifier.padding(top = 8.dp), lines = 5)
         if (work != null) Say(t(if (online) "CONNECTING" else "PREPARING THE CREATOR"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         if (d.creating) { if (d.crew.problem.isNotEmpty()) Say(d.crew.problem, 15.sp, RED, lines = 3); Hold(d.crew, Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) }
         else { if (c.people.isEmpty()) Say(t("Characters and ships that you make or look at in the creator are listed here."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 5)

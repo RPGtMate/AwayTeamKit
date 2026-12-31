@@ -179,7 +179,7 @@ class SoundStore(private val context: Context, private val scope: CoroutineScope
     private fun remember(none: Set<String>) { missing = none; notes.edit().putStringSet("missing", none).apply() }
     private class Refused : Exception()
     /** [Refused]: the site is there, the file is not. */
-    private fun <T> ask(url: String, method: String, use: (HttpURLConnection) -> T): T { val c = URL(url).openConnection() as HttpURLConnection; try { c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "app"); val r = c.responseCode
+    private fun <T> ask(url: String, method: String, use: (HttpURLConnection) -> T): T { val c = Trust.open(context, url); try { c.requestMethod = method; c.connectTimeout = 10000; c.readTimeout = 20000; c.setRequestProperty("User-Agent", "app"); val r = c.responseCode
         if (r >= 500) throw java.io.IOException("$r"); if (r != 200 || c.contentType.orEmpty().startsWith("text/")) throw Refused(); return use(c) } finally { c.disconnect() } }
     private fun fetch(url: String): ByteArray = ask(url, "GET") { c -> c.inputStream.use { it.atMost(6_000_000) } }
 

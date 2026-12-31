@@ -83,7 +83,7 @@ class CoreTest {
     @Test fun heartRateOfASensor() {
         assertEquals(72, pulseOf(byteArrayOf(0, 72))); assertEquals(200, pulseOf(byteArrayOf(16, 200.toByte(), 1, 2))); assertEquals(260, pulseOf(byteArrayOf(1, 4, 1)))
         assertEquals(null, pulseOf(byteArrayOf(0, 0))); assertEquals(null, pulseOf(byteArrayOf(1, 72))); assertEquals(null, pulseOf(byteArrayOf()))
-        val now = java.time.Instant.ofEpochSecond(1_000_000); assertEquals(listOf("NOW", "5 MIN AGO", "3 H AGO", "2 D AGO"), listOf(20L, 300L, 3 * 3600L, 2 * 86400L).map { age(now.minusSeconds(it), now) })
+        val now = 1_000_000_000L; assertEquals(listOf("NOW", "5 MIN AGO", "3 H AGO", "2 D AGO"), listOf(20L, 300L, 3 * 3600L, 2 * 86400L).map { age(now - it * 1000, now) })
     }
 
     @Test fun `languages have the same texts and placeholders`() {

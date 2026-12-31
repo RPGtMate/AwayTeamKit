@@ -5,7 +5,6 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.os.VibrationEffect
 import android.os.Vibrator
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -30,8 +29,8 @@ enum class Era(val title: String, val year: Int = 2364) { TNG("THE NEXT GENERATI
 
 class Model(private val context: Context, val health: Health, scope: kotlinx.coroutines.CoroutineScope, private val tell: (Boolean, String) -> Unit) : SensorEventListener {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    private val sensors = context.getSystemService(SensorManager::class.java)
-    @Suppress("DEPRECATION") private val vibrator = context.getSystemService(Vibrator::class.java)
+    private val sensors = context.service(SensorManager::class.java)!!
+    @Suppress("DEPRECATION") private val vibrator = context.service(Vibrator::class.java)
     val sound: Sound = Sound(context, scope, tell) { interrupt() }
     private val machine: Machine = Machine(::effect)
 
@@ -115,7 +114,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     override fun onAccuracyChanged(s: Sensor?, a: Int) = Unit
     private fun fresh() { turn = turn * 31 + 17; finding = Finding(scene, abs(turn % 100000)) }
     val canBuzz = vibrator != null
-    fun buzz(ms: Long) { if (haptic) vibrator?.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE)) }
+    fun buzz(ms: Long) { if (haptic) vibrator?.buzz(ms) }
 
     /** 0..1 for the lights at the side. */
     val strength: Float get() {

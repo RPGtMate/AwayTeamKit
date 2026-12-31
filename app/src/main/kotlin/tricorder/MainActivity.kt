@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.media.AudioManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.webkit.ValueCallback
@@ -35,10 +36,12 @@ class MainActivity : ComponentActivity() {
     private fun backUp(to: Uri) { lifecycleScope.launch { backUp(m, d, ::tell) { contentResolver.openOutputStream(to, "wt")!! } } }
     private fun restore(from: Uri) { lifecycleScope.launch { restore(m, d, ::tell) { contentResolver.openInputStream(from)!! } } }
 
-    private val healthRights = registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { m.health.refresh() }
+    private val healthRights = if (Build.VERSION.SDK_INT >= 26) registerForActivityResult(PermissionController.createRequestPermissionResultContract()) { m.health.refresh() } else null
+    private var toSave: (() -> Unit)? = null
+    private val saveRight = registerForActivityResult(ActivityResultContracts.RequestPermission()) { toSave?.invoke(); toSave = null }
     private val bluetoothRights = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { if (m.health.mayConnect) m.health.find() else d.status = "NOT ALLOWED" }
     private fun askHealth() {
-        if (m.health.available) healthRights.launch(Health.WANTED) else runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata"))) }.onFailure { d.status = "HEALTH CONNECT IS NOT ON THIS PHONE" }
+        if (m.health.available) healthRights?.launch(Health.WANTED) else if (Build.VERSION.SDK_INT < 28) d.status = "HEALTH CONNECT IS NOT ON THIS PHONE" else runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.apps.healthdata"))) }.onFailure { d.status = "HEALTH CONNECT IS NOT ON THIS PHONE" }
     }
 
     override fun onCreate(saved: Bundle?) {
@@ -48,7 +51,8 @@ class MainActivity : ComponentActivity() {
         m.send = { text -> runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) } }
         val pick: (ValueCallback<Array<Uri>>, Intent) -> Unit = { done, i -> waiting?.onReceiveValue(null); waiting = done; runCatching { upload.launch(i) }.onFailure { waiting = null; done.onReceiveValue(null) } }
         val creator = Creator(this) { d.status = it; m.tone(if (it.startsWith("NOT")) "denied" else "ok") }
-        d = Desk(Web(this, pick), Web(this, pick, creator) { u -> d.browsing = true; d.web.open(u); m.page = "WEB" }, creator, Notes(this), Folder(this), { file.launch(arrayOf("text/*", "application/octet-stream")) }, { folder.launch(null) }, ::askHealth, { bluetoothRights.launch(Health.BLUETOOTH) }, { runCatching { saveTo.launch("awayteamkit-" + java.time.LocalDate.now() + ".zip") } }, { runCatching { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } }, this)
+        creator.askRight = { then -> toSave = then; saveRight.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) }
+        d = Desk(Web(this, pick), Web(this, pick, creator) { u -> d.browsing = true; d.web.open(u); m.page = "WEB" }, creator, Notes(this), Folder(this), { file.launch(arrayOf("text/*", "application/octet-stream")) }, { folder.launch(null) }, ::askHealth, { bluetoothRights.launch(Health.BLUETOOTH) }, { runCatching { saveTo.launch("awayteamkit-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) + ".zip") } }, { runCatching { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } }, this)
         u = Updater(applicationContext, lifecycleScope) { ok, s -> tell(ok, s) }; d.updater = u
         d.pickSound = { cue -> soundFor = cue; runCatching { sound.launch(if (cue == null) arrayOf("application/zip", "application/octet-stream") else arrayOf("audio/*", "application/ogg", "application/octet-stream")) } }
         if (saved == null) { take(intent); u.check(); m.sound.store.checkOnce() }

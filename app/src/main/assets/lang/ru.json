@@ -418,5 +418,8 @@
 "NOT FOUND: THE WORKBENCH": "РЕДАКТОР ПЕРЕВОДОВ НЕ НАЙДЕН",
 "NOT SHOWN: THIS PAGE NEEDS A CHARACTER THAT IS BEING MADE": "СТРАНИЦА НЕ ПОКАЗАНА: ОНА ДОСТУПНА ТОЛЬКО ПРИ СОЗДАНИИ ПЕРСОНАЖА",
 "NOT SEEN: THE TEXT APPEARS HERE ONLY AFTER A CHOICE": "ТЕКСТ НЕ ВИДЕН: ОН ПОЯВИТСЯ ЗДЕСЬ ТОЛЬКО ПОСЛЕ ВЫБОРА",
-"NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "НЕ ОТКРЫТО: ИДЁТ СОЗДАНИЕ ПЕРСОНАЖА. СНАЧАЛА НАЖМИТЕ «ПЕРСОНАЖИ»."
+"NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "НЕ ОТКРЫТО: ИДЁТ СОЗДАНИЕ ПЕРСОНАЖА. СНАЧАЛА НАЖМИТЕ «ПЕРСОНАЖИ».",
+"The page cannot be opened.": "Не удаётся открыть страницу.",
+"The character creator needs Android System WebView %s or newer. Update it in the app store.": "Для редактора персонажей нужен Android System WebView %s или новее. Обновите его в магазине приложений.",
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ВКЛЮЧИТЕ ГЕОЛОКАЦИЮ: ОНА НУЖНА ANDROID ДЛЯ ПОИСКА ДАТЧИКОВ"
 }

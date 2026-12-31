@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Only in test builds: fills Health Connect of an emulator with values to read. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.health.WRITE_HEART_RATE" />
     <uses-permission android:name="android.permission.health.WRITE_OXYGEN_SATURATION" />
     <uses-permission android:name="android.permission.health.WRITE_BLOOD_PRESSURE" />
     <uses-permission android:name="android.permission.health.WRITE_STEPS" />
-    <application><activity android:name=".FillActivity" android:exported="true" /></application>
+    <application><activity android:name=".FillActivity" tools:targetApi="26" android:exported="true" /><activity android:name=".SaveActivity" android:exported="true" /></application>
 </manifest>

@@ -48,9 +48,9 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
 
-@Composable fun rememberPen(): Pen { val c = LocalContext.current; return remember { Pen(Typeface.create(c.resources.getFont(R.font.antonio), 600, false), Typeface.create("sans-serif-condensed", Typeface.BOLD), c.resources.getFont(R.font.cyrillic_bold)) } }
+@Composable fun rememberPen(): Pen { val c = LocalContext.current; return remember { Pen(deviceFace(c), Typeface.create("sans-serif-condensed", Typeface.BOLD), cyrillicFace(c)) } }
 /** The broad letters printed on the props. */
-@Composable fun rememberPrint(): Pen = remember { Pen(Typeface.create(Typeface.create("sans-serif", Typeface.NORMAL), 600, false), wide = 1.22f) }
+@Composable fun rememberPrint(): Pen = remember { Pen(printFace(), wide = 1.22f) }
 
 /** The scan key: held or, by choice, tapped on and off. */
 @Composable fun Modifier.scanKey(m: Model, down: MutableState<Boolean>): Modifier {

@@ -103,3 +103,5 @@ data class Scan(val time: Long, val title: String, val live: Boolean, val lines:
 fun stardate(year: Int, dayOfYear: Int, daysInYear: Int, partOfDay: Float): Float = 41000f + (year - 1987) * 1000f + (dayOfYear - 1 + partOfDay) / daysInYear * 1000f
 /** Four figures and one for the time of day, one more each day, as the writers of the old series were told; counted from its first evening on air. */
 fun stardateOld(day: Long, part: Float): Float = 1000 + (day + 1211).mod(9000L) + part
+/** Days since 1970 by the clock on the wall. */
+fun epochDay(c: java.util.Calendar): Long = (c.timeInMillis + c[java.util.Calendar.ZONE_OFFSET] + c[java.util.Calendar.DST_OFFSET]).floorDiv(86_400_000L)

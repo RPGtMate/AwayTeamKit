@@ -2,7 +2,7 @@
 
 An unofficial, free fan app for Android and macOS, created by RPGtMate: the hand scanner of *Enterprise*, the tricorders of *Strange New Worlds* and *The Original Series*, the TR-560 (VI), TR-580 (VII) and TR-590 (X), science and medical, and a PADD with LCARS panels or a console with keys and knobs, for the table of Star Trek Adventures and for fun.
 
-**Install:** load the newest APK from the branch [`apk`](https://github.com/RPGtMate/AwayTeamKit/tree/apk) or from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 10 or newer. The app looks there for updates at its start and asks before it loads one.
+**Install:** load the newest APK from the branch [`apk`](https://github.com/RPGtMate/AwayTeamKit/tree/apk) or from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), Android 5.1.1 or newer (the offline character creator needs Android System WebView 93 or newer, from the app store). The app looks there for updates at its start and asks before it loads one.
 
 **Mac:** `AwayTeamKit-X.Y.Z.dmg` from [Releases](https://github.com/RPGtMate/AwayTeamKit/releases/latest), macOS 12 or newer on Apple silicon. It is not signed with an Apple account: open it once, then allow it in System Settings, Privacy & Security, Open Anyway.
 
