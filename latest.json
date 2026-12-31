@@ -17,6 +17,12 @@
    "size": 27419393,
    "digest": "sha256:100d507b9c0a5748ade581ef19e2456b799e240aaa454b63aba4224d6a86937b",
    "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.9.1.apk"
+  },
+  {
+   "name": "AwayTeamKit-0.9.1.dmg",
+   "size": 94268417,
+   "digest": "sha256:e03da6421ad9e6cfc8c452f73711ea281f5da7b0c898d9ac5c5362005706dc38",
+   "browser_download_url": "https://github.com/RPGtMate/AwayTeamKit/releases/download/v0.9.1/AwayTeamKit-0.9.1.dmg"
   }
  ]
 }
