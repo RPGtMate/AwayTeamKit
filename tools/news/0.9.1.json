@@ -1,0 +1,10 @@
+{
+ "en": "New:\n• PADDLauncher, a Home screen in the look of a PADD, is now a second app of this project.\n• Community sounds are shared: if one of the two apps has loaded them, the other one takes them over and does not load them again.",
+ "de": "Neu:\n• PADDLauncher, ein Startbildschirm im Stil eines PADD, ist jetzt die zweite App dieses Projekts.\n• Community-Sounds werden gemeinsam genutzt: Hat eine der beiden Apps sie bereits heruntergeladen, übernimmt die andere sie ohne erneuten Download.",
+ "es": "Novedades:\n• PADDLauncher, una pantalla de inicio con el aspecto de un PADD, es ahora la segunda app de este proyecto.\n• Los sonidos de la comunidad se comparten: si una de las dos apps ya los ha descargado, la otra los usa sin volver a descargarlos.",
+ "fr": "Nouveautés :\n• PADDLauncher, un écran d’accueil au look d’un PADD, est désormais la deuxième appli du projet.\n• Les sons de la communauté sont partagés : si l’une des deux applis les a déjà téléchargés, l’autre les utilise sans les télécharger à nouveau.",
+ "he": "חדש:\n• PADDLauncher היא כעת האפליקציה השנייה בפרויקט: מסך בית במראה של PADD.\n• צלילי הקהילה משותפים לשתי האפליקציות: אם אחת כבר הורידה אותם, השנייה משתמשת בהם בלי להוריד אותם שוב.",
+ "pl": "Nowości:\n• PADDLauncher, ekran główny w stylu PADD, to teraz druga aplikacja w tym projekcie.\n• Dźwięki społeczności są współdzielone: jeśli jedna z aplikacji już je pobrała, druga korzysta z nich bez ponownego pobierania.",
+ "pt-BR": "Novidades:\n• O PADDLauncher, uma tela inicial com o visual de um PADD, agora é o segundo app deste projeto.\n• Os sons da comunidade são compartilhados: se um dos apps já os baixou, o outro os usa sem baixar de novo.",
+ "ru": "Новое:\n• PADDLauncher — главный экран в стиле PADD — теперь второе приложение проекта.\n• Звуки сообщества используются совместно: если одно из двух приложений уже скачало их, второе использует их без повторной загрузки."
+}

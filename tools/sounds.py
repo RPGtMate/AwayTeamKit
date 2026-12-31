@@ -29,7 +29,7 @@ def tone(seconds, f, a=lambda t: 1.0):
     return x
 
 def synth():
-    out = ROOT / 'app/src/main/assets/sounds/synth'; rnd = random.Random(580)
+    out = ROOT / 'shared/assets/sounds/synth'; rnd = random.Random(580)
     fall = lambda s: (lambda t: math.exp(-t * s))
     save(out / 'key.wav', edges(level(tone(.07, lambda t: 1900, fall(30)))))
     save(out / 'padd.wav', edges(level(tone(.06, lambda t: 1250, fall(20)) + tone(.09, lambda t: 1680, fall(25)))))
@@ -45,7 +45,7 @@ def synth():
 
 def eras():
     """The three eras before the panels and the alerts of all. In the manner of their time, but no copy: written by ear for what a switch, a lit key or a klaxon would do."""
-    out = ROOT / 'app/src/main/assets/sounds/synth'; rnd = random.Random(2266); tau = 2 * math.pi
+    out = ROOT / 'shared/assets/sounds/synth'; rnd = random.Random(2266); tau = 2 * math.pi
     fall = lambda s: (lambda t: math.exp(-t * s))
     quiet = lambda s: [0.0] * int(s * RATE)
     def voice(s, f, a, parts):                       # a tone with overtones: (multiple, strength)

@@ -11,7 +11,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "org.handscanner.tr580"; minSdk = 22; targetSdk = 36
-        versionCode = ((project.findProperty("code") ?: "19") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.9.0") as String
+        versionCode = ((project.findProperty("code") ?: "20") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.9.1") as String
         // For tests of the small, signed kind of build: -Pinspect
         buildConfigField("boolean", "INSPECT", "${project.hasProperty("inspect")}")
         // Where the releases are described; empty: no update check.
@@ -26,6 +26,8 @@ android {
     }
     buildTypes { release { vcsInfo.include = false; isMinifyEnabled = true; proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt")); signingConfig = signingConfigs.findByName("release") } }
     buildFeatures { compose = true; buildConfig = true }
+    // What the launcher uses as well: sounds, their sources, certificates, fonts.
+    sourceSets.getByName("main") { kotlin.directories += "../shared/kotlin"; assets.directories += "../shared/assets"; res.directories += "../shared/res" }
     androidResources { noCompress += "xz" }
     lint { checkReleaseBuilds = false }
 }

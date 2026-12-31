@@ -25,7 +25,11 @@
     <!-- Sheets of the creator in the downloads of the phone, before Android 10. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <!-- Community sounds are lent to the other apps of this project, which have the same signature. -->
+    <permission android:name="org.handscanner.SOUNDS" android:protectionLevel="signature" />
+    <uses-permission android:name="org.handscanner.SOUNDS" />
     <queries>
+        <package android:name="org.handscanner.padd" />
         <package android:name="it.pitron.sta.workbench" /><package android:name="com.google.android.apps.healthdata" /></queries>
     <application android:label="AwayTeamKit" android:icon="@drawable/icon" android:allowBackup="false" android:usesCleartextTraffic="${inspect}" android:theme="@style/App">
         <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
@@ -59,6 +63,7 @@
         <activity-alias android:name="ViewPermissionUsageActivity" android:exported="true" android:targetActivity=".MainActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
             <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE" /><category android:name="android.intent.category.HEALTH_PERMISSIONS" /></intent-filter>
         </activity-alias>
+        <provider android:name=".Share" android:authorities="${applicationId}.sounds" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>

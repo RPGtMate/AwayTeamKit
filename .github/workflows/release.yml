@@ -2,7 +2,7 @@
 name: release
 on:
   push:
-    tags: ["v*"]
+    tags: ["v*", "launcher-v*"]
 permissions:
   contents: write
 jobs:
@@ -14,4 +14,10 @@ jobs:
           ref: apk
       - env:
           GH_TOKEN: ${{ github.token }}
+        if: startsWith(github.ref_name, 'v')
         run: gh release create "$GITHUB_REF_NAME" "awayteamkit-${GITHUB_REF_NAME#v}.apk" --repo "$GITHUB_REPOSITORY" --title "AwayTeamKit ${GITHUB_REF_NAME#v}" --notes-file notes.md
+      # The launcher has releases of its own and never takes the place of the newest AwayTeamKit.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        if: startsWith(github.ref_name, 'launcher-v')
+        run: gh release create "$GITHUB_REF_NAME" "paddlauncher-${GITHUB_REF_NAME#launcher-v}.apk" --repo "$GITHUB_REPOSITORY" --title "PADDLauncher ${GITHUB_REF_NAME#launcher-v}" --notes-file launcher-notes.md --latest=false

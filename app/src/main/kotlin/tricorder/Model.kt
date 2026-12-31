@@ -20,12 +20,6 @@ import kotlin.random.Random
 
 enum class View { DEVICE, FULL, PADD }
 enum class Graph { SPECTRUM, TRACE, NUMBERS }
-/** The order is that of the saved choice; the lists show them by [year]. */
-enum class Era(val title: String, val year: Int = 2364) { TNG("THE NEXT GENERATION"), DS9("DEEP SPACE NINE"), VOY("VOYAGER"), FILM("TNG FILMS"), ENT("ENTERPRISE", 2151), SNW("STRANGE NEW WORLDS", 2259), TOS("THE ORIGINAL SERIES", 2266);
-    /** Before the panels of the 24th century: a console with keys and knobs. */
-    val console get() = year < 2300
-    companion object { val BY_YEAR by lazy { entries.sortedBy { it.year } } }
-}
 
 class Model(private val context: Context, val health: Health, scope: kotlinx.coroutines.CoroutineScope, private val tell: (Boolean, String) -> Unit) : SensorEventListener {
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)

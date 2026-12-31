@@ -43,7 +43,7 @@ class CoreTest {
     }
 
     @Test fun `stamp of the sound list`() { val f = Community.FILES; assertEquals(Community.STAMP, Community.stampOf(f.entries.reversed().associate { it.key to it.value })); assertTrue(Community.STAMP != Community.stampOf(f - "scan")); assertTrue(Community.STAMP != Community.stampOf(f + ("scan" to listOf("other.wav")))) }
-    @Test fun `computed sounds`() { val at = java.io.File("src/main/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm")
+    @Test fun `computed sounds`() { val at = java.io.File("../shared/assets/sounds/synth"); val all = SPECIAL + DEVICE_CUES.map { it.first } + listOf("padd", "alarm")
         assertEquals(all.map { "$it.wav" }.toSet(), at.walkTopDown().filter { it.isFile }.map { it.relativeTo(at).path }.toSet())
         for (e in listOf("", "ent/", "snw/", "tos/")) { val x = listOf("alarm", if (e.isEmpty()) "alert" else "denied").map { java.io.File(at, "$e$it.wav").readBytes().toList() }; assertEquals(2, x.toSet().size); assertTrue(x[0].size > 44 + 44100 * 2 * 1.4) } } // a red alert is repeated without a gap
     @Test fun `an alert sounds only where the show has a sound`() {
@@ -130,4 +130,5 @@ class CoreTest {
         assertEquals(82, Community.FILES.size); assertTrue(Community.FILES.keys.containsAll(Community.BORROWED)); assertEquals(COMMUNITY_LIST.lines().count { " = " in it }, Community.FILES.size); assertTrue(Community.FILES["tos/alarm"] != Community.FILES["tng/alarm"]); for (c in Community.FILES.keys) assertEquals(c, cueOf("pack/$c.WAV"))
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
+    @Test fun `alert cues are those of the alerts`() = assertEquals(Alert.entries.filter { it != Alert.RED }.map { it.cue to it.title }, ALERT_CUES)
 }

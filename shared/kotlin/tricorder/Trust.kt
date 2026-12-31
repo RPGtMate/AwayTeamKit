@@ -27,9 +27,10 @@ import kotlin.concurrent.thread
 /** Android knows the first root of Let's Encrypt from 7.1.1 on and the second from 14 on; much of the web, GitHub too, stands on them. Before that the app brings them along (res/raw/roots.pem, from letsencrypt.org). Everything else is checked as strictly as ever. */
 object Trust {
     private val old = SDK_INT < 34
-    @Volatile private var made: SSLSocketFactory? = null
+    @Volatile private var made: Pair<SSLSocketFactory, X509TrustManager>? = null
     private fun manager(store: KeyStore?) = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm()).apply { init(store) }.trustManagers.filterIsInstance<X509TrustManager>().first()
-    @Synchronized private fun factory(c: Context): SSLSocketFactory = made ?: run {
+    /** For a client that brings its own way to connect. */
+    @Synchronized fun factory(c: Context): Pair<SSLSocketFactory, X509TrustManager> = made ?: run {
         val roots = KeyStore.getInstance(KeyStore.getDefaultType()).apply { load(null, null) }
         c.resources.openRawResource(R.raw.roots).use { CertificateFactory.getInstance("X.509").generateCertificates(it) }.forEachIndexed { i, x -> roots.setCertificateEntry("root$i", x) }
         val system = manager(null); val own = manager(roots)
@@ -38,9 +39,9 @@ object Trust {
             override fun checkServerTrusted(chain: Array<X509Certificate>, type: String) { try { system.checkServerTrusted(chain, type) } catch (_: CertificateException) { own.checkServerTrusted(chain, type) } }
             override fun getAcceptedIssuers() = system.acceptedIssuers + own.acceptedIssuers
         }
-        SSLContext.getInstance("TLS").apply { init(null, arrayOf(both), null) }.socketFactory.also { made = it }
+        SSLContext.getInstance("TLS").apply { init(null, arrayOf(both), null) }.socketFactory.let { it to both }.also { made = it }
     }
-    fun open(c: Context, url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).also { if (old && it is HttpsURLConnection) it.sslSocketFactory = factory(c) }
+    fun open(c: Context, url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).also { if (old && it is HttpsURLConnection) it.sslSocketFactory = factory(c).first }
 
     private val good: MutableSet<Pair<String, X509Certificate>> = Collections.synchronizedSet(HashSet())
     private val main = Handler(Looper.getMainLooper())

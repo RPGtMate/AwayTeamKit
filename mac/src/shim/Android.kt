@@ -40,7 +40,7 @@ class SharedPreferences(private val file: File) {
         private fun put(k: String, v: Any?) = apply { to += { if (v == null) all.remove(k) else all.setProperty(k, "$v") } }
         fun putString(k: String, v: String?) = put(k, v); fun putBoolean(k: String, v: Boolean) = put(k, v); fun putInt(k: String, v: Int) = put(k, v); fun putStringSet(k: String, v: Set<String>?) = put(k, v?.joinToString("\n"))
         fun remove(k: String) = put(k, null); fun clear() = apply { to += { all.clear() } }
-        fun apply() = synchronized(all) { to.forEach { it() }; val t = File(file.path + ".new"); t.outputStream().use { all.store(it, null) }; t.renameTo(file); Unit }
+        fun commit(): Boolean { apply(); return true }; fun apply() = synchronized(all) { to.forEach { it() }; val t = File(file.path + ".new"); t.outputStream().use { all.store(it, null) }; t.renameTo(file); Unit }
     }
 }
 class ContentValues { val map = HashMap<String, Any?>(); fun put(k: String, v: Any?) { map[k] = v } }

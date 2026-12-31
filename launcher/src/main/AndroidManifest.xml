@@ -1,0 +1,29 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- PADDLauncher: a Home screen. It never asks for the list of all packages: Android names the apps that can be started. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="org.tasks.permission.READ_TASKS" />
+    <uses-permission android:name="org.tasks.permission.WRITE_TASKS" />
+    <uses-permission android:name="org.dmfs.permission.READ_TASKS" />
+    <uses-permission android:name="org.dmfs.permission.WRITE_TASKS" />
+    <permission android:name="org.handscanner.SOUNDS" android:protectionLevel="signature" />
+    <uses-permission android:name="org.handscanner.SOUNDS" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <queries>
+        <package android:name="org.handscanner.tr580" />
+        <provider android:authorities="org.tasks.api" />
+        <provider android:authorities="org.dmfs.tasks" />
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
+    </queries>
+    <application android:label="PADDLauncher" android:icon="@drawable/icon" android:theme="@style/Padd" android:allowBackup="false" android:dataExtractionRules="@xml/none" android:usesCleartextTraffic="${inspect}" android:supportsRtl="false" android:resizeableActivity="true">
+        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask" android:clearTaskOnLaunch="true" android:stateNotNeeded="true" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize|stateHidden" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity>
+        <provider android:name=".Share" android:authorities="${applicationId}.sounds" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />
+    </application>
+</manifest>

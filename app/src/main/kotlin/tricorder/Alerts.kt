@@ -11,14 +11,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private fun look(a: Long, b: Long, c: Long, d: Long, title: Long, text: Long) = Look(Color(a), Color(b), Color(c), Color(d), Color(title), Color(text))
+/** Apart from the rest of this file: the alerts need it before the lists below can be made. */
+private object Paint { fun look(a: Long, b: Long, c: Long, d: Long, title: Long, text: Long) = Look(Color(a), Color(b), Color(c), Color(d), Color(title), Color(text)) }
 /** What a ship can call. [cue]: the name of its sound, if the era has a confirmed one ([Signal.sound]). */
 enum class Alert(val title: String, val cue: String, val color: Color, val look: Look, val about: String) {
-    YELLOW("YELLOW ALERT", "yellow", Color(0xFFFFD42A), look(0xFFFFD42A, 0xFFD9A900, 0xFFFFE47A, 0xFFB38600, 0xFFFFDF55, 0xFFFFF3C4), "Trouble is possible: be ready. Shields go up or are made ready, the weapons stay off, work goes on."),
-    RED("RED ALERT", "alarm", Color(0xFFE0342C), look(0xFFE0342C, 0xFFB02018, 0xFFF26B5E, 0xFF8E1712, 0xFFFF5A4D, 0xFFFFC9C3), "The highest alert: battle, boarding, a failing reactor, self-destruct. Everybody goes to their station, shields and weapons are ready."),
-    BLUE("BLUE ALERT", "blue", Color(0xFF3F8CFF), look(0xFF3F8CFF, 0xFF2563C4, 0xFF86B7FF, 0xFF1C4A94, 0xFF6BA6FF, 0xFFD3E4FF), "For unusual manoeuvres and conditions. What it means depends on the ship."),
-    GREY("GREY MODE", "grey", Color(0xFFA7B0B8), look(0xFFA7B0B8, 0xFF7C868F, 0xFFC9D0D6, 0xFF5E6870, 0xFFBCC5CC, 0xFFE3E8EC), "The ship saves energy: only what is needed keeps running, the rest is switched off."),
-    INTRUDER("INTRUDER ALERT", "intruder", Color(0xFFFF7A1F), look(0xFFFF7A1F, 0xFFC85A10, 0xFFFFA869, 0xFF97430A, 0xFFFF9447, 0xFFFFE0C9), "Somebody is aboard who should not be. Security teams go out and decks are closed off.")
+    YELLOW("YELLOW ALERT", "yellow", Color(0xFFFFD42A), Paint.look(0xFFFFD42A, 0xFFD9A900, 0xFFFFE47A, 0xFFB38600, 0xFFFFDF55, 0xFFFFF3C4), "Trouble is possible: be ready. Shields go up or are made ready, the weapons stay off, work goes on."),
+    RED("RED ALERT", "alarm", Color(0xFFE0342C), Paint.look(0xFFE0342C, 0xFFB02018, 0xFFF26B5E, 0xFF8E1712, 0xFFFF5A4D, 0xFFFFC9C3), "The highest alert: battle, boarding, a failing reactor, self-destruct. Everybody goes to their station, shields and weapons are ready."),
+    BLUE("BLUE ALERT", "blue", Color(0xFF3F8CFF), Paint.look(0xFF3F8CFF, 0xFF2563C4, 0xFF86B7FF, 0xFF1C4A94, 0xFF6BA6FF, 0xFFD3E4FF), "For unusual manoeuvres and conditions. What it means depends on the ship."),
+    GREY("GREY MODE", "grey", Color(0xFFA7B0B8), Paint.look(0xFFA7B0B8, 0xFF7C868F, 0xFFC9D0D6, 0xFF5E6870, 0xFFBCC5CC, 0xFFE3E8EC), "The ship saves energy: only what is needed keeps running, the rest is switched off."),
+    INTRUDER("INTRUDER ALERT", "intruder", Color(0xFFFF7A1F), Paint.look(0xFFFF7A1F, 0xFFC85A10, 0xFFFFA869, 0xFF97430A, 0xFFFF9447, 0xFFFFE0C9), "Somebody is aboard who should not be. Security teams go out and decks are closed off.")
 }
 /** Where the sound of an alert comes from. */
 enum class Heard(val title: String) { RECORDED("RECORDING OF THE SHOW, ONCE LOADED"), MEASURED("REBUILT AFTER THE SHOW"), SILENT("NO CONFIRMED SOUND: COLOUR ONLY") }
@@ -40,8 +41,6 @@ fun alertsOf(era: Era): List<Alert> = signalsOf(era).map { it.alert }
 /** The two keys at the edge of the PADD: yellow and red, or the one that is on. */
 fun alertKeys(era: Era, on: Alert?): List<Alert> = alertsOf(era).filter { it == Alert.YELLOW || it == Alert.RED }.let { k -> if (on == null || on in k) k else listOf(on) + k.drop(1) }
 fun Alert.name(era: Era) = if (era == Era.ENT) "TACTICAL ALERT" else title
-/** Cues of alerts that a show has a sound for; red has its own in every era. */
-val ALERT_CUES: List<Pair<String, String>> = Alert.entries.filter { it != Alert.RED }.map { it.cue to it.title }
 
 /** The colour swells and fades until the alert ends. It is drawn over everything, so nothing has to be laid out anew. */
 @Composable fun Modifier.pulse(alert: Alert?, calm: Boolean): Modifier { if (alert == null) return this

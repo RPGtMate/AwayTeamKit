@@ -38,3 +38,5 @@ fun toDownloads(c: Context, name: String, mime: String, bytes: ByteArray): Uri {
 
 object Trust { @Suppress("UNUSED_PARAMETER") fun open(c: Context, url: String) = java.net.URI(url).toURL().openConnection() as java.net.HttpURLConnection }
 @Suppress("UNUSED_PARAMETER") open class Client(failed: (String, String) -> Unit) : android.webkit.WebViewClient()
+/** There is no second app on the Mac. */
+@Suppress("UNUSED_PARAMETER") object Siblings { fun take(c: Context, dir: java.io.File): Set<String> = emptySet() }

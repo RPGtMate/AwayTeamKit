@@ -20,6 +20,13 @@ Not endorsed by, sponsored by, or affiliated with CBS Studios Inc., Paramount Pi
 
 - **Translator mode:** if the STA Translation Workbench is on the same device, CREW has a key 文A. It marks each text of the creator that is an entry of the translation; the mark opens that entry there. The other way, `awayteamkit://creator?at=/&key=Page.title.home&lang=ru` opens the creator at a page and shows the entry. `tools/sta_keys.py` makes the index.
 
+## PADDLauncher
+A second app in this project (`launcher`): a Home screen in the look of a PADD, for Android 5.1.1 or newer, thought for old tablets. APK: `paddlauncher-X.Y.Z.apk` on the branch [`apk`](https://github.com/RPGtMate/AwayTeamKit/tree/apk) or in the [releases](https://github.com/RPGtMate/AwayTeamKit/releases) named PADDLauncher.
+- Six favourites, folders, search, icons if wanted, wall mode (full screen, the screen stays on), four eras of LCARS colours and sounds, a copy of the arrangement as a file. Hold an app for its menu. SETUP, HOME APP leads back to the old Home screen. After three crashes in a row it starts as a plain list.
+- **Agenda, tasks, contacts:** from the calendars and contacts that Android itself syncs (Google and others); directly from a Nextcloud over CalDAV and CardDAV, also on tablets for which no sync app exists any more; tasks also from Tasks.org (which can sync Google Tasks; Android 8 or newer) and OpenTasks. In the cloud it only ticks and adds tasks. It signs in through the browser or with an app password; that is kept closed with a key of the device from Android 6 on, before that in the private storage of the app.
+- **Sounds** are those of AwayTeamKit (`shared`). Both apps have the same signature and lend each other the community sounds they have loaded (`Share.kt`), so nothing is loaded twice.
+- Build: `./gradlew :launcher:assembleRelease -Plver=X.Y.Z -Plcode=N -Plupdates=<address of launcher.json>`.
+
 ## Mac
 The folder `mac` builds the same source for macOS 12 or newer on Apple silicon; `src/shim` stands in for the little that the app uses of Android. Not there: the sensors, Health Connect and vibration, so the tricorder shows SIM. Escape goes back, a sent record goes to the clipboard. The creator is given to the web view by a server on 127.0.0.1 that answers only this app's pages.
 `JAVA_HOME=<jdk 21 or newer, not Homebrew's> mac/package.sh` makes `mac/dist/AwayTeamKit-X.Y.Z.dmg`. `tools/publish-mac.sh` puts it on the release. `mac/gradlew test` draws the screens, `mac/gradlew checkWeb` tries the creator in the real web view.

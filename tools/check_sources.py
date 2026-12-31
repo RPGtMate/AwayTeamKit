@@ -1,7 +1,7 @@
 """Asks every address in CommunityList.kt whether the recording is still there. Exit 1: a sound has no source left. Exit 0 with lines NOT AVAILABLE: a backup is needed."""
 import pathlib, re, sys, time, urllib.error, urllib.parse, urllib.request
-SRC = pathlib.Path(__file__).resolve().parent.parent / 'app/src/main/kotlin/tricorder'
-sites = {k: (n, u) for k, n, u in re.findall(r"'(\w)' to Source\(\"([^\"]+)\", \"([^\"]+)\"", (SRC / 'Sounds.kt').read_text())}
+SRC = pathlib.Path(__file__).resolve().parent.parent / 'shared/kotlin/tricorder'
+sites = {k: (n, u) for k, n, u in re.findall(r"'(\w)' to Source\(\"([^\"]+)\", \"([^\"]+)\"", (SRC / 'Cues.kt').read_text())}
 cues = {}
 for l in re.search(r'"""(.*?)"""', (SRC / 'CommunityList.kt').read_text(), re.S)[1].splitlines():
     l = l.split('//')[0].strip()

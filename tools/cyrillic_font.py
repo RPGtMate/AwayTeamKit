@@ -1,4 +1,4 @@
-"""Makes app/src/main/res/font/cyrillic.ttf and cyrillic_bold.ttf from Roboto Flex (SIL OFL): narrow, square shouldered, the letters the app needs, as tall as those of Antonio.
+"""Makes shared/res/font/cyrillic.ttf and cyrillic_bold.ttf from Roboto Flex (SIL OFL): narrow, square shouldered, the letters the app needs, as tall as those of Antonio.
 uv run --no-project --with fonttools python tools/cyrillic_font.py RobotoFlex.ttf"""
 import sys
 from fontTools import subset
@@ -20,4 +20,4 @@ for name, width, weight in (('cyrillic', 40, 465), ('cyrillic_bold', 36, 570)):
     up, down = round(1.1548 * em), -round(.1392 * em)
     f['hhea'].ascent, f['hhea'].descent, f['hhea'].lineGap = up, down, 0
     f['OS/2'].sTypoAscender, f['OS/2'].sTypoDescender, f['OS/2'].sTypoLineGap, f['OS/2'].usWinAscent, f['OS/2'].usWinDescent = up, down, 0, up, -down
-    f.save(f'app/src/main/res/font/{name}.ttf'); print(name, em, len(f.getBestCmap()))
+    f.save(f'shared/res/font/{name}.ttf'); print(name, em, len(f.getBestCmap()))
