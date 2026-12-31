@@ -51,24 +51,19 @@ class HomeActivity : Activity() {
         beeps = Beeps(this).apply { on = set.sound; use(set.era) }; catalog = Catalog(applicationContext) { refresh() }
         window.decorView.setBackgroundColor(0xFF000000.toInt()); val b = Deck(this); board = b; setContentView(b); insets(b)
         val f = IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_BATTERY_CHANGED) }; registerReceiver(clock, f)
-        if (SDK_INT >= 33) registerReceiver(installer, IntentFilter(fetch.action), RECEIVER_NOT_EXPORTED) else @Suppress("UnspecifiedRegisterReceiverFlag") registerReceiver(installer, IntentFilter(fetch.action), android.Manifest.permission.INSTALL_PACKAGES, null)
         if (SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         work({ runCatching { records.meet() }.getOrDefault(false) }) { if (it) beeps.use(set.era); if (records.old && set.asked != Community.STAMP) newSounds() }
         work({ cloud.kept() }) { kept = it; if (it != null) gather() }
-        if (!set.welcomed) welcome() else if (saved == null && set.updates) update(false) }
+        if (!set.welcomed) { looked = System.currentTimeMillis(); welcome() } }
     /** Counts crashes before Android ends the app. */
     private fun watch() { if (watched) return; watched = true; val next = Thread.getDefaultUncaughtExceptionHandler(); val s = set; Thread.setDefaultUncaughtExceptionHandler { t, e -> runCatching { s.crashed() }; next?.uncaughtException(t, e) } }
     private fun insets(b: View) { if (SDK_INT >= 30) b.setOnApplyWindowInsetsListener { v, i -> val x = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); v.setPadding(x.left, x.top, x.right, x.bottom); WindowInsets.CONSUMED } else b.fitsSystemWindows = true }
 
-    private val clock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (alive) { if (i.action == Intent.ACTION_TIME_TICK && System.currentTimeMillis() - read > 30 * 60000) load() else if (today != java.util.Calendar.getInstance()[java.util.Calendar.DAY_OF_YEAR]) gather(); board?.tick() } } }
-    private val installer = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { when (val s = i.getIntExtra(android.content.pm.PackageInstaller.EXTRA_STATUS, -1)) {
-        android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> { @Suppress("DEPRECATION") val ask = i.getParcelableExtra<Intent>(Intent.EXTRA_INTENT); if (ask != null) go(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        android.content.pm.PackageInstaller.STATUS_SUCCESS, android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED -> Unit
-        else -> { beep("denied"); say(t("THE UPDATE WAS NOT INSTALLED") + " ($s)") } } } }
+    private val clock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (alive) { if (i.action == Intent.ACTION_TIME_TICK && System.currentTimeMillis() - read > 30 * 60000) load() else if (today != java.util.Calendar.getInstance()[java.util.Calendar.DAY_OF_YEAR]) gather(); board?.tick(); look() } } }
 
-    override fun onResume() { super.onResume(); alive = true; if (simple) return; if (wall) wall(true); board?.tick(); if (page == Page.SETUP) refresh(); if (System.currentTimeMillis() - read > 10 * 60000) load() else gather() }
+    override fun onResume() { super.onResume(); alive = true; if (simple) return; if (wall) wall(true); board?.tick(); if (page == Page.SETUP) refresh(); if (System.currentTimeMillis() - read > 10 * 60000) load() else gather(); look() }
     override fun onPause() { alive = false; super.onPause() }
-    override fun onDestroy() { main.removeCallbacksAndMessages(null); if (!simple && board != null) { runCatching { unregisterReceiver(clock) }; runCatching { unregisterReceiver(installer) }; catalog.close(); beeps.close() }; worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { main.removeCallbacksAndMessages(null); if (!simple && board != null) { runCatching { unregisterReceiver(clock) }; catalog.close(); beeps.close() }; worker.shutdown(); super.onDestroy() }
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (!simple) show(Page.HOME) }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); board?.let { it.post { it.build() } } }
     override fun onWindowFocusChanged(f: Boolean) { super.onWindowFocusChanged(f); if (f && wall) wall(true) }
@@ -111,8 +106,11 @@ class HomeActivity : Activity() {
         setContentView(android.widget.ListView(this).apply { fitsSystemWindows = true; adapter = android.widget.ArrayAdapter(this@HomeActivity, android.R.layout.simple_list_item_1, top.map { it.first } + all.map { it.first })
             setOnItemClickListener { _, _, i, _ -> if (i < top.size) top[i].second() else all[i - top.size].second.let { a -> runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(a.packageName, a.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } }) }
 
+    /** A Home screen hardly ever starts anew, so it looks once a day, and only when its last offer is not still there. */
+    private var looked = 0L; private var offer: Panel? = null
+    private fun look() { val now = System.currentTimeMillis(); if (set.welcomed && set.updates && offer?.isShowing != true && now - looked !in 0..86400000L) { looked = now; update(false) } }
     fun update(byHand: Boolean) { if (BuildConfig.UPDATES.isEmpty()) return; work({ runCatching { fetch.ask() } }) { g -> val r = g.getOrNull()
-        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { beep("open"); Panel(this, look, t("VERSION %s IS READY", r.version), r.notes).key(t("LOAD AND INSTALL")) { say(t("LOADING…")); work({ runCatching { fetch.load(r) { } }.isSuccess }) { if (!it) { beep("denied"); say(t("THE UPDATE COULD NOT BE LOADED")) } } }.shut(t("LATER")) }
+        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { beep("open"); offer = Panel(this, look, t("VERSION %s IS READY", r.version), r.notes).key(t("LOAD AND INSTALL")) { say(t("LOADING…")); work({ runCatching { fetch.load(r) { } }.isSuccess }) { if (!it) { beep("denied"); say(t("THE UPDATE COULD NOT BE LOADED")) } } }.shut(t("LATER")) }
         else if (byHand) { val ok = g.isSuccess || g.exceptionOrNull() is java.io.FileNotFoundException; beep(if (ok) "ok" else "denied"); say(t(if (ok) "NO NEWER VERSION" else "NO CONNECTION")) } } }
     companion object { private var watched = false; const val SAVE = 11; const val READ = 12 }
 }

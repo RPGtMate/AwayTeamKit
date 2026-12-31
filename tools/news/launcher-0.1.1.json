@@ -1,0 +1,3 @@
+{
+ "en": "Fixed:\n• Up to Android 12 an update was loaded but not installed.\n• The app now looks for an update once a day, not only when it starts."
+}
