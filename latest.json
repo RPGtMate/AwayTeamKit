@@ -1,18 +1,22 @@
 {
- "tag_name": "v0.8.0",
- "body": "Five alerts, explained on a page of their own; without a confirmed sound only the colour pulses. Alert sounds of Voyager and the TNG films. Translator mode together with the STA Translation Workbench.",
+ "tag_name": "v0.8.1",
+ "body": "Fixed: \u2022 SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid. \u2022 The labels no longer appear late when the device opens. New: \u2022 The update message lists what was fixed, in the language of the app.",
+ "bodies": {
+  "en": "Fixed:\n\u2022 SNW 2259, TOS 2266, ENT 2151: labels and lights no longer float over the closed device; they fold away with the lid.\n\u2022 The labels no longer appear late when the device opens.\nNew:\n\u2022 The update message lists what was fixed, in the language of the app.",
+  "de": "Behoben:\n\u2022 SNW 2259, TOS 2266, ENT 2151: Beschriftungen und Lichter schweben nicht mehr \u00fcber dem geschlossenen Ger\u00e4t; sie klappen mit dem Deckel ein.\n\u2022 Die Beschriftungen erscheinen beim \u00d6ffnen des Ger\u00e4ts nicht mehr verz\u00f6gert.\nNeu:\n\u2022 Die Update-Meldung listet die Korrekturen in der Sprache der App auf.",
+  "es": "Corregido:\n\u2022 SNW 2259, TOS 2266, ENT 2151: las etiquetas y las luces ya no flotan sobre el dispositivo cerrado; se pliegan junto con la tapa.\n\u2022 Las etiquetas ya no aparecen con retraso al abrir el dispositivo.\nNovedades:\n\u2022 El mensaje de actualizaci\u00f3n enumera las correcciones en el idioma de la app.",
+  "fr": "Corrections :\n\u2022 SNW 2259, TOS 2266, ENT 2151 : les \u00e9tiquettes et les voyants ne flottent plus au-dessus de l\u2019appareil ferm\u00e9 ; ils se rabattent avec le couvercle.\n\u2022 Les \u00e9tiquettes n\u2019apparaissent plus en retard \u00e0 l\u2019ouverture de l\u2019appareil.\nNouveaut\u00e9s :\n\u2022 Le message de mise \u00e0 jour liste les corrections dans la langue de l\u2019application.",
+  "pl": "Poprawki:\n\u2022 SNW 2259, TOS 2266, ENT 2151: etykiety i kontrolki nie unosz\u0105 si\u0119 ju\u017c nad zamkni\u0119tym urz\u0105dzeniem; sk\u0142adaj\u0105 si\u0119 razem z klapk\u0105.\n\u2022 Etykiety nie pojawiaj\u0105 si\u0119 ju\u017c z op\u00f3\u017anieniem przy otwieraniu urz\u0105dzenia.\nNowo\u015bci:\n\u2022 Komunikat o aktualizacji zawiera list\u0119 poprawek w j\u0119zyku aplikacji.",
+  "pt-BR": "Corre\u00e7\u00f5es:\n\u2022 SNW 2259, TOS 2266, ENT 2151: as etiquetas e as luzes n\u00e3o flutuam mais sobre o dispositivo fechado; elas se recolhem junto com a tampa.\n\u2022 As etiquetas n\u00e3o aparecem mais com atraso ao abrir o dispositivo.\nNovidades:\n\u2022 A mensagem de atualiza\u00e7\u00e3o lista as corre\u00e7\u00f5es no idioma do app.",
+  "ru": "\u0418\u0441\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u043e:\n\u2022 SNW 2259, TOS 2266, ENT 2151: \u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u0438 \u0438\u043d\u0434\u0438\u043a\u0430\u0442\u043e\u0440\u044b \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u0432\u0438\u0441\u044f\u0442 \u043d\u0430\u0434 \u0437\u0430\u043a\u0440\u044b\u0442\u044b\u043c \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u043e\u043c; \u043e\u043d\u0438 \u0441\u043a\u043b\u0430\u0434\u044b\u0432\u0430\u044e\u0442\u0441\u044f \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u043a\u0440\u044b\u0448\u043a\u043e\u0439.\n\u2022 \u041f\u0440\u0438 \u043e\u0442\u043a\u0440\u044b\u0442\u0438\u0438 \u0443\u0441\u0442\u0440\u043e\u0439\u0441\u0442\u0432\u0430 \u043f\u043e\u0434\u043f\u0438\u0441\u0438 \u0431\u043e\u043b\u044c\u0448\u0435 \u043d\u0435 \u043f\u043e\u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f \u0441 \u0437\u0430\u0434\u0435\u0440\u0436\u043a\u043e\u0439.\n\u041d\u043e\u0432\u043e\u0435:\n\u2022 \u0412 \u0441\u043e\u043e\u0431\u0449\u0435\u043d\u0438\u0438 \u043e\u0431 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u0438 \u043f\u0435\u0440\u0435\u0447\u0438\u0441\u043b\u0435\u043d\u044b \u0438\u0441\u043f\u0440\u0430\u0432\u043b\u0435\u043d\u0438\u044f \u043d\u0430 \u044f\u0437\u044b\u043a\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f.",
+  "he": "\u05ea\u05d5\u05e7\u05df:\n\u2022 SNW 2259, TOS 2266, ENT 2151: \u05d4\u05ea\u05d5\u05d5\u05d9\u05d5\u05ea \u05d5\u05d4\u05e0\u05d5\u05e8\u05d9\u05d5\u05ea \u05db\u05d1\u05e8 \u05dc\u05d0 \u05de\u05e8\u05d7\u05e4\u05d5\u05ea \u05de\u05e2\u05dc \u05d4\u05de\u05db\u05e9\u05d9\u05e8 \u05d4\u05e1\u05d2\u05d5\u05e8; \u05d4\u05df \u05de\u05ea\u05e7\u05e4\u05dc\u05d5\u05ea \u05d9\u05d7\u05d3 \u05e2\u05dd \u05d4\u05de\u05db\u05e1\u05d4.\n\u2022 \u05d4\u05ea\u05d5\u05d5\u05d9\u05d5\u05ea \u05db\u05d1\u05e8 \u05dc\u05d0 \u05de\u05d5\u05e4\u05d9\u05e2\u05d5\u05ea \u05d1\u05d0\u05d9\u05d7\u05d5\u05e8 \u05db\u05e9\u05e4\u05d5\u05ea\u05d7\u05d9\u05dd \u05d0\u05ea \u05d4\u05de\u05db\u05e9\u05d9\u05e8.\n\u05d7\u05d3\u05e9:\n\u2022 \u05d4\u05d5\u05d3\u05e2\u05ea \u05d4\u05e2\u05d3\u05db\u05d5\u05df \u05de\u05e4\u05e8\u05d8\u05ea \u05d0\u05ea \u05d4\u05ea\u05d9\u05e7\u05d5\u05e0\u05d9\u05dd \u05d1\u05e9\u05e4\u05ea \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4."
+ },
  "assets": [
   {
-   "name": "awayteamkit-0.8.0.apk",
+   "name": "awayteamkit-0.8.1.apk",
    "size": 28910134,
-   "digest": "sha256:d0eb5fcf145a09f5a8f8f83172fe1db5698de7a0f2651ece90fcb7e489579e01",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.8.0.apk"
-  },
-  {
-   "name": "AwayTeamKit-0.8.0.dmg",
-   "size": 94260759,
-   "digest": "sha256:52d5be6a8b8a06e5b5711383ac7fb24d1c4167235719beefae0ae1d433d0f4ec",
-   "browser_download_url": "https://github.com/RPGtMate/AwayTeamKit/releases/download/v0.8.0/AwayTeamKit-0.8.0.dmg"
+   "digest": "sha256:c6c6c5731621efcc4726f201f749e1d960c9e9130b220a4bd9c756e1eb44d108",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.8.1.apk"
   }
  ]
 }
