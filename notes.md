@@ -1,11 +1,9 @@
-First public version of AwayTeamKit, an unofficial and free fan app: six tricorders, from the hand scanner of Enterprise to the TR-590, and a PADD or bridge console with web, reader, notes, dice and the STA character creator by BC Holmes, also without a network.
+Alerts, translator mode and a version for the Mac.
 
-- Devices: ENT 2151, SNW 2259, TOS 2266, TR-560, TR-580 and TR-590, science and medical.
-- In the eras ENT, SNW and TOS the PADD is a console with keys and working knobs.
-- Open and shut with a swipe or a press; a press on the lower edge shuts too.
-- Sounds: its own computed ones; SETUP, LOAD SOUNDS takes recordings straight from the fan site Star Trek Dimension, or your own files.
-- Looks for a new version at its start and asks before it loads one.
+- Five alerts, explained on a page of their own (ALERTS). Where no sound was heard in the shows, only the colour pulses until STAND DOWN.
+- Alert sounds of Voyager and of the TNG films, loaded from their sources when you ask for them.
+- Translator mode together with the STA Translation Workbench, when both are on the same device.
+- Smoother closing of the lid from the lower edge.
+- New: AwayTeamKit for macOS 12 or newer on Apple silicon (`.dmg` below). Without the phone's sensors the tricorder shows SIM. It is not signed with an Apple account: open it once, then allow it in System Settings, Privacy & Security, Open Anyway.
 
-Credits: STA character creator by [BC Holmes](https://bcholmes.org) and Christoffer Lundberg ([source](https://github.com/bcholmes/StarTrek2d20), [online](https://sta.bcholmes.org)). All credits with links are in the README and in the app under SETUP, ABOUT.
-
-The code of this project is under the MIT licence; Star Trek, the creator, the fonts and the libraries have their own owners and terms. Android 10 or newer. Not a medical device. Not connected with the owners of Star Trek.
+Android 10 or newer (`.apk` below). Not a medical device. Not connected with the owners of Star Trek. The code is under the MIT licence; Star Trek, the creator, the fonts and the libraries have their own owners and terms.
