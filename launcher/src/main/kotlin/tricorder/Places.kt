@@ -44,6 +44,9 @@ fun sun(at: Fix, dayOfYear: Int): Pair<Double, Double>? { val g = 2 * PI / 365 *
 
 /** As in AwayTeamKit: the series from 2364 on, and the four figures of the old one. */
 fun stardate(year: Int, dayOfYear: Int, daysInYear: Int, part: Float) = 41000f + (year - 1987) * 1000f + (dayOfYear - 1 + part) / daysInYear * 1000f
-/** The earliest form: the year and the day of it. */
-fun stardateFirst(year: Int, dayOfYear: Int) = "%d.%02d".format(java.util.Locale.ROOT, year, dayOfYear)
+/** What the upper row shows above the home screen: nothing that stands below it already. [shown]: the readouts there; [place]: the name of the place is known and not written below. */
+fun above(shown: List<Readout>, place: Boolean, sun: Boolean): List<Readout> { val free = { l: List<Readout> -> l.first { it !in shown } }; val out = mutableListOf<Readout>()
+    out += if (place && Readout.PLACE !in shown) Readout.PLACE else free(listOf(Readout.DAY, Readout.UPTIME, Readout.HEAT, Readout.DATE, Readout.STORAGE))
+    for (l in listOf(listOf(Readout.LINK, Readout.STORAGE), listOf(Readout.POWER) + (if (sun) listOf(Readout.SUN) else emptyList()) + Readout.MEMORY)) out += (l + listOf(Readout.UPTIME, Readout.HEAT, Readout.STORAGE, Readout.MEMORY, Readout.DAY, Readout.DATE, Readout.POWER)).first { it !in shown && it !in out }
+    return out }
 fun stardateOld(day: Long, part: Float) = 1000 + (day + 1211).mod(9000L) + part
