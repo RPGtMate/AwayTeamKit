@@ -39,7 +39,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     /** The offer was turned down; now it asks for how long. */
     var leaving by mutableStateOf(false); private set
     fun leave() { if (percent < 0) leaving = true }
-    fun later() { due.later(); shut() }
+    fun later() { offer?.let { due.later(it.version) }; shut() }
     fun skip() { offer?.let { due.skip(it.version) }; shut() }
     private fun shut() { offer = null; leaving = false }
     /** The app comes to the front. */
@@ -51,7 +51,7 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0 && !asking) { asking = true; scope.launch {
         val got = withContext(Dispatchers.IO) { runCatching { fetch.ask() } }
         val r = got.getOrNull(); val answered = got.isSuccess || got.exceptionOrNull() is java.io.FileNotFoundException // no release yet is an answer too
-        asking = false; due.asked(answered)
+        asking = false; due.asked()
         if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { if (asked || due.offers(r.version)) { leaving = false; offer = r } } else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
     } } }
     fun load() { val r = offer ?: return; if (percent >= 0) return; percent = 0; scope.launch {

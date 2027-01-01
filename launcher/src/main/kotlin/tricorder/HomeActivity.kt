@@ -164,13 +164,13 @@ class HomeActivity : Activity() {
     /** Asked when this screen comes to the front and the last answer is old, never over a question that stands. */
     private var offer: Panel? = null; /** While it asks. */ var asking = false; private set
     private fun look() { if (set.welcomed && set.updates && offer?.isShowing != true && set.due.time) update(false) }
-    fun update(byHand: Boolean) { if (BuildConfig.UPDATES.isEmpty() || asking) return; asking = true; board?.pulled(); work({ runCatching { fetch.ask() } }) { g -> asking = false; board?.pulled(); val r = g.getOrNull(); val ok = g.isSuccess || g.exceptionOrNull() is java.io.FileNotFoundException; set.due.asked(ok)
+    fun update(byHand: Boolean) { if (BuildConfig.UPDATES.isEmpty() || asking) return; asking = true; board?.pulled(); work({ runCatching { fetch.ask() } }) { g -> asking = false; board?.pulled(); val r = g.getOrNull(); val ok = g.isSuccess || g.exceptionOrNull() is java.io.FileNotFoundException; set.due.asked()
         if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { if (!byHand && !set.due.offers(r.version)) return@work; if (!alive) return@work set.due.unseen(); offer(r) }
         else if (byHand) { beep(if (ok) "ok" else "denied"); say(t(if (ok) "NO NEWER VERSION" else "NO CONNECTION")) } } }
     private fun offer(r: Release) { if (offer?.isShowing == true) return; beep("open"); val q = Panel(this, look, t("VERSION %s IS READY", r.version), r.notes)
         q.key(t("LOAD AND INSTALL")) { say(t("LOADING…")); work({ runCatching { fetch.load(r) { } }.isSuccess }) { if (!it) { beep("denied"); say(t("THE UPDATE COULD NOT BE LOADED")) } } }.key(t("NOT NOW"), look.r) { leave(r) }; q.setOnCancelListener { leave(r) }; offer = q; q.show() }
     /** Turned down: for how long? Going back means later. */
     private fun leave(r: Release) { val q = Panel(this, look, t("VERSION %s", r.version), t("Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it."))
-        q.key(t("REMIND ME LATER")) { set.due.later() }.key(t("SKIP THIS VERSION")) { set.due.skip(r.version) }; q.setOnCancelListener { set.due.later() }; offer = q; q.show() }
+        q.key(t("REMIND ME LATER")) { set.due.later(r.version) }.key(t("SKIP THIS VERSION")) { set.due.skip(r.version) }; q.setOnCancelListener { set.due.later(r.version) }; offer = q; q.show() }
     companion object { private var watched = false; const val SAVE = 11; const val READ = 12 }
 }

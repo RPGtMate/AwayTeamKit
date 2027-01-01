@@ -441,5 +441,5 @@
 "PULL TO CHECK FOR UPDATES": "משכו לבדיקת עדכונים",
 "RELEASE TO CHECK FOR UPDATES": "שחררו לבדיקת עדכונים",
 "CHECK AUTOMATICALLY": "בדיקה אוטומטית",
-"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "בודקת ב־GitHub אם יש גרסה חדשה יותר כשפותחים את האפליקציה, לכל היותר פעם בשש שעות. לא תתבצע הורדה ללא אישור."
+"Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree.": "בודקת ב־GitHub אם יש גרסה חדשה יותר כשפותחים את האפליקציה. לא תתבצע הורדה ללא אישור."
 }

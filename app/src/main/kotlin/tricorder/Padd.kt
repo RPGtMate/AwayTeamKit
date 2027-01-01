@@ -345,7 +345,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Say(t("Notes, recorded scans, kept pages, bookmarks and characters in one file. Restoring only adds what is missing here; nothing is deleted or replaced."), 14.sp, l.b, lines = 6)
         d.updater?.takeIf { it.possible }?.let { u -> Say(t("UPDATES"), 18.sp, l.title, Modifier.padding(top = 12.dp)); Switch("CHECK AUTOMATICALLY", u.on) { u.flip() }
             Pill("CHECK NOW", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); u.check(true) }
-            Say(t("Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree."), 14.sp, l.b, lines = 5) }
+            Say(t("Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree."), 14.sp, l.b, lines = 5) }
         Say(t("ABOUT"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         Say("AwayTeamKit", 24.sp, l.text); Say(t("CREATED BY %s", "RPGtMate"), 18.sp, l.text); Say(t("An unofficial tricorder and PADD, made by a fan for fans and for the game table."), 15.sp, l.text, Modifier.padding(bottom = 6.dp), lines = 4)
         Say(t("LIVE readings come from the sensors of this phone. SIM and SIMULATION are invented for play: never a measurement and never medical advice."), 15.sp, l.text, lines = 8)

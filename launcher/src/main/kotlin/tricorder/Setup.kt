@@ -83,7 +83,7 @@ fun HomeActivity.setup(): List<Row> { val p = look; val yes = { b: Boolean -> t(
             rights(listOf(1, 2, 3), o) }
         Section.RIGHTS -> { allowAll(o); o += Row(t("EACH ONE IS FREE: WITHOUT IT ONLY THE THING NAMED HERE IS MISSING"), head = true); rights(listOf(0, 1, 2, 3, 4), o) }
         Section.COPY -> { o += Row(t("SAVE A COPY"), t("FAVOURITES, FOLDERS AND LEFT KEYS AS A FILE"), p.o) { file(Intent.ACTION_CREATE_DOCUMENT, HomeActivity.SAVE) }; o += Row(t("USE A COPY"), color = p.p) { file(Intent.ACTION_OPEN_DOCUMENT, HomeActivity.READ) } }
-        Section.APP -> { if (BuildConfig.UPDATES.isNotEmpty()) { flip(t("CHECK FOR UPDATES AUTOMATICALLY"), t("WHEN YOU OPEN THE PANEL, AT MOST EVERY SIX HOURS"), p.s, set.updates) { set.updates = !set.updates; refresh() }; o += Row(t("LOOK FOR AN UPDATE NOW"), t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  " + t("OR PULL THE SETUP DOWN"), p.y) { update(true) } }
+        Section.APP -> { if (BuildConfig.UPDATES.isNotEmpty()) { flip(t("CHECK FOR UPDATES AUTOMATICALLY"), t("WHEN YOU OPEN THE PANEL"), p.s, set.updates) { set.updates = !set.updates; refresh() }; o += Row(t("LOOK FOR AN UPDATE NOW"), t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  " + t("OR PULL THE SETUP DOWN"), p.y) { update(true) } }
             o += Row(t("SETTINGS OF THE DEVICE"), "${Build.MODEL}, ANDROID ${Build.VERSION.RELEASE}", p.l) { go(Intent(android.provider.Settings.ACTION_SETTINGS)) }; o += Row(t("ABOUT AND RIGHTS"), color = p.r) { about() } } }
     return o }
 fun HomeActivity.eras(none: (() -> Unit)? = null, then: (Era) -> Unit) { val q = panel(t("ERA")); if (none != null) q.key(t("AS USUAL")) { none() }; for (e in Era.BY_YEAR) q.key(t(e.title), PALETTES.getValue(e).o) { then(e) }; q.shut() }

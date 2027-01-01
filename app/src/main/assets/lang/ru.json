@@ -441,5 +441,5 @@
 "PULL TO CHECK FOR UPDATES": "ПОТЯНИТЕ ДЛЯ ПРОВЕРКИ ОБНОВЛЕНИЙ",
 "RELEASE TO CHECK FOR UPDATES": "ОТПУСТИТЕ ДЛЯ ПРОВЕРКИ ОБНОВЛЕНИЙ",
 "CHECK AUTOMATICALLY": "ПРОВЕРЯТЬ АВТОМАТИЧЕСКИ",
-"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "При открытии приложения проверяет наличие новой версии на GitHub, не чаще раза в шесть часов. Без вашего согласия ничего не скачивается."
+"Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree.": "При открытии приложения проверяет наличие новой версии на GitHub. Без вашего согласия ничего не скачивается."
 }

@@ -441,5 +441,5 @@
 "PULL TO CHECK FOR UPDATES": "TIRA PARA BUSCAR ACTUALIZACIONES",
 "RELEASE TO CHECK FOR UPDATES": "SUELTA PARA BUSCAR ACTUALIZACIONES",
 "CHECK AUTOMATICALLY": "COMPROBAR AUTOMÁTICAMENTE",
-"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "Consulta GitHub al abrir la app para ver si hay una versión más reciente, como máximo cada seis horas. No se descarga nada sin tu permiso."
+"Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree.": "Consulta GitHub al abrir la app para ver si hay una versión más reciente. No se descarga nada sin tu permiso."
 }

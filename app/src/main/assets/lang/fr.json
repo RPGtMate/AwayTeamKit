@@ -441,5 +441,5 @@
 "PULL TO CHECK FOR UPDATES": "TIREZ POUR RECHERCHER DES MISES À JOUR",
 "RELEASE TO CHECK FOR UPDATES": "RELÂCHEZ POUR RECHERCHER DES MISES À JOUR",
 "CHECK AUTOMATICALLY": "VÉRIFIER AUTOMATIQUEMENT",
-"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "Vérifie sur GitHub si une version plus récente existe à l’ouverture de l’appli, au plus une fois toutes les six heures. Rien n’est téléchargé sans votre accord."
+"Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree.": "Vérifie sur GitHub si une version plus récente existe à l’ouverture de l’appli. Rien n’est téléchargé sans votre accord."
 }
