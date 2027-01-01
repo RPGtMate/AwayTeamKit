@@ -1,0 +1,16 @@
+name: mac
+on:
+  push:
+    branches: [mac]
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v0.10.3 AwayTeamKit-0.10.3.dmg --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit v0.10.3 --notes-file notes.md --repo "$GITHUB_REPOSITORY"
