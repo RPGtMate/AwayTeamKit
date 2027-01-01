@@ -49,6 +49,11 @@ private fun HomeActivity.keyMenuHere(k: String) { val at = part; page = Page.HOM
 
 // --- readouts
 fun HomeActivity.readout(i: Int) { val p = panel(t("WHICH READOUT SHALL BE HERE?"), t("Now: %s", t(readouts[i].title))); for (r in Readout.entries) if (r !in readouts && status.has(r)) p.key(t(r.title)) { set.readouts = readouts.toMutableList().also { it[i] = r }; beep("ok"); rebuild(); senses(); if (r.located) located(t("For this the app needs your position. It stays on this device.")) { status.locate(true) } }; p.shut() }
+/** The same for a field of the upper row; what stands below may be chosen here too. */
+fun HomeActivity.top(i: Int) { val now = board?.above() ?: return; val own = set.tops; val p = panel(t("WHICH READOUT SHALL BE HERE?"), t("Now: %s", t(now[i]?.title ?: "NOTHING")) + if (own[i].isEmpty()) "  ·  " + t("AUTOMATIC") else "")
+    val put = { s: String -> set.tops = own.toMutableList().also { it[i] = s }; beep("ok"); rebuild(); senses() }
+    if (own[i].isNotEmpty()) p.key(t("AUTOMATIC: SOMETHING THAT IS NOT BELOW ALREADY")) { put("") }; if (own[i] != BLANK) p.key(t("NOTHING")) { put(BLANK) }
+    for (r in Readout.entries) if (r.name !in own && status.has(r)) p.key(t(r.title)) { put(r.name); if (r.located) located(t("For this the app needs your position. It stays on this device.")) { status.locate(true) } }; p.shut() }
 /** Asks for the permission, if it is missing, after saying why; then for the switch of the device. */
 fun HomeActivity.located(why: String, then: () -> Unit) { fun on() { if (status.switchedOn) then() else panel(t("LOCATION IS SWITCHED OFF"), t("Android gives the name of the Wi-Fi and the position only while the location of the device is on.")).key(t("OPEN THE SETTINGS")) { go(Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }.shut() }
     if (status.may || SDK_INT < 23) return on(); panel(t("LOCATION"), why).key(t("ALLOW")) { ask(Status.FINE, Status.COARSE) { if (status.may) on() } }.shut(t("NOT NOW")) }
@@ -71,7 +76,8 @@ fun HomeActivity.setup(): List<Row> { val p = look; val yes = { b: Boolean -> t(
     when (part) {
         null -> for ((i, x) in Section.entries.withIndex()) o += Row(t(x.title), t(x.about), p.pills[i % 6]) { setup(x) }
         Section.HOME -> { more(t("HOME APP"), t(if (isHome()) "PADDLAUNCHER OPENS WITH THE HOME KEY. PRESS TO CHOOSE ANOTHER ONE." else "ANOTHER APP OPENS WITH THE HOME KEY"), p.o, t(if (isHome()) "CHANGE" else "USE THIS")) { becomeHome() }; flip(t("WALL MODE"), t("FULL SCREEN, AND THE SCREEN STAYS ON WHILE THIS PANEL IS OPEN"), p.l, wall) { wall(!wall); rebuild() }
-            o += Row(t("READOUTS ON THE HOME SCREEN"), head = true); readouts.forEachIndexed { i, r -> more(t(r.title), status.value(r), p.pills[i], t("CHANGE")) { readout(i) } } }
+            o += Row(t("READOUTS ON THE HOME SCREEN"), head = true); readouts.forEachIndexed { i, r -> more(t(r.title), status.value(r), p.pills[i], t("CHANGE")) { readout(i) } }
+            if (set.roof) { o += Row(t("TOP ROW ON THE HOME SCREEN"), head = true); board?.above()?.forEachIndexed { i, r -> more(t(r?.title ?: "NOTHING"), listOf(if (i == 2 && board?.third() == false) t("NOT SHOWN") else r?.let(status::value).orEmpty(), if (set.tops[i].isEmpty()) t("AUTOMATIC") else "").filter { it.isNotEmpty() }.joinToString("  ·  "), p.pills[i], t("CHANGE")) { top(i) } } } }
         Section.KEYS -> return keyRows()
         Section.LOOK -> { val own = places.firstOrNull { it.spot == here }?.era != null; more(t("ERA"), if (own) t("BELONGS TO THIS PLACE: %s", nameOf(here!!)) else t("COLOURS, KEYS AND SOUNDS"), p.p, t(era.title)) { eras { era(it) } }
             more(t("LANGUAGE"), "", p.s, Words.NAMES.firstOrNull { it.first == set.language }?.second ?: t("AS THE DEVICE")) { val q = panel(t("LANGUAGE")); q.key(t("AS THE DEVICE")) { language("") }; for ((c, n) in Words.NAMES) q.key(n) { language(c) }; q.shut() }

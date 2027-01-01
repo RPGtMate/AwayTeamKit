@@ -46,7 +46,11 @@ fun sun(at: Fix, dayOfYear: Int): Pair<Double, Double>? { val g = 2 * PI / 365 *
 fun stardate(year: Int, dayOfYear: Int, daysInYear: Int, part: Float) = 41000f + (year - 1987) * 1000f + (dayOfYear - 1 + part) / daysInYear * 1000f
 /** What the upper row shows above the home screen: nothing that stands below it already. [shown]: the readouts there; [place]: the name of the place is known and not written below. */
 fun above(shown: List<Readout>, place: Boolean, sun: Boolean): List<Readout> { val free = { l: List<Readout> -> l.first { it !in shown } }; val out = mutableListOf<Readout>()
-    out += if (place && Readout.PLACE !in shown) Readout.PLACE else free(listOf(Readout.DAY, Readout.UPTIME, Readout.HEAT, Readout.DATE, Readout.STORAGE))
-    for (l in listOf(listOf(Readout.LINK, Readout.STORAGE), listOf(Readout.POWER) + (if (sun) listOf(Readout.SUN) else emptyList()) + Readout.MEMORY)) out += (l + listOf(Readout.UPTIME, Readout.HEAT, Readout.STORAGE, Readout.MEMORY, Readout.DAY, Readout.DATE, Readout.POWER)).first { it !in shown && it !in out }
+    out += if (place && Readout.PLACE !in shown) Readout.PLACE else free(listOf(Readout.DAY, Readout.UPTIME, Readout.HEAT, Readout.DATE, Readout.STORAGE) + Readout.entries)
+    for (l in listOf(listOf(Readout.LINK, Readout.STORAGE), listOf(Readout.POWER) + (if (sun) listOf(Readout.SUN) else emptyList()) + Readout.MEMORY)) out += (l + listOf(Readout.UPTIME, Readout.HEAT, Readout.STORAGE, Readout.MEMORY, Readout.DAY, Readout.DATE, Readout.POWER) + Readout.entries).first { it !in shown && it !in out }
     return out }
+/** In a field of the upper row that shall stay empty. */
+const val BLANK = "NONE"
+/** The upper row with what was chosen for it: [own] has the name of a readout for each field, [BLANK], or nothing where the app chooses. Null: an empty field. */
+fun upper(own: List<String>, shown: List<Readout>, place: Boolean, sun: Boolean): List<Readout?> { val fixed = own.map { n -> Readout.entries.firstOrNull { it.name == n } }; val auto = above(shown + fixed.filterNotNull(), place, sun); return List(3) { if (own[it] == BLANK) null else fixed[it] ?: auto[it] } }
 fun stardateOld(day: Long, part: Float) = 1000 + (day + 1211).mod(9000L) + part

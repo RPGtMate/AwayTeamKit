@@ -30,6 +30,8 @@ class Settings(c: Context) { private val p = c.getSharedPreferences("padd", 0)
     var light: Int get() = p.getInt("light", LIGHTS - 1).coerceIn(0, LIGHTS - 1); set(v) = p.edit().putInt("light", v).apply()
     var language: String get() = p.getString("language", "")!!; set(v) = p.edit().putString("language", v).apply()
     var readouts: List<Readout> get() = p.getString("readouts", "")!!.split(',').mapNotNull { n -> Readout.entries.firstOrNull { it.name == n } }.takeIf { it.size == 4 } ?: listOf(Readout.POWER, Readout.LINK, Readout.ALARM, Readout.STARDATE); set(v) = p.edit().putString("readouts", v.joinToString(",") { it.name }).apply()
+    /** The three fields of the upper row above the home screen: see [upper]. */
+    var tops: List<String> get() = p.getString("tops", "")!!.split(',').map { n -> n.takeIf { it == BLANK || Readout.entries.any { r -> r.name == it } }.orEmpty() }.takeIf { it.size == 3 } ?: listOf("", "", ""); set(v) = p.edit().putString("tops", v.joinToString(",")).apply()
     /** Where the places are stays in here; a saved copy of the arrangement does not hold it. */
     var places: List<Place> get() = Place.read(p.getString("places", null)); set(v) = p.edit().putString("places", Place.text(v)).apply()
     /** Chosen by hand; empty: found by the app. */
@@ -60,7 +62,7 @@ class HomeActivity : Activity() {
     val kit get() = packageManager.getLaunchIntentForPackage(Joint.KIT) != null; var joined = false; private set
     val records get() = beeps.records; val theirs get() = beeps.theirs
     val main = Handler(Looper.getMainLooper()); private val worker = Executors.newFixedThreadPool(3)
-    var page = Page.HOME; var folder: Folder? = null; var wall = false; private var board: Deck? = null; private var alive = false; private var simple = false
+    var page = Page.HOME; var folder: Folder? = null; var wall = false; var board: Deck? = null; private set; private var alive = false; private var simple = false
     // What the calendar, the task lists and the address books have given.
     var kept: Cloud.Kept? = null; var events: List<Event> = emptyList(); var tasks: List<Task> = emptyList(); var people: List<Person> = emptyList(); var loading = false; var trouble = ""; private var read = 0L; private var asked = 0L
     /** Tasks that were ticked just now stay in the list until the next reading. */
@@ -126,9 +128,11 @@ class HomeActivity : Activity() {
     fun setup(p: Section?) { board?.let { quiet(it) }; part = p; page = Page.SETUP; folder = null; board?.build() }
     fun nameOf(s: Spot) = places.firstOrNull { it.spot == s }?.name?.ifEmpty { null } ?: t(s.title)
     fun seek() { board?.seek() }; fun rebuild() { board?.build() }; fun tick() { board?.tick() }
-    private val located get() = places.any { it.on && it.fix != null } || readouts.any { it.located } || page == Page.SYSTEMS
+    /** All readouts of the home screen, with those chosen for the upper row. */
+    private fun seen() = readouts + if (set.roof) Readout.entries.filter { it.name in set.tops } else emptyList()
+    private val located get() = places.any { it.on && it.fix != null } || seen().any { it.located } || page == Page.SYSTEMS
     /** Sensors run only while something shows them. */
-    fun senses() = status.listen(alive && (page == Page.SYSTEMS || page == Page.HOME && readouts.any { it == Readout.LIGHT || it == Readout.AIR }))
+    fun senses() = status.listen(alive && (page == Page.SYSTEMS || page == Page.HOME && seen().any { it == Readout.LIGHT || it == Readout.AIR }))
     /** A better position has come. */
     fun moved() { arrive(); board?.tick() }
     /** Looks where the device is, and puts on what belongs there. [by]: chosen by hand. */
