@@ -1,15 +1,22 @@
 {
- "tag_name": "v0.2.4",
- "body": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off.",
+ "tag_name": "v0.3.0",
+ "body": "New:\n\u2022 Lock screen wallpaper: the panel of your era, still or moving. It changes together with the era. It is off until you switch it on in the setup under LOOK AND SIZE.",
  "bodies": {
-  "en": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off."
+  "en": "New:\n\u2022 Lock screen wallpaper: the panel of your era, still or moving. It changes together with the era. It is off until you switch it on in the setup under LOOK AND SIZE.",
+  "de": "Neu:\n\u2022 Sperrbildschirm-Hintergrund: das Panel deiner \u00c4ra, statisch oder animiert. Es wechselt zusammen mit der \u00c4ra. Die Option ist aus, bis du sie in den Einstellungen unter AUSSEHEN UND GR\u00d6SSE einschaltest.",
+  "es": "Nuevo:\n\u2022 Fondo de pantalla de bloqueo: el panel de tu era, est\u00e1tico o animado. Cambia junto con la era. La opci\u00f3n est\u00e1 desactivada hasta que la actives en los ajustes, en ASPECTO Y TAMA\u00d1O.",
+  "fr": "Nouveau :\n\u2022 Fond d\u2019\u00e9cran de verrouillage : le panneau de l\u2019\u00e9poque choisie, fixe ou anim\u00e9. Il change avec l\u2019\u00e9poque. L\u2019option reste d\u00e9sactiv\u00e9e jusqu\u2019\u00e0 ce que tu l\u2019actives dans les r\u00e9glages, sous APPARENCE ET TAILLE.",
+  "he": "\u05d7\u05d3\u05e9:\n\u2022 \u05e8\u05e7\u05e2 \u05dc\u05de\u05e1\u05da \u05d4\u05e0\u05e2\u05d9\u05dc\u05d4: \u05d4\u05e4\u05d0\u05e0\u05dc \u05e9\u05dc \u05d4\u05ea\u05e7\u05d5\u05e4\u05d4 \u05e9\u05dc\u05da, \u05e1\u05d8\u05d8\u05d9 \u05d0\u05d5 \u05de\u05d5\u05e0\u05e4\u05e9. \u05d4\u05d5\u05d0 \u05de\u05e9\u05ea\u05e0\u05d4 \u05d9\u05d7\u05d3 \u05e2\u05dd \u05d4\u05ea\u05e7\u05d5\u05e4\u05d4. \u05d4\u05d0\u05e4\u05e9\u05e8\u05d5\u05ea \u05db\u05d1\u05d5\u05d9\u05d4 \u05e2\u05d3 \u05e9\u05ea\u05e4\u05e2\u05d9\u05dc \u05d0\u05d5\u05ea\u05d4 \u05d1\u05d4\u05d2\u05d3\u05e8\u05d5\u05ea, \u05ea\u05d7\u05ea \u05de\u05e8\u05d0\u05d4 \u05d5\u05d2\u05d5\u05d3\u05dc.",
+  "pl": "Nowo\u015bci:\n\u2022 Tapeta ekranu blokady: panel z wybranej ery, statyczny lub animowany. Zmienia si\u0119 razem z er\u0105. Opcja jest wy\u0142\u0105czona, dop\u00f3ki jej nie w\u0142\u0105czysz w ustawieniach, w sekcji WYGL\u0104D I ROZMIAR.",
+  "pt-BR": "Novidades:\n\u2022 Papel de parede da tela de bloqueio: o painel da sua era, est\u00e1tico ou animado. Ele muda junto com a era. A op\u00e7\u00e3o fica desativada at\u00e9 voc\u00ea ativar nas configura\u00e7\u00f5es, em VISUAL E TAMANHO.",
+  "ru": "\u041d\u043e\u0432\u043e\u0435:\n\u2022 \u041e\u0431\u043e\u0438 \u044d\u043a\u0440\u0430\u043d\u0430 \u0431\u043b\u043e\u043a\u0438\u0440\u043e\u0432\u043a\u0438: \u043f\u0430\u043d\u0435\u043b\u044c \u0432\u044b\u0431\u0440\u0430\u043d\u043d\u043e\u0439 \u044d\u043f\u043e\u0445\u0438, \u0441\u0442\u0430\u0442\u0438\u0447\u043d\u0430\u044f \u0438\u043b\u0438 \u0430\u043d\u0438\u043c\u0438\u0440\u043e\u0432\u0430\u043d\u043d\u0430\u044f. \u041e\u043d\u0430 \u043c\u0435\u043d\u044f\u0435\u0442\u0441\u044f \u0432\u043c\u0435\u0441\u0442\u0435 \u0441 \u044d\u043f\u043e\u0445\u043e\u0439. \u041f\u043e \u0443\u043c\u043e\u043b\u0447\u0430\u043d\u0438\u044e \u0444\u0443\u043d\u043a\u0446\u0438\u044f \u0432\u044b\u043a\u043b\u044e\u0447\u0435\u043d\u0430. \u0415\u0451 \u043c\u043e\u0436\u043d\u043e \u0432\u043a\u043b\u044e\u0447\u0438\u0442\u044c \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445, \u0432 \u0440\u0430\u0437\u0434\u0435\u043b\u0435 \u041e\u0424\u041e\u0420\u041c\u041b\u0415\u041d\u0418\u0415 \u0418 \u0420\u0410\u0417\u041c\u0415\u0420."
  },
  "assets": [
   {
-   "name": "paddlauncher-0.2.4.apk",
-   "size": 5349523,
-   "digest": "sha256:685f07ecbe92ab4e4bc20b27c2aa8eb5cc6d73262fcbde40f8f4f49c43b9c8ef",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.2.4.apk"
+   "name": "paddlauncher-0.3.0.apk",
+   "size": 5360493,
+   "digest": "sha256:c6932674247a6b500f28329a3d79377beea70af306eb122ea5e9e66ffa17d1b3",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.3.0.apk"
   }
  ]
 }

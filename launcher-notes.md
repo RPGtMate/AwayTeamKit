@@ -1,3 +1,2 @@
-Fixed:
-• A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.
-• “Remind me later” no longer hides a newer version than the one you put off.
+New:
+• Lock screen wallpaper: the panel of your era, still or moving. It changes together with the era. It is off until you switch it on in the setup under LOOK AND SIZE.
