@@ -1,15 +1,15 @@
 {
- "tag_name": "v0.2.3",
- "body": "Fixed:\n\u2022 In the Enterprise era, STARDATE looked like an ordinary date. Now it is a stardate number like in the original series.\n\u2022 The own top row repeated what the home screen already shows.\nNew:\n\u2022 On the home screen the own top row shows other things: day of the year, free storage, sunrise and sunset. If you take the battery or the network out of the small readouts, they return to the top row.",
+ "tag_name": "v0.2.4",
+ "body": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off.",
  "bodies": {
-  "en": "Fixed:\n\u2022 In the Enterprise era, STARDATE looked like an ordinary date. Now it is a stardate number like in the original series.\n\u2022 The own top row repeated what the home screen already shows.\nNew:\n\u2022 On the home screen the own top row shows other things: day of the year, free storage, sunrise and sunset. If you take the battery or the network out of the small readouts, they return to the top row."
+  "en": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off."
  },
  "assets": [
   {
-   "name": "paddlauncher-0.2.3.apk",
-   "size": 5349686,
-   "digest": "sha256:2ef28cfeba2d055e290499b2ae56049760a5005b56f7a3fef529a21face97b24",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.2.3.apk"
+   "name": "paddlauncher-0.2.4.apk",
+   "size": 5349523,
+   "digest": "sha256:685f07ecbe92ab4e4bc20b27c2aa8eb5cc6d73262fcbde40f8f4f49c43b9c8ef",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.2.4.apk"
   }
  ]
 }
