@@ -1,22 +1,22 @@
 {
- "tag_name": "v0.3.2",
- "body": "New:\n\u2022 Top row on the home screen: choose what each field shows, or leave it empty. Press the field, or open HOME SCREEN in the setup. Until you choose, the app fills it with something that is not shown below already.",
+ "tag_name": "v0.3.3",
+ "body": "Changed:\n\u2022 The top row on the home screen shows time, network and battery, as on the other pages. What you chose yourself stays.",
  "bodies": {
-  "en": "New:\n\u2022 Top row on the home screen: choose what each field shows, or leave it empty. Press the field, or open HOME SCREEN in the setup. Until you choose, the app fills it with something that is not shown below already.",
-  "de": "Neu:\n\u2022 Eigene Statusleiste auf dem Startbildschirm: W\u00e4hle, was jedes Feld anzeigt, oder lass es leer. Tippe auf das Feld oder \u00f6ffne STARTBILDSCHIRM in den Einstellungen. Bis du etwas ausw\u00e4hlst, zeigt die App dort etwas an, das nicht schon weiter unten angezeigt wird.",
-  "es": "Novedades:\n\u2022 Barra de estado propia en la pantalla de inicio: elige qu\u00e9 muestra cada campo o d\u00e9jalo vac\u00edo. Toca el campo o abre PANTALLA DE INICIO en los ajustes. Hasta que elijas, la app muestra ah\u00ed algo que no aparezca ya m\u00e1s abajo.",
-  "fr": "Nouveaut\u00e9s :\n\u2022 Barre d\u2019\u00e9tat personnalis\u00e9e sur l\u2019\u00e9cran d\u2019accueil : choisis ce que chaque champ affiche ou laisse-le vide. Appuie sur le champ ou ouvre \u00c9CRAN D\u2019ACCUEIL dans les r\u00e9glages. En attendant ton choix, l\u2019appli y affiche quelque chose qui n\u2019est pas d\u00e9j\u00e0 affich\u00e9 plus bas.",
-  "he": "\u05d7\u05d3\u05e9:\n\u2022 \u05e9\u05d5\u05e8\u05ea \u05de\u05e6\u05d1 \u05de\u05d5\u05ea\u05d0\u05de\u05ea \u05d1\u05de\u05e1\u05da \u05d4\u05d1\u05d9\u05ea: \u05d1\u05d7\u05e8 \u05de\u05d4 \u05d9\u05d5\u05e6\u05d2 \u05d1\u05db\u05dc \u05e9\u05d3\u05d4, \u05d0\u05d5 \u05d4\u05e9\u05d0\u05e8 \u05d0\u05d5\u05ea\u05d5 \u05e8\u05d9\u05e7. \u05d4\u05e7\u05e9 \u05e2\u05dc \u05d4\u05e9\u05d3\u05d4 \u05d0\u05d5 \u05e4\u05ea\u05d7 \u05d0\u05ea \"\u05de\u05e1\u05da \u05d4\u05d1\u05d9\u05ea\" \u05d1\u05d4\u05d2\u05d3\u05e8\u05d5\u05ea. \u05e2\u05d3 \u05e9\u05ea\u05d1\u05d7\u05e8, \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4 \u05ea\u05e6\u05d9\u05d2 \u05d1\u05d5 \u05de\u05e9\u05d4\u05d5 \u05e9\u05dc\u05d0 \u05de\u05d5\u05e4\u05d9\u05e2 \u05db\u05d1\u05e8 \u05dc\u05de\u05d8\u05d4.",
-  "pl": "Nowo\u015bci:\n\u2022 W\u0142asny pasek stanu na ekranie g\u0142\u00f3wnym: wybierz, co pokazuje ka\u017cde pole, lub zostaw je puste. Dotknij pola lub otw\u00f3rz EKRAN G\u0141\u00d3WNY w ustawieniach. Dop\u00f3ki nic nie wybierzesz, aplikacja wy\u015bwietla tam co\u015b, czego nie ma ni\u017cej.",
-  "pt-BR": "Novidades:\n\u2022 Barra de status pr\u00f3pria na tela inicial: escolha o que cada campo mostra ou deixe em branco. Toque no campo ou abra TELA INICIAL nas configura\u00e7\u00f5es. At\u00e9 voc\u00ea escolher, o app mostra ali algo que n\u00e3o aparece abaixo.",
-  "ru": "\u041d\u043e\u0432\u043e\u0435:\n\u2022 \u0421\u0432\u043e\u044f \u0441\u0442\u0440\u043e\u043a\u0430 \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u044f \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u043c \u044d\u043a\u0440\u0430\u043d\u0435: \u0432\u044b\u0431\u0435\u0440\u0438, \u0447\u0442\u043e \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0442\u044c \u0432 \u043a\u0430\u0436\u0434\u043e\u043c \u043f\u043e\u043b\u0435, \u0438\u043b\u0438 \u043e\u0441\u0442\u0430\u0432\u044c \u0435\u0433\u043e \u043f\u0443\u0441\u0442\u044b\u043c. \u041d\u0430\u0436\u043c\u0438 \u043d\u0430 \u043f\u043e\u043b\u0435 \u0438\u043b\u0438 \u043e\u0442\u043a\u0440\u043e\u0439 \u0413\u041b\u0410\u0412\u041d\u042b\u0419 \u042d\u041a\u0420\u0410\u041d \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445. \u041f\u043e\u043a\u0430 \u0442\u044b \u043d\u0435 \u0432\u044b\u0431\u0435\u0440\u0435\u0448\u044c, \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0442\u0430\u043c \u0447\u0442\u043e-\u0442\u043e, \u0447\u0435\u0433\u043e \u043d\u0435\u0442 \u043d\u0438\u0436\u0435."
+  "en": "Changed:\n\u2022 The top row on the home screen shows time, network and battery, as on the other pages. What you chose yourself stays.",
+  "de": "Ge\u00e4ndert:\n\u2022 Die eigene Statusleiste auf dem Startbildschirm zeigt Uhrzeit, Netzwerk und Akku an, wie auf den anderen Seiten. Deine eigenen Einstellungen bleiben erhalten.",
+  "es": "Cambios:\n\u2022 La barra de estado propia de la pantalla de inicio muestra la hora, la red y la bater\u00eda, como en las dem\u00e1s p\u00e1ginas. Tus ajustes se mantienen.",
+  "fr": "Modifications :\n\u2022 La barre d\u2019\u00e9tat personnalis\u00e9e de l\u2019\u00e9cran d\u2019accueil affiche l\u2019heure, le r\u00e9seau et la batterie, comme sur les autres pages. Tes r\u00e9glages sont conserv\u00e9s.",
+  "he": "\u05de\u05d4 \u05d4\u05e9\u05ea\u05e0\u05d4:\n\u2022 \u05e9\u05d5\u05e8\u05ea \u05d4\u05de\u05e6\u05d1 \u05d4\u05de\u05d5\u05ea\u05d0\u05de\u05ea \u05d1\u05de\u05e1\u05da \u05d4\u05d1\u05d9\u05ea \u05de\u05e6\u05d9\u05d2\u05d4 \u05e9\u05e2\u05d4, \u05e8\u05e9\u05ea \u05d5\u05e1\u05d5\u05dc\u05dc\u05d4, \u05db\u05de\u05d5 \u05d1\u05e9\u05d0\u05e8 \u05d4\u05e2\u05de\u05d5\u05d3\u05d9\u05dd. \u05d4\u05d4\u05d2\u05d3\u05e8\u05d5\u05ea \u05e9\u05d1\u05d7\u05e8\u05ea \u05e0\u05e9\u05de\u05e8\u05d5\u05ea.",
+  "pl": "Zmiany:\n\u2022 W\u0142asny pasek stanu na ekranie g\u0142\u00f3wnym pokazuje godzin\u0119, sie\u0107 i bateri\u0119, tak jak na pozosta\u0142ych stronach. Twoje ustawienia pozostaj\u0105 bez zmian.",
+  "pt-BR": "Altera\u00e7\u00f5es:\n\u2022 A barra de status pr\u00f3pria na tela inicial mostra a hora, a rede e a bateria, como nas outras p\u00e1ginas. Suas configura\u00e7\u00f5es s\u00e3o mantidas.",
+  "ru": "\u0418\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u044f:\n\u2022 \u0421\u0432\u043e\u044f \u0441\u0442\u0440\u043e\u043a\u0430 \u0441\u043e\u0441\u0442\u043e\u044f\u043d\u0438\u044f \u043d\u0430 \u0433\u043b\u0430\u0432\u043d\u043e\u043c \u044d\u043a\u0440\u0430\u043d\u0435 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u0432\u0440\u0435\u043c\u044f, \u0441\u0435\u0442\u044c \u0438 \u0437\u0430\u0440\u044f\u0434 \u0431\u0430\u0442\u0430\u0440\u0435\u0438, \u043a\u0430\u043a \u0438 \u043d\u0430 \u0434\u0440\u0443\u0433\u0438\u0445 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0445. \u0422\u0432\u043e\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u0441\u043e\u0445\u0440\u0430\u043d\u044f\u044e\u0442\u0441\u044f."
  },
  "assets": [
   {
-   "name": "paddlauncher-0.3.2.apk",
-   "size": 5365820,
-   "digest": "sha256:3919e8644111a4fe13df46ab6a9af7382959264205679da42ba3ea5c32799aa7",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.3.2.apk"
+   "name": "paddlauncher-0.3.3.apk",
+   "size": 5365079,
+   "digest": "sha256:388702630761ab3d09642f3006443df3782db2cbdb0106bc49dbf086289d1a9a",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.3.3.apk"
   }
  ]
 }
