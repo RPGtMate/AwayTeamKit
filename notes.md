@@ -1,2 +1,3 @@
 New:
-• Works as one with PADDLauncher, if you want: the same era, sound, language and brightness in both apps, and no visible change from one to the other. Switch it on in the setup of either app.
+• Pull the setup page down to check for updates.
+• The app also checks when you come back to it, at most every six hours. If you do not want an update now, choose: remind me later, or skip this version.
