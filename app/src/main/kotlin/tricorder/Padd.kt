@@ -35,6 +35,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.DateFormat
@@ -235,22 +236,22 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
             if (w.problem.isNotEmpty()) Say(w.problem, 15.sp, RED, lines = 3)
             Hold(w, Modifier.weight(1f).fillMaxWidth())
         } else Column(Modifier.padding(top = 12.dp).verticalScroll(rememberScrollState())) { kept
-            d.marks.toList().forEach { x -> Item(x.first, x.second.removePrefix("https://"), l.a, { open(x.second) }, own = true) { Delete(m) { d.marks.remove(x); d.saveMarks() } } }
+            d.marks.toList().forEach { x -> key(x) { Item(x.first, x.second.removePrefix("https://"), l.a, { open(x.second) }, own = true) { Delete(m) { d.marks.remove(x); d.saveMarks() } } } }
             val saved = d.pages.listFiles().orEmpty().sortedBy { it.name }; if (saved.isNotEmpty()) Say(t("KEPT OFFLINE"), 16.sp, l.b, Modifier.padding(vertical = 8.dp))
-            saved.forEach { f -> Item(f.nameWithoutExtension, "${f.length() / 1024} KB", l.c, { m.tone("open"); d.browsing = true; w.openKept(f) }, own = true) { Delete(m) { f.delete(); kept++ } } }
+            saved.forEach { f -> key(f) { Item(f.nameWithoutExtension, "${f.length() / 1024} KB", l.c, { m.tone("open"); d.browsing = true; w.openKept(f) }, own = true) { Delete(m) { f.delete(); kept++ } } } }
         } } }
 
-@Composable private fun Reader(m: Model, d: Desk) { val l = LocalLook.current; val open = d.reading; var find by remember { mutableStateOf<String?>(null) }
+@Composable private fun Reader(m: Model, d: Desk) { val l = LocalLook.current; val open = d.reading; var find by remember { mutableStateOf<String?>(null) }; val scope = rememberCoroutineScope()
     if (open != null) { LaunchedEffect(find) { val f = find ?: return@LaunchedEffect; val t = d.tree; val e = if (t != null) withContext(Dispatchers.IO) { d.folder.find(t, f)?.let { it.name to (d.folder.read(it.uri) ?: "") } } else null; find = null; if (e != null) { m.tone("open"); d.reading = e } else { m.tone("denied"); d.status = t("NOT FOUND: %s", f) } }
         Column { Row(Modifier.height(32.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Pill("LIST", l.a, Modifier.fillMaxHeight()) { m.tone("close"); d.reading = null }; Pill("COPY TO NOTES", l.b, Modifier.fillMaxHeight()) { m.tone("ok"); d.notes.rename(d.notes.create(open.second), open.first.substringBeforeLast('.')); d.status = "COPIED TO NOTES" }; Say(open.first, 16.sp, l.b, Modifier.weight(1f)) }
-            Document(open.second, Modifier.weight(1f).padding(top = 8.dp)) { u -> if (u.startsWith("note:")) find = u.drop(5) else if (u.startsWith("http")) { m.tone("open"); d.browsing = true; d.web.open(u); m.page = "WEB" } else if (!u.startsWith("#")) find = Uri.decode(u).substringAfterLast('/').substringBeforeLast('.') } } }
+            Document(open.second, Modifier.weight(1f).padding(top = 8.dp)) { u -> if (u.startsWith("note:")) find = u.drop(5) else if (u.startsWith("http")) { m.tone("open"); d.browsing = true; d.web.open(u); m.page = "WEB" } else if (!u.startsWith("#")) find = Uri.decode(u).substringBefore('#').let { x -> x.dropLast(x.substringAfterLast('/').let { n -> if ('.' in n) n.length - n.lastIndexOf('.') else 0 }) } } } }
     else Column { Row(Modifier.height(36.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("OPEN FILE", l.a, Modifier.fillMaxHeight()) { m.tone("key"); d.pickFile() }; Pill("CHOOSE FOLDER", l.b, Modifier.fillMaxHeight()) { m.tone("key"); d.pickFolder() } }
         val tree = d.tree; val here = d.path.lastOrNull()?.uri ?: tree
         if (here == null) Say(t("Markdown and text files, one at a time or a whole folder, such as an Obsidian vault."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 6)
         else { val list by produceState<List<Entry>?>(null, here) { value = null; value = withContext(Dispatchers.IO) { d.folder.list(here) } }
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) { if (d.path.isNotEmpty()) Pill("UP", l.d, Modifier.height(30.dp).padding(end = 8.dp)) { m.tone("key"); d.path.removeAt(d.path.size - 1) }; Say(d.path.joinToString(" / ") { it.name }.ifEmpty { t("FOLDER") }, 16.sp, l.b) }
             val shown = list; if (shown == null) Say(t("READING"), 18.sp, l.a) else if (shown.isEmpty()) Say(t("NO MARKDOWN OR TEXT FILES HERE"), 16.sp, l.text, lines = 2)
-            else LazyColumn(Modifier.weight(1f)) { items(shown, { it.uri.toString() }) { e -> Item(e.name.let { if (e.folder) it else it.substringBeforeLast('.') }, if (e.folder) "FOLDER" else "", if (e.folder) l.b else l.a, { m.tone("key"); if (e.folder) d.path.add(e) else { val t = d.folder.read(e.uri); if (t != null) d.reading = e.name to t else { m.tone("denied"); d.status = "CANNOT BE READ" } } }, own = true) } } } } }
+            else LazyColumn(Modifier.weight(1f)) { items(shown, { it.uri.toString() }) { e -> Item(e.name.let { if (e.folder) it else it.substringBeforeLast('.') }, if (e.folder) "FOLDER" else "", if (e.folder) l.b else l.a, { m.tone("key"); if (e.folder) d.path.add(e) else scope.launch { val t = withContext(Dispatchers.IO) { d.folder.read(e.uri) }; if (t != null) d.reading = e.name to t else { m.tone("denied"); d.status = "CANNOT BE READ" } } }, own = true) } } } } }
 
 @Composable fun Document(source: String, modifier: Modifier = Modifier, link: (String) -> Unit) { val l = LocalLook.current; val blocks = remember(source) { markdown(source) }; val now by rememberUpdatedState(link)
     fun rich(s: String, color: Color = l.text) = buildAnnotatedString { for (x in spans(s)) { val st = SpanStyle(if (x.link != null) l.d else if (x.bold) l.title else if (x.code) l.c else color, fontWeight = if (x.bold) FontWeight.Bold else null, fontStyle = if (x.italic) FontStyle.Italic else null, fontFamily = if (x.code) FontFamily.Monospace else null)
@@ -272,7 +273,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
     else key(f) { val text = remember { TextFieldState(f.readText()) }; val name = remember { TextFieldState(f.nameWithoutExtension) }; var edit by remember { mutableStateOf(text.text.isEmpty()) }
         // Written half a second after the last letter, and when the note is left.
         LaunchedEffect(text) { snapshotFlow { text.text.toString() }.collect { t -> delay(500); if (f.exists() && t != f.readText()) Model.replace(f, t) } }
-        DisposableEffect(Unit) { onDispose { if (f.exists() && text.text.toString() != f.readText()) Model.replace(f, text.text.toString()) } }
+        DisposableEffect(Unit) { onDispose { if (f.exists()) { if (text.text.toString() != f.readText()) Model.replace(f, text.text.toString()); val to = d.notes.rename(f, name.text.toString()); if (d.note == f) d.note = to } } }
         fun leave() { if (text.text.toString() != f.readText()) Model.replace(f, text.text.toString()); d.notes.rename(f, name.text.toString()); m.tone("close"); d.note = null }
         BackHandler { leave() }
         Column { Row(Modifier.height(40.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("LIST", l.a, Modifier.fillMaxHeight()) { leave() }; Field(name, "TITLE", Modifier.weight(1f).fillMaxHeight()) }
@@ -297,7 +298,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         if (work != null) Say(t(if (online) "CONNECTING" else "PREPARING THE CREATOR"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         if (d.creating) { if (d.crew.problem.isNotEmpty()) Say(d.crew.problem, 15.sp, RED, lines = 3); Hold(d.crew, Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) }
         else { if (c.people.isEmpty()) Say(t("Characters and ships that you make or look at in the creator are listed here."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 5)
-            LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) { items(c.people) { p -> Item(p.name.ifBlank { t("UNNAMED") }, if (p.ship) "STARSHIP" else "CHARACTER", if (p.ship) l.d else l.c, { m.tone("busy"); work = "/view?s=" + Uri.encode(p.code) }, own = true) { Delete(m) { c.delete(p) } } } }
+            LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) { items(c.people) { p -> key(p) { Item(p.name.ifBlank { t("UNNAMED") }, if (p.ship) "STARSHIP" else "CHARACTER", if (p.ship) l.d else l.c, { m.tone("busy"); work = "/view?s=" + Uri.encode(p.code) }, own = true) { Delete(m) { c.delete(p) } } } } }
             Site(m, CREDITS[0].first, CREDITS[0].second)
         } } }
 

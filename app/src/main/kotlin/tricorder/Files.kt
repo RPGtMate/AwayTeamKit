@@ -22,11 +22,15 @@ private val READABLE = setOf("md", "markdown", "txt", "text")
 /** Folders of the phone, a memory card or a cloud app, opened through the system's own picker. */
 class Folder(private val context: Context) {
     fun list(at: Uri): List<Entry> = runCatching { children(context, at).filter { !it.name.startsWith(".") && (it.folder || it.name.substringAfterLast('.', "").lowercase() in READABLE) }.sortedWith(compareBy({ !it.folder }, { it.name.lowercase() })) }.getOrDefault(emptyList())
-    /** For [[links]] between notes. */
-    fun find(tree: Uri, name: String): Entry? { val want = name.substringBefore('#').substringAfterLast('/').trim().lowercase(); val todo = ArrayDeque(listOf(tree)); var seen = 0; while (todo.isNotEmpty() && seen++ < 400) for (e in list(todo.removeFirst())) { if (e.folder) todo += e.uri else if (e.name.substringBeforeLast('.').lowercase() == want) return e }; return null }
-    fun read(uri: Uri): String? = runCatching { context.contentResolver.openInputStream(uri)!!.use { i -> val b = ByteArray(4_000_000); var n = 0; while (n < b.size) { val k = i.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n, Charsets.UTF_8).removePrefix("\uFEFF") } }.getOrNull()
+    /** For [[links]] between notes: the one in the folder that the link names, otherwise any of this name. */
+    fun find(tree: Uri, name: String): Entry? { val want = way(name); if (want.isEmpty()) return null; var near: Entry? = null; val todo = ArrayDeque(listOf(tree to emptyList<String>())); var seen = 0
+        while (todo.isNotEmpty() && seen++ < 400) { val (at, path) = todo.removeFirst(); for (e in list(at)) { if (e.folder) todo += e.uri to path + e.name.lowercase() else if (e.name.substringBeforeLast('.').lowercase() == want.last()) { if ((path + want.last()).takeLast(want.size) == want) return e; if (near == null) near = e } } }; return near }
+    fun read(uri: Uri): String? = runCatching { context.contentResolver.openInputStream(uri)!!.use { i -> val b = ByteArray(4_000_000); var n = 0; while (n < b.size) { val k = i.read(b, n, b.size - n); if (k < 0) break; n += k }; String(b, 0, n, Charsets.UTF_8).removePrefix("\uFEFF") + if (n == b.size && i.read() >= 0) "\n\n[…]" else "" } }.getOrNull()
     fun name(uri: Uri): String = runCatching { nameOf(context, uri) }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "FILE"
 }
+
+/** The folders and the name in a link. */
+fun way(link: String) = link.substringBefore('#').split('/').map { it.trim().lowercase() }.filter { it.isNotEmpty() && it != "." && it != ".." }
 
 /** Everything that is the owner's, in one zip file. [lists]: small texts by name; [dirs]: folders of files by name. */
 object Backup {
@@ -43,10 +47,10 @@ object Backup {
         if (z.nextEntry?.name != MARK) return null
         val lists = mutableMapOf<String, String>(); var added = 0; var all = 0L; var count = 0
         while (true) {
-            val e = z.nextEntry ?: break; if (e.isDirectory) continue
+            val e = z.nextEntry ?: break
             val b = java.io.ByteArrayOutputStream(); val part = ByteArray(1 shl 16)
             while (true) { val n = z.read(part); if (n < 0) break; b.write(part, 0, n); all += n; require(b.size() <= MAX_FILE && all <= MAX_ALL) { "too big" } }
-            require(++count <= MAX_COUNT) { "too many" }
+            require(++count <= MAX_COUNT) { "too many" }; if (e.isDirectory) continue
             val dir = dirs[e.name.substringBefore('/', "")]
             if (e.name in names) lists[e.name] = b.toString("UTF-8") else if (dir != null && place(dir, e.name.substringAfter('/'), b.toByteArray())) added++
         }

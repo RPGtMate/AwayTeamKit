@@ -72,12 +72,13 @@ fun Canvas.lamps(skin: Skin, d: Float, width: Float, height: Float, tick: Int, p
             paint.color = if (on) c else veil(c, .16f); g.drawRoundRect(RectF(x * w, y * h, x * w + w * .74f, y * h + h * .6f), r, r, paint) } }
 
 /** A knob: turned by the finger, a tap goes one step on. */
-@SuppressLint("ViewConstructor") class Knob(c: Context, name: String, private val p: Palette, private val skin: Skin, private val steps: Int, private val at: Int, private val turn: (Int) -> Unit) : View(c) { private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private val d = c.unit; private var x0 = 0f; private var y0 = 0f; private var moved = false
+@SuppressLint("ViewConstructor") class Knob(c: Context, name: String, private val p: Palette, private val skin: Skin, private val steps: Int, private var at: Int, private val turn: (Int) -> Unit) : View(c) { private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private val d = c.unit; private var x0 = 0f; private var y0 = 0f; private var moved = false; private var sum = 0
     init { contentDescription = name; isFocusable = true; setOnClickListener { turn(1) } }
     @SuppressLint("ClickableViewAccessibility") override fun onTouchEvent(e: MotionEvent): Boolean { when (e.actionMasked) {
-        MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; moved = false; parent?.requestDisallowInterceptTouchEvent(true) }
-        MotionEvent.ACTION_MOVE -> { val pull = e.x - x0 - (e.y - y0); if (abs(pull) > 22 * d) { moved = true; x0 = e.x; y0 = e.y; turn(if (pull > 0) 1 else -1) } }
-        MotionEvent.ACTION_UP -> if (!moved) performClick() }; return true }
+        MotionEvent.ACTION_DOWN -> { x0 = e.x; y0 = e.y; moved = false; sum = 0; parent?.requestDisallowInterceptTouchEvent(true) }
+        MotionEvent.ACTION_MOVE -> { val pull = e.x - x0 - (e.y - y0); if (abs(pull) > 22 * d) { moved = true; x0 = e.x; y0 = e.y; val k = if (pull > 0) 1 else -1; sum += k; at = (at + k).mod(steps); performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP); invalidate() } }
+        // Only now, because the panel is built anew after it and the knob is gone.
+        MotionEvent.ACTION_UP -> if (!moved) performClick() else if (sum != 0) turn(sum); MotionEvent.ACTION_CANCEL -> { at = (at - sum).mod(steps); sum = 0; invalidate() } }; return true }
     override fun onDraw(g: Canvas) { val cx = width / 2f; val cy = height / 2f; val r = minOf(width, height) * .36f; fun a(i: Int) = -2.4f + 4.8f * i / (steps - 1).coerceAtLeast(1)
         for (i in 0 until steps) { paint.color = if (i == at) p.y else veil(p.s, .45f); g.drawCircle(cx + sin(a(i)) * r * 1.28f, cy - cos(a(i)) * r * 1.28f, if (i == at) r * .13f else r * .075f, paint) }
         val body = when (skin) { Skin.TOS -> 0xFF2A2B2F; Skin.NX -> 0xFF8B9097; else -> 0xFFC9CED1 }.toInt(); paint.color = veil(Color.BLACK, .6f); g.drawCircle(cx, cy + r * .12f, r * 1.08f, paint)

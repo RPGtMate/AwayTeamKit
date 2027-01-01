@@ -56,15 +56,17 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
     /** Not older than [limit]. */
     fun near(limit: Long = 15 * 60000): Fix? = fix?.takeIf { age(it) < limit }?.let { Fix(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy else 1000f) }
     private var waiting: ((Location?) -> Unit)? = null; private var tried = -1L
-    private val giveUp = Runnable { stop(); waiting?.invoke(fix); waiting = null }
+    private val giveUp = Runnable { end(fix?.takeIf { age(it) < 2 * 60000 }) }
+    private fun end(l: Location?) { val w = waiting; stop(); w?.invoke(l) }
     /** Takes what other apps have already found, and looks itself only when that is old. */
     @android.annotation.SuppressLint("MissingPermission") fun locate(fresh: Boolean = false, then: ((Location?) -> Unit)? = null) { val places = this.places; if (!may || places == null || !switchedOn) { then?.invoke(null); return }
         runCatching { places.getProviders(true).mapNotNull { places.getLastKnownLocation(it) }.minByOrNull(::age) }.getOrNull()?.let { l -> if (fix.let { it == null || age(l) < age(it) }) fix = l }
         if (!fresh && (near(5 * 60000) != null || tried >= 0 && SystemClock.elapsedRealtime() - tried < 5 * 60000)) { then?.invoke(fix); return }; tried = SystemClock.elapsedRealtime(); if (then != null) waiting = then
         var n = 0; val fine = a.local.may(FINE); for (p in listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)) if ((fine || p == LocationManager.NETWORK_PROVIDER || SDK_INT >= 31) && p in places.allProviders && places.isProviderEnabled(p)) runCatching { places.requestLocationUpdates(p, 1000, 0f, this, a.mainLooper); n++ }
         a.main.removeCallbacks(giveUp); a.main.postDelayed(giveUp, if (n == 0) 0 else if (fresh) 25000 else 20000) }
-    fun stop() { a.main.removeCallbacks(giveUp); runCatching { places?.removeUpdates(this) } }
-    override fun onLocationChanged(l: Location) { fix = l; if (!l.hasAccuracy() || l.accuracy < 150) { stop(); waiting?.invoke(l); waiting = null }; a.moved() }
+    /** Who waited for a position waits no longer: the next one may be that of another place. */
+    fun stop() { waiting = null; a.main.removeCallbacks(giveUp); runCatching { places?.removeUpdates(this) } }
+    override fun onLocationChanged(l: Location) { fix = l; if (!l.hasAccuracy() || l.accuracy < 150) end(l); a.moved() }
     @Deprecated("") override fun onStatusChanged(p: String?, n: Int, b: Bundle?) = Unit; override fun onProviderEnabled(p: String) = Unit; override fun onProviderDisabled(p: String) = Unit
 
     // --- network
@@ -90,7 +92,7 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
             "%.1f".format(Locale.ROOT, if (a.era.console) stardateOld((c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / 86400000, part) else stardate(c[Calendar.YEAR], c[Calendar.DAY_OF_YEAR], c.getActualMaximum(Calendar.DAY_OF_YEAR), part)) }
         Readout.DATE -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date())
         Readout.PLACE -> a.here?.let(a::nameOf) ?: t("UNKNOWN SECTOR")
-        Readout.SUN -> near(DAY)?.let { f -> val c = Calendar.getInstance(); val s = sun(f, c[Calendar.DAY_OF_YEAR]) ?: return@let "—"; val noon = System.currentTimeMillis() / DAY * DAY; clock(noon + (s.first * 60000).toLong()) + " – " + clock(noon + (s.second * 60000).toLong()) } ?: missing()
+        Readout.SUN -> near(DAY)?.let { f -> val c = Calendar.getInstance(); val s = sun(f, c[Calendar.DAY_OF_YEAR]) ?: return@let "—"; val noon = (c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / DAY * DAY; clock(noon + (s.first * 60000).toLong()) + " – " + clock(noon + (s.second * 60000).toLong()) } ?: missing()
         Readout.POSITION -> near(DAY)?.let { "%.3f  %.3f".format(Locale.ROOT, it.lat, it.lon) } ?: missing()
         Readout.MEMORY -> size(ActivityManager.MemoryInfo().also { service<ActivityManager>(Context.ACTIVITY_SERVICE)!!.getMemoryInfo(it) }.availMem)
         Readout.STORAGE -> runCatching { size(StatFs(Environment.getDataDirectory().path).availableBytes) }.getOrDefault("—")
@@ -107,5 +109,10 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
     // --- the lamp of the camera
     private val lamp by lazy { if (SDK_INT < 23) null else runCatching { camera?.cameraIdList?.firstOrNull { camera.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true } }.getOrNull() }
     val hasTorch get() = lamp != null; var torch = false; private set
-    fun torch(on: Boolean): Boolean = SDK_INT >= 23 && lamp != null && runCatching { camera!!.setTorchMode(lamp!!, on); torch = on }.isSuccess
+    fun torch(on: Boolean): Boolean = SDK_INT >= 23 && lamp != null && runCatching { camera!!.setTorchMode(lamp!!, on); torch = on; if (seen == null) seen = LampWatch { if (torch != it) { torch = it; a.rebuild() } }.also { w -> camera.registerTorchCallback(w.on(lamp!!), a.main) } }.isSuccess
+    /** Another app may put the lamp out, or on. */
+    private var seen: LampWatch? = null
+    fun close() { if (SDK_INT >= 23) seen?.let { camera?.unregisterTorchCallback(it.back!!) } }
 }
+@android.annotation.TargetApi(23) private class LampWatch(private val told: (Boolean) -> Unit) { var back: CameraManager.TorchCallback? = null
+    fun on(lamp: String) = object : CameraManager.TorchCallback() { override fun onTorchModeChanged(id: String, on: Boolean) { if (id == lamp) told(on) }; override fun onTorchModeUnavailable(id: String) { if (id == lamp) told(false) } }.also { back = it } }

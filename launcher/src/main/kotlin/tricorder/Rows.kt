@@ -46,13 +46,13 @@ class Row(val text: String, val sub: String = "", val color: Int = 0, val head: 
         g.save(); g.translate(0f, down); super.dispatchDraw(g); g.restore() }
     init { overScrollMode = OVER_SCROLL_NEVER }
     /** To the first name with one of these letters. */
-    fun go(from: Char) { val i = lines.indexOfFirst { l -> l.any { !it.head && (it.text.firstOrNull()?.uppercaseChar() ?: ' ') >= from } }; if (i >= 0) setSelection(i) }
+    fun go(from: Char) { val sort = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }; val i = lines.indexOfFirst { l -> l.any { !it.head && sort.compare(it.text.take(1), from.toString()) >= 0 } }; if (i >= 0) setSelection(i) }
     private fun line(r: Row): View { val c = a; val p = a.look
         if (r.head) return Say(c, r.text, 20f, p.o, true, 3).apply { setPadding(0, c.dp(12), 0, c.dp(5)) }
         val box = LinearLayout(c).apply { setPadding(0, 0, 0, c.dp(5)); minimumHeight = c.dp(49); gravity = Gravity.CENTER_VERTICAL }
         box.addView(View(c).apply { background = c.shape(if (r.dim) p.dim else r.color, 999f, 0f) }, box.lay(c.dp(22), c.dp(44)))
         val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(9), c.dp(2), c.dp(6), c.dp(2)); minimumHeight = c.dp(44)
-            addView(Say(c, r.text, 21f, if (r.dim) 0xFF9988AA.toInt() else p.p, lines = 2)); if (r.sub.isNotEmpty()) addView(Say(c, r.sub, 14f, p.s, lines = 3), lay(-2, -2, top = c.dp(3)))
+            addView(Say(c, r.text, 21f, if (r.dim) 0xFF9988AA.toInt() else p.p, lines = 2)); if (r.sub.isNotEmpty()) addView(Say(c, r.sub, 14f, p.s, lines = 6), lay(-2, -2, top = c.dp(3)))
             if (r.press != null) { isFocusable = true; background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(0xFF333344.toInt())); addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(0xFF333344.toInt())) }; setOnClickListener { a.beep("key"); r.press.invoke() } }
             if (r.hold != null) setOnLongClickListener { a.beep("open"); r.hold.invoke(); true } }
         if (r.icon != null && a.set.icons) box.addView(ImageView(c).apply { a.catalog.icon(r.icon, c.dp(34)) { setImageBitmap(it) } }, box.lay(c.dp(34), c.dp(34), left = c.dp(8)))

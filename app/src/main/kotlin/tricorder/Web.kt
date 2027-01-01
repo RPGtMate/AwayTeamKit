@@ -95,13 +95,19 @@ fun merge(all: List<Person>, before: List<Person>, now: List<Person>): List<Pers
     val gone = before.filter { b -> now.none { it.hash == b.hash } }
     // An edited character takes the place of the old one. The oldest of five that is gone was only pushed out.
     val replaced = gone.filterNot { before.size >= SITE_KEEPS && it.hash == before.first().hash }.map { it.hash }.toSet()
-    return all.filter { it.hash !in replaced } + now.filter { n -> all.none { it.hash == n.hash || it.code == n.code } }
+    return all.filter { it.hash !in replaced } + now.filter { n -> before.none { it.hash == n.hash } && all.none { it.hash == n.hash || it.code == n.code } } // known before and not in the store: deleted here
 }
 const val SITE_KEEPS = 5
+/** What each opened page knows. A page that is open does not see what was added to or deleted from the store meanwhile, so its next list must be compared with its own last one. */
+class Given { private val lists = LinkedHashMap<Int, List<Person>>(); private var n = 0
+    /** The number for pages that start with this list. */
+    fun next(l: List<Person>): Int { lists[++n] = l; if (lists.size > 40) lists.remove(lists.keys.first()); return n }
+    /** The page [doc] has written [now]; returns what it had before. */
+    fun told(doc: Int, now: List<Person>): List<Person> { val before = lists.remove(doc).orEmpty(); lists[doc] = now; return before } }
 
 /** The link of a sheet carries all of it: packed JSON. */
 fun person(code: String): Person? = runCatching {
-    val bytes = @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class) kotlin.io.encoding.Base64.UrlSafe.withPadding(kotlin.io.encoding.Base64.PaddingOption.ABSENT).decode(code.replace('+', '-').replace('/', '_').trimEnd('=')); val text = java.util.zip.InflaterInputStream(bytes.inputStream()).use { it.readBytes() }.toString(Charsets.UTF_8); val j = JSONObject(text)
+    val bytes = @OptIn(kotlin.io.encoding.ExperimentalEncodingApi::class) kotlin.io.encoding.Base64.UrlSafe.withPadding(kotlin.io.encoding.Base64.PaddingOption.ABSENT).decode(code.replace('+', '-').replace('/', '_').trimEnd('=')); val text = java.util.zip.InflaterInputStream(bytes.inputStream()).use { i -> val o = java.io.ByteArrayOutputStream(); val b = ByteArray(8192); while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); require(o.size() <= 4_000_000) }; o.toByteArray() }.toString(Charsets.UTF_8); val j = JSONObject(text)
     Person(j.optString("name"), j.optString("stereotype") in setOf("starship", "simple", "soloStarship"), code, code.hashCode().toLong())
 }.getOrNull()
 
@@ -141,7 +147,7 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
     /** How many were not here yet. */
     fun restore(text: String): Int { val new = list(text).filter { p -> people.none { it.code == p.code } }.distinctBy { it.code }; if (new.isNotEmpty()) set(people + new); return new.size }
     private fun set(l: List<Person>) { Model.replace(store, text(l)); people.clear(); people.addAll(l); views.forEach(::seed) }
-    private var given: List<Person> = emptyList()
+    private val given = Given()
     private val views = mutableListOf<WebView>()
     /** The sheet at this address, if it is not in the list. */
     fun shown(url: String): Person? { val code = Uri.parse(url).takeIf { it.path?.startsWith("/view") == true }?.getQueryParameter("s") ?: return null; return if (people.any { it.code == code }) null else person(code) }
@@ -172,12 +178,12 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
         val s = wanted ?: return; wanted = null; script(view) { "staKeys.load($it);staKeys.show(${JSONObject.quote(s.key)},${s.page ?: -1})" } }
     fun detach(view: WebView) { if (views.remove(view)) script = null }
     private fun seed(view: WebView) {
-        given = people.takeLast(SITE_KEEPS); val list = JSONObject.quote(text(given))
-        script?.remove(); script = WebViewCompat.addDocumentStartJavaScript(view, HOOK.replace("__LANG__", JSONObject.quote(spoken)).replace("__LIST__", list.replace("\u2028", " ").replace("\u2029", " ")), origins)
+        val l = people.takeLast(SITE_KEEPS); val list = JSONObject.quote(text(l)); val doc = given.next(l)
+        script?.remove(); script = WebViewCompat.addDocumentStartJavaScript(view, HOOK.replace("__DOC__", "$doc").replace("__LANG__", JSONObject.quote(spoken)).replace("__LIST__", list.replace("\u2028", " ").replace("\u2029", " ")), origins)
     }
     private fun receive(view: WebView, m: JSONObject) {
         when (m.getString("kind")) {
-            "crew" -> { val now = list(m.getString("text")); set(merge(people, given, now)) }
+            "crew" -> { val now = list(m.getString("text")); set(merge(people, given.told(m.getInt("doc"), now), now)) }
             "language" -> { speak(m.getString("text")); if (translating) mark(view) }
             "entry" -> if (translating) { val i = Intent(Intent.ACTION_VIEW, Uri.Builder().scheme("staworkbench").authority("entry").appendQueryParameter("key", m.getString("key")).appendQueryParameter("lang", if (tongue == "en") "" else tongue).build()).setPackage(WORKBENCH); runCatching { activity.startActivity(i) }.onFailure { told("NOT FOUND: THE WORKBENCH") } }
             "nopage" -> told("NOT SHOWN: THIS PAGE NEEDS A CHARACTER THAT IS BEING MADE"); "notext" -> told("NOT SEEN: THE TEXT APPEARS HERE ONLY AFTER A CHOICE")
@@ -218,10 +224,10 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
         private val HOOK = """(() => { if (window.top !== window) return
             // Web views before 98, the last ones for Android 5 and 6, do not have it yet.
             if (!window.structuredClone) window.structuredClone = v => v === undefined ? v : JSON.parse(JSON.stringify(v))
-            const K = 'constructs.records', L = 'settings.language', lang = __LANG__, list = __LIST__, set = Storage.prototype.setItem; let first = null
+            const K = 'constructs.records', L = 'settings.language', doc = __DOC__, lang = __LANG__, list = __LIST__, set = Storage.prototype.setItem; let first = null
             if (lang) set.call(localStorage, L, lang); else localStorage.removeItem(L)
             if (list !== null) set.call(localStorage, K, list)
-            Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && k === K) paddHost.postMessage(JSON.stringify({ kind: 'crew', text: String(v) }))
+            Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && k === K) paddHost.postMessage(JSON.stringify({ kind: 'crew', doc, text: String(v) }))
                 // The page writes the language that it has found when it starts; a later one was chosen in it.
                 if (this === localStorage && k === L) { if (first === null) first = String(v); else if (String(v) !== first) paddHost.postMessage(JSON.stringify({ kind: 'language', text: first = String(v) })) } }
             const save = async (data, name, type) => {

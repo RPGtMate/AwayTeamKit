@@ -25,9 +25,9 @@ class Fetch(private val app: Context, private val from: String) {
     }
     private fun install(f: File) {
         val all = app.packageManager.packageInstaller; val id = all.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(app.packageName); setSize(f.length()) })
-        all.openSession(id).use { s ->
+        try { all.openSession(id).use { s ->
             s.openWrite("app", 0, f.length()).use { to -> f.inputStream().use { it.copyTo(to) }; s.fsync(to) }
             s.commit(PendingIntent.getBroadcast(app, id, Intent(action).setPackage(app.packageName), PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)).intentSender)
-        }
+        } } catch (e: Exception) { runCatching { all.abandonSession(id) }; throw e } // otherwise the half copy stays on the device
     }
 }

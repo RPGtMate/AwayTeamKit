@@ -31,7 +31,10 @@ object Joint {
     internal fun keep(c: Context, v: Map<String, String>) { val e = notes(c).edit(); for ((k, x) in v) if (check(k, x)) e.putString(k, x); e.commit() }
     internal fun all(c: Context) = notes(c).all.mapNotNull { (k, v) -> (v as? String)?.takeIf { check(k, it) }?.let { k to it } }.toMap()
     private fun row(v: Map<String, String>) = ContentValues().apply { for ((k, x) in v) put(k, x) }
-    private fun send(c: Context, v: Map<String, String>) { val app = c.applicationContext; val to = Uri.parse("content://${other(c)}.joint"); worker.execute { runCatching { app.contentResolver.update(to, row(v), null, null) } } }
+    private fun send(c: Context, v: Map<String, String>) { val app = c.applicationContext; val to = Uri.parse("content://${other(c)}.joint"); worker.execute { if (!runCatching { app.contentResolver.update(to, row(v), null, null) > 0 }.getOrDefault(false)) notes(app).edit().putStringSet("unsent", unsent(app) + v.keys).commit() } }
+    private fun unsent(c: Context) = notes(c).getStringSet("unsent", null).orEmpty().toSet()
+    /** What did not arrive, for example because the other app was just being renewed. */
+    private fun again(c: Context) { val left = unsent(c); if (left.isEmpty() || !here(c)) return; notes(c).edit().remove("unsent").commit(); val v = all(c).filterKeys { it in left && (joined(c) || it !in KEYS) }; if (v.isNotEmpty()) send(c, v) }
     /** This app's own setting is now [v]. It is told to the other one when both follow it. */
     fun put(c: Context, k: String, v: String) { if (notes(c).getString(k, null) == v) return; keep(c, mapOf(k to v)); if (joined(c) && shares(c, k)) send(c, mapOf(k to v)) }
     fun share(c: Context, k: String, on: Boolean) { val v = mapOf("share.$k" to if (on) "1" else "0") + (notes(c).getString(k, null)?.takeIf { on }?.let { mapOf(k to it) } ?: emptyMap()); keep(c, v); send(c, v) }
@@ -42,7 +45,7 @@ object Joint {
         keep(app, got.filterKeys { it in KEYS && theirs || it == "roof" && app.packageName == KIT }) // the upper row is the launcher's
         keep(app, KEYS.associate { "share.$it" to "1" } + ("joined" to "1")); check(app.contentResolver.update(to, row(all(app)), null, null) > 0) }.onFailure { keep(app, mapOf("joined" to "0")) }.isSuccess) } }
     /** Once at a start: the other app may have been installed anew, and then knows nothing of this. */
-    fun meet(c: Context) { if (!joined(c)) return; val app = c.applicationContext; worker.execute { runCatching { val q = app.contentResolver.query(Uri.parse("content://${other(app)}.joint"), null, null, null, null)!!.use { q -> generateSequence { if (q.moveToNext()) q.getString(0) to q.getString(1) else null }.toMap() }; if (q["joined"] != "1") keep(app, mapOf("joined" to "0")) } } }
+    fun meet(c: Context) { again(c); if (!joined(c)) return; val app = c.applicationContext; worker.execute { runCatching { val q = app.contentResolver.query(Uri.parse("content://${other(app)}.joint"), null, null, null, null)!!.use { q -> generateSequence { if (q.moveToNext()) q.getString(0) to q.getString(1) else null }.toMap() }; if (q["joined"] != "1") keep(app, mapOf("joined" to "0")) } } }
     /** Opens the other app; joined, without any movement in between, as if it were a page of this one. */
     fun cross(a: Activity, page: String): Boolean { val i = a.packageManager.getLaunchIntentForPackage(other(a)) ?: return false; i.putExtra(PAGE, page); if (!joined(a)) return runCatching { a.startActivity(i) }.isSuccess
         i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION); val o = ActivityOptions.makeCustomAnimation(a, 0, 0); if (SDK_INT >= 33) o.setSplashScreenStyle(android.window.SplashScreen.SPLASH_SCREEN_STYLE_SOLID_COLOR)

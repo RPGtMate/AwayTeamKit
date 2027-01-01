@@ -88,14 +88,15 @@ class Cloud(private val context: Context) {
     private fun home(kind: String): String { val u: HttpUrl.Builder = server.toHttpUrlOrNull()!!.newBuilder().addPathSegments("remote.php/dav/$kind").addPathSegment(user).addPathSegment(""); return u.build().toString() }
     private fun dav(method: String, url: String, body: String) = send(auth(url).header("Depth", "1").method(method, body.toRequestBody(XML))) { it }
 
-    /** Reads everything anew and keeps it for the time without a connection. One list that fails does not take the others along. */
+    /** Reads everything anew and keeps it for the time without a connection. One list that fails does not take the others along, and keeps what it had. */
     fun load(now: Long, days: Int) { val whose = prefs.getString("word", "")
         val lists = Dav.collections(dav("PROPFIND", home("calendars"), Dav.LIST), false); val books = Dav.collections(dav("PROPFIND", home("addressbooks/users"), Dav.LIST), true)
         val from = now - 86400000L; val to = now + days * 86400000L; val events = JSONArray(); val tasks = JSONArray(); val people = JSONArray(); val where = JSONArray(); val failed = JSONArray()
-        for (c in lists) { fun part(what: () -> Unit) = try { what() } catch (e: Denied) { throw e } catch (e: Exception) { failed.put(c.name); Unit }
-            if (c.events) part { for (i in Dav.items(dav("REPORT", at(c.path), Dav.events(from, to)), false)) events.put(JSONObject().put("list", c.name).put("color", c.color).put("data", i.data)) }
-            if (c.tasks) { if (c.writable) where.put(JSONObject().put("path", c.path).put("name", c.name)); part { for (i in Dav.items(dav("REPORT", at(c.path), Dav.TASKS), false)) tasks.put(JSONObject().put("list", c.name).put("color", c.color).put("data", i.data).put("path", i.path).put("tag", i.tag)) } } }
-        for (b in books) try { for (i in Dav.items(dav("REPORT", at(b.path), Dav.PEOPLE), true)) people.put(i.data) } catch (e: Denied) { throw e } catch (e: Exception) { failed.put(b.name) }
+        val old = runCatching { JSONObject(store.readText()) }.getOrNull(); fun again(n: String, from: String, to: JSONArray) { val a = old?.optJSONArray(n) ?: return; for (i in 0 until a.length()) a.optJSONObject(i)?.takeIf { it.optString("from") == from }?.let(to::put) }
+        for (c in lists) { fun part(n: String, to: JSONArray, what: () -> Unit) = try { what() } catch (e: Denied) { throw e } catch (e: Exception) { failed.put(c.name); again(n, c.path, to) }
+            if (c.events) part("events", events) { for (i in Dav.items(dav("REPORT", at(c.path), Dav.events(from, to)), false)) events.put(JSONObject().put("from", c.path).put("list", c.name).put("color", c.color).put("data", i.data)) }
+            if (c.tasks) { if (c.writable) where.put(JSONObject().put("path", c.path).put("name", c.name)); part("tasks", tasks) { for (i in Dav.items(dav("REPORT", at(c.path), Dav.TASKS), false)) tasks.put(JSONObject().put("from", c.path).put("list", c.name).put("color", c.color).put("data", i.data).put("path", i.path).put("tag", i.tag)) } } }
+        for (b in books) try { for (i in Dav.items(dav("REPORT", at(b.path), Dav.PEOPLE), true)) people.put(JSONObject().put("from", b.path).put("data", i.data)) } catch (e: Denied) { throw e } catch (e: Exception) { failed.put(b.name); again("people", b.path, people) }
         val t = File(store.path + ".new"); t.writeText(JSONObject().put("at", now).put("events", events).put("tasks", tasks).put("people", people).put("where", where).put("failed", failed).toString()); synchronized(this) { if (prefs.getString("word", "") != whose) t.delete() else if (!t.renameTo(store)) throw IOException("storage") }
     }
     class Kept(val at: Long, val events: List<Event>, val tasks: List<Task>, val people: List<Person>, val lists: List<Pair<String, String>>, val failed: List<String>)
@@ -103,7 +104,7 @@ class Cloud(private val context: Context) {
         fun each(n: String): List<JSONObject> { val a = j.getJSONArray(n); return (0 until a.length()).map { a.getJSONObject(it) } }
         val p = j.getJSONArray("people"); val f = j.getJSONArray("failed")
         Kept(j.getLong("at"), each("events").flatMap { ICal.events(it.getString("data"), it.getString("list"), it.getInt("color")) }, each("tasks").flatMap { ICal.tasks(it.getString("data"), it.getString("list"), it.getInt("color"), it.getString("path"), it.getString("tag")) },
-            (0 until p.length()).mapNotNull { ICal.person(p.getString(it), "Nextcloud") }, each("where").map { it.getString("path") to it.getString("name") }, (0 until f.length()).map { f.getString(it) }) }.getOrNull()
+            (0 until p.length()).mapNotNull { ICal.person(p.optJSONObject(it)?.getString("data") ?: p.getString(it), "Nextcloud") }, each("where").map { it.getString("path") to it.getString("name") }, (0 until f.length()).map { f.getString(it) }) }.getOrNull()
 
     /** Takes the newest file, changes only the state of the task, and writes only if nobody else was faster. */
     fun mark(path: String, done: Boolean) { val (old, tag) = http.newCall(auth(at(path)).header("User-Agent", AGENT).build()).execute().use { a -> if (a.code == 401) throw Denied(); if (!a.isSuccessful) throw IOException("HTTP ${a.code}"); a.body!!.string() to (a.header("ETag") ?: throw IOException("no version")) }

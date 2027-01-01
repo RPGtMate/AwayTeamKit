@@ -26,8 +26,11 @@ class Catalog(private val context: Context, private val changed: () -> Unit) {
     private val icons = object : LruCache<String, Bitmap>((Runtime.getRuntime().maxMemory() / 16).toInt()) { override fun sizeOf(k: String, b: Bitmap) = b.byteCount }
     private val again = Runnable { load() }
     private fun soon() { main.removeCallbacks(again); main.postDelayed(again, 400) }
+    @Volatile private var age = 0
+    /** The pictures may be others now, also those that are being made. */
+    private fun anew() { age++; icons.evictAll(); soon() }
     private val watch = object : LauncherApps.Callback() {
-        override fun onPackageAdded(p: String, u: UserHandle) = soon(); override fun onPackageRemoved(p: String, u: UserHandle) = soon(); override fun onPackageChanged(p: String, u: UserHandle) { icons.evictAll(); soon() }
+        override fun onPackageAdded(p: String, u: UserHandle) = anew(); override fun onPackageRemoved(p: String, u: UserHandle) = anew(); override fun onPackageChanged(p: String, u: UserHandle) = anew()
         override fun onPackagesAvailable(p: Array<String>, u: UserHandle, r: Boolean) = soon(); override fun onPackagesUnavailable(p: Array<String>, u: UserHandle, r: Boolean) = soon() }
     init { apps.registerCallback(watch, main); load() }
     fun close() { apps.unregisterCallback(watch); worker.shutdown() }
@@ -49,5 +52,5 @@ class Catalog(private val context: Context, private val changed: () -> Unit) {
         return out }
     /** From the store of ready pictures, or later through [then]. */
     fun icon(e: Entry, size: Int, then: (Bitmap) -> Unit) { icons.get(e.key)?.let { return then(it) }
-        if (!worker.isShutdown) worker.execute { val b = runCatching { val d = e.info.getBadgedIcon(0); Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, size, size); d.draw(Canvas(it)) } }.getOrNull() ?: return@execute; icons.put(e.key, b); main.post { then(b) } } }
+        if (!worker.isShutdown) worker.execute { val n = age; val b = runCatching { val d = e.info.getBadgedIcon(0); Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, size, size); d.draw(Canvas(it)) } }.getOrNull() ?: return@execute; if (n == age) icons.put(e.key, b); main.post { then(b) } } }
 }

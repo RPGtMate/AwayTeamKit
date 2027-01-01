@@ -9,7 +9,7 @@ class Beeps(private val context: Context) {
     val records = Records(context); var on = true
     private val pool = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build()
     private val loaded = HashMap<String, Int>(); private val ready = HashSet<Int>(); private var wanted = 0; private var era = Era.TNG
-    init { pool.setOnLoadCompleteListener { _, id, s -> if (s == 0) { ready += id; if (wanted == id) { wanted = 0; pool.play(id, 1f, 1f, 1, 0, 1f) } } } }
+    init { pool.setOnLoadCompleteListener { _, id, s -> if (s == 0) { ready += id; if (wanted == id) { wanted = 0; if (on) pool.play(id, 1f, 1f, 1, 0, 1f) } } } }
     val theirs get() = recordsIn(records.dir).count { it in Community.FILES }
     private fun id(cue: String): Int? { val c = era.name.lowercase() + "/" + cue; return loaded[c] ?: runCatching { java.io.File(records.dir, "$c.wav").takeIf { it.exists() && c in Community.FILES }?.let { pool.load(it.path, 1) } ?: context.assets.openFd(ownCue(c)).use { pool.load(it, 1) } }.getOrNull()?.also { loaded[c] = it } }
     /** After another era was chosen, or other recordings have come. */

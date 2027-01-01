@@ -19,6 +19,11 @@ class CoreTest {
     @Test fun `marking a task keeps everything else`() { val m = ICal.mark(todo, true, 1798761600000)
         assertTrue(ICal.tasks(m, "", 0, "p", "").single().done); for (l in listOf("DESCRIPTION:long\r\n folded", "X-OWN;A=\"b:c\":kept", "BEGIN:VALARM\r\nSTATUS:inner\r\nTRIGGER:-PT5M\r\nEND:VALARM", "UID:7")) assertTrue(l, l in m); assertEquals(1, Regex("STATUS:COMPLETED").findAll(m).count()); assertEquals(1, Regex("DTSTAMP").findAll(m).count()); assertFalse("NEEDS-ACTION" in m)
         val back = ICal.mark(m, false, 1798761600000); assertFalse(ICal.tasks(back, "", 0, "p", "").single().done); assertFalse("\nCOMPLETED:" in back); assertFalse("PERCENT-COMPLETE:100" in back) }
+    @Test fun `single days of a repeating task keep their state`() { val x = cal("BEGIN:VTODO", "UID:7", "SUMMARY:x", "RECURRENCE-ID:20270104T090000Z", "STATUS:COMPLETED", "END:VTODO", "BEGIN:VTODO", "UID:7", "SUMMARY:x", "RRULE:FREQ=DAILY", "STATUS:COMPLETED", "END:VTODO")
+        val m = ICal.mark(x, false, 0); assertEquals(1, Regex("STATUS:COMPLETED").findAll(m).count()); assertFalse(ICal.tasks(m, "", 0, "p", "").single().done) }
+    @Test fun `tasks of the same name`() { fun k(id: String) = Task(id, "Call", 0, false, false, "", 0, false, 10)
+        assertEquals(2, mergeTasks(listOf(k("dav:a"), k("dav:b"))).size); assertEquals(1, mergeTasks(listOf(k("org:1"), k("dav:a"))).size) }
+    @Test fun `a day when the clocks change`() { val e = ICal.events(cal("BEGIN:VEVENT", "DTSTART;VALUE=DATE:20270328", "DURATION:P1D", "SUMMARY:x", "END:VEVENT"), "", 0).single(); assertEquals(23 * 3600000L, e.to - e.from) }
     @Test fun `a new task is written and read`() { val s = "Ёлка, свечи; " + "очень ".repeat(20) + "\\ 😀 END:VTODO"; val f = ICal.task("u", s, 0); assertTrue(f.split("\r\n").all { it.toByteArray().size <= 75 }); assertEquals(s, ICal.tasks(f, "", 0, "p", "").single().title); assertEquals("a b", ICal.tasks(ICal.task("u", "a\nb", 0), "", 0, "p", "").single().title) }
 
     @Test fun `a person`() { val p = ICal.person("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Beverly C.\r\nitem1.TEL;TYPE=CELL,VOICE:+48 600 000 001\r\nTEL;TYPE=work:tel:22\r\nTEL;TYPE=home:+48600000001\r\nEMAIL;TYPE=HOME:b@example.org\r\nEND:VCARD", "x")!!

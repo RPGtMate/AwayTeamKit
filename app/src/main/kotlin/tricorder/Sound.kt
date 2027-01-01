@@ -30,7 +30,7 @@ class Sound(private val context: Context, scope: CoroutineScope, say: (Boolean, 
     private var track: AudioTrack? = null
     val hasOriginal get() = store.mine.isNotEmpty() || store.theirs.isNotEmpty()
 
-    init { pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) { ready += id; if (wanted == id) { wanted = 0; start(id) } } } }
+    init { pool.setOnLoadCompleteListener { _, id, status -> if (status == 0) { ready += id; if (wanted == id) { wanted = 0; if (!muted) start(id) } } } }
 
     fun has(cue: String) = hasCue(cue) { file(it) }
     private fun file(cue: String): java.io.File? = if (original) loadedCue(store, cue) else null

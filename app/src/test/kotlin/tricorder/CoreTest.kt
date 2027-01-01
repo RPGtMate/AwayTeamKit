@@ -131,4 +131,10 @@ class CoreTest {
         assertEquals("key", cueOf("key.mp3")); assertNull(cueOf("../../etc/passwd")); assertNull(cueOf("tng/scan.wav")); assertNull(cueOf("readme.txt"))
     }
     @Test fun `alert cues are those of the alerts`() = assertEquals(Alert.entries.filter { it != Alert.RED }.map { it.cue to it.title }, ALERT_CUES)
+    @Test fun `an open page does not delete what came meanwhile`() { fun p(n: Int) = Person("$n", false, "c$n", n.toLong())
+        val g = Given(); val page = g.next(listOf(p(1), p(2))); g.next(listOf(p(1), p(2), p(3)))
+        val now = listOf(p(1), p(2), p(4)); assertEquals(listOf(p(1), p(2), p(3), p(4)), merge(listOf(p(1), p(2), p(3)), g.told(page, now), now)); val then = listOf(p(1), p(4)); assertEquals(listOf(p(1), p(3), p(4)), merge(listOf(p(1), p(2), p(3), p(4)), g.told(page, then), then)) }
+    @Test fun `what was deleted in the app stays away`() { fun p(n: Int) = Person("$n", false, "c$n", n.toLong())
+        assertEquals(listOf(p(2), p(3)), merge(listOf(p(2)), listOf(p(1), p(2)), listOf(p(1), p(2), p(3)))) }
+    @Test fun `the way in a link`() { assertEquals(listOf("b", "note"), way("../B/Note#head")); assertEquals(listOf("note"), way("Note")) }
 }

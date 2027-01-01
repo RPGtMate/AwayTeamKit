@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(saved: Bundle?) {
-        super.onCreate(saved)
+        super.onCreate(saved); soundFor = saved?.getString("cue")
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0)); volumeControlStream = AudioManager.STREAM_MUSIC
         Words.start(this); m = Model(this, Health(applicationContext, lifecycleScope), lifecycleScope) { ok, s -> tell(ok, s) }
         m.send = { text -> runCatching { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) } }
@@ -89,7 +89,9 @@ class MainActivity : ComponentActivity() {
         else if (text != null && Regex("""https?://\S+""").matches(text)) { d.browsing = true; d.web.open(text); m.openPadd("WEB") }
         else if (!text.isNullOrEmpty()) { d.note = d.notes.create(text); m.openPadd("NOTES") }
     }
-    private fun read(uri: Uri) { val t = d.folder.read(uri); m.openPadd("READER"); if (t != null) d.reading = d.folder.name(uri) to t else { m.tone("denied"); d.status = "CANNOT BE READ" } }
+    private fun read(uri: Uri) { m.openPadd("READER"); lifecycleScope.launch { val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { d.folder.read(uri)?.let { d.folder.name(uri) to it } }; if (t != null) d.reading = t else { m.tone("denied"); d.status = "CANNOT BE READ" } } }
+    /** Android may end the app while the picker is open; the file still belongs to this cue. */
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("cue", soundFor) }
     override fun onPause() { super.onPause(); m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
     override fun onResume() { super.onResume(); twin(); if (!d.creating) u.come(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
     override fun onDestroy() { u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }

@@ -71,6 +71,7 @@ class HomeActivity : Activity() {
         if (simple) return plain()
         layout = set.layout(); places = set.places; here = Spot.entries.firstOrNull { s -> s.name == set.stay.ifEmpty { set.last } && places.any { it.spot == s && it.on } }; cloud = Cloud(this); local = Local(this); fetch = Fetch(this, BuildConfig.UPDATES)
         beeps = Beeps(this); Joint.meet(this); twin(); dress(); if (now?.wall == true) wall = true; catalog = Catalog(applicationContext) { refresh() }
+        @Suppress("DEPRECATION") (lastNonConfigurationInstance as? Stay)?.let { s -> page = s.page; part = s.part; wall = s.wall; folder = layout.folders.firstOrNull { it.id == s.folder }; if (folder == null && page == Page.FOLDERS && s.folder != null) page = Page.HOME }
         window.decorView.setBackgroundColor(0xFF000000.toInt()); val b = Deck(this); board = b; setContentView(b); insets(b); bars()
         val f = IntentFilter().apply { addAction(Intent.ACTION_TIME_TICK); addAction(Intent.ACTION_TIME_CHANGED); addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_BATTERY_CHANGED) }; registerReceiver(clock, f)
         if (SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
@@ -87,11 +88,14 @@ class HomeActivity : Activity() {
         else window.decorView.systemUiVisibility = (if (wall || set.roof) View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN else 0) or if (wall) View.SYSTEM_UI_FLAG_HIDE_NAVIGATION else 0 }
     fun roof(on: Boolean) { set.roof = on; bars(); tell(); window.decorView.requestApplyInsets(); beep("ok"); board?.let { it.post { it.build() } } }
 
-    private val clock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (alive) { if (i.action == Intent.ACTION_TIME_TICK && System.currentTimeMillis() - read > 30 * 60000) load() else if (today != java.util.Calendar.getInstance()[java.util.Calendar.DAY_OF_YEAR]) gather(); board?.tick(); look(); status.locate(); arrive() } } }
+    private val clock = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { if (alive) { if (i.action == Intent.ACTION_TIME_TICK && Due.past(read, 30 * 60000, System.currentTimeMillis())) load() else if (today != java.util.Calendar.getInstance()[java.util.Calendar.DAY_OF_YEAR]) gather(); board?.tick(); look(); status.locate(); arrive() } } }
 
-    override fun onResume() { super.onResume(); alive = true; if (simple) return; if (twin()) { dress(); board?.build() }; if (wall) wall(true); board?.tick(); if (page == Page.SETUP) refresh(); senses(); if (located) status.locate(); arrive(); if (System.currentTimeMillis() - read > 10 * 60000) load() else gather(); look() }
+    override fun onResume() { super.onResume(); alive = true; if (simple) return; if (twin()) { dress(); board?.build() }; if (wall) wall(true); board?.tick(); if (page == Page.SETUP) refresh(); senses(); if (located) status.locate(); arrive(); if (Due.past(read, 10 * 60000, System.currentTimeMillis())) load() else gather(); look() }
     override fun onPause() { alive = false; if (!simple) { status.listen(false); status.stop() }; super.onPause() }
-    override fun onDestroy() { main.removeCallbacksAndMessages(null); if (!simple && board != null) { runCatching { unregisterReceiver(clock) }; catalog.close(); beeps.close() }; worker.shutdown(); super.onDestroy() }
+    override fun onDestroy() { main.removeCallbacksAndMessages(null); if (!simple && board != null) { runCatching { unregisterReceiver(clock) }; catalog.close(); beeps.close(); status.close() }; worker.shutdown(); super.onDestroy() }
+    private class Stay(val page: Page, val part: Section?, val folder: Long?, val wall: Boolean)
+    /** Android builds the panel anew when its colours change, which a new wallpaper does; the open page stays. */
+    @Deprecated("") override fun onRetainNonConfigurationInstance(): Any? = if (simple) null else Stay(page, part, folder?.id, wall)
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); if (!simple) show(Page.HOME) }
     override fun onConfigurationChanged(c: Configuration) { super.onConfigurationChanged(c); board?.let { it.post { it.build() } } }
     /** Old devices have a menu key; Android would open an empty menu over the panel. */
@@ -107,7 +111,7 @@ class HomeActivity : Activity() {
     /** In a place with an era of its own that one is changed. */
     fun era(e: Era) { now?.takeIf { it.era != null }?.let { it.era = e; set.places = places } ?: run { set.era = e }; dress(); beep("ok"); board?.build() }
     /** Colours, sounds and favourites of the place that is on. */
-    fun dress() { val n = now; skin = look.skin; val fresh = set.shown != era; set.shown = era; if (fresh && set.lock == Lock.STILL) { val e = era; work({ runCatching { Wall.still(this, e) } }) { } }; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.use(era); tell() }
+    fun dress() { val n = now; skin = look.skin; val fresh = set.shown != era; set.shown = era; if (fresh && set.lock == Lock.STILL) { val e = era; work({ runCatching { if (!Wall.follow(this, e)) set.lock = Lock.OFF } }) { if (page == Page.SETUP) refresh() } }; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.use(era); tell() }
     /** Whatever is changed here goes to AwayTeamKit, if it follows. */
     fun tell() { Joint.put(this, "era", era.name); Joint.put(this, "sound", if (beeps.on) "1" else "0"); Joint.put(this, "language", set.language); Joint.put(this, "light", "${set.light}"); Joint.put(this, "roof", if (set.roof) "1" else "0") }
     /** Takes over what AwayTeamKit has changed meanwhile. In a place with a setting of its own that one is changed. True if something is different now. */
@@ -130,7 +134,7 @@ class HomeActivity : Activity() {
     /** Looks where the device is, and puts on what belongs there. [by]: chosen by hand. */
     fun arrive(by: Boolean = false) { if (simple || !alive && !by) return; val hand = Spot.entries.firstOrNull { s -> s.name == set.stay && places.any { it.spot == s && it.on } }; val to = hand ?: finder.where(places, here, status.ssid(), status.near(), System.currentTimeMillis()); if (to == here && !by) return
         val was = now?.wall; val before = here; here = to; set.last = to?.name.orEmpty(); dress(); val n = now; val on = n?.wall ?: if (was != null) false else wall; if (on != wall) wall(on)
-        if (to != before) { if (to != null) { beep("open"); say(nameOf(to)) }; n?.page?.takeIf { page == Page.HOME && it != Page.HOME && folder == null }?.let { page = it } }; board?.build() }
+        if (to != before) { if (to != null) { beep("open"); say(nameOf(to)) }; n?.page?.takeIf { page == Page.HOME && it != Page.HOME && folder == null }?.let { page = it } }; board?.build(); senses() }
     /** After the places were changed in the setup. */
     fun settle() { set.places = places; if (here != null && places.none { it.spot == here && it.on }) here = null; if (set.stay.isNotEmpty() && places.none { it.spot.name == set.stay && it.on }) set.stay = ""; arrive(true) }
     fun freshSounds() = beeps.use(era)
@@ -146,7 +150,7 @@ class HomeActivity : Activity() {
         bars(); refresh() }
 
     /** Reads the cloud again, then everything of this device. */
-    fun load(byHand: Boolean = false) { if (loading || !byHand && System.currentTimeMillis() - asked < 60000) return; asked = System.currentTimeMillis(); if (!cloud.on) { read = asked; return gather() }; loading = true; refresh()
+    fun load(byHand: Boolean = false) { if (loading || !byHand && !Due.past(asked, 60000, System.currentTimeMillis())) return; asked = System.currentTimeMillis(); if (!cloud.on) { read = asked; return gather() }; loading = true; refresh()
         work({ runCatching { cloud.load(System.currentTimeMillis(), 60) }.exceptionOrNull() to cloud.kept() }) { (e, k) -> loading = false; if (k != null) kept = k; if (e == null) read = System.currentTimeMillis()
             trouble = when { e is Cloud.Denied -> t("NEXTCLOUD REFUSES THE PASSWORD. CONNECT AGAIN IN SETUP."); e != null -> t("NO CONNECTION TO NEXTCLOUD"); k?.failed?.isNotEmpty() == true -> t("NOT READ: %s", k.failed.joinToString()); else -> "" }
             if (byHand) beep(if (e == null) "ok" else "denied"); if (e == null) ticked.clear(); gather() } }

@@ -52,14 +52,23 @@ enum class Lock(val title: String) { OFF("OFF"), STILL("STILL PICTURE"), MOVING(
 /** The picture of the era on the lock screen. Since Android 7 that screen has a wallpaper of its own; before, both have the same. */
 object Wall {
     private fun moves(c: Context) = runCatching { val m = WallpaperManager.getInstance(c); m.wallpaperInfo?.packageName == c.packageName || SDK_INT >= 34 && m.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.packageName == c.packageName }.getOrDefault(false)
-    /** On Android's page the user may also have turned back, or has taken another wallpaper since. */
-    fun now(c: Context, chosen: Lock) = if (moves(c)) Lock.MOVING else if (chosen == Lock.MOVING) Lock.OFF else chosen
+    private fun notes(c: Context) = c.getSharedPreferences("wall", 0)
+    /** Some points of a picture, to know it again before Android 7, which gives no numbers. */
+    private fun points(b: Bitmap) = (1..15).joinToString(",") { y -> (1..15).fold(0) { n, x -> n * 31 + b.getPixel(b.width * x / 16, b.height * y / 16) }.toString(16) }
+    /** The still picture that is there now is the one from here, and no other that the user has taken since. */
+    private fun own(c: Context): Boolean = runCatching { val m = WallpaperManager.getInstance(c); val mine = notes(c).getString("mark", null) ?: return@runCatching true
+        mine == if (SDK_INT >= 24) m.getWallpaperId(WallpaperManager.FLAG_LOCK).toString() else if (m.wallpaperInfo != null) "" else { m.forgetLoadedWallpaper(); points((m.drawable as android.graphics.drawable.BitmapDrawable).bitmap) } }.getOrDefault(false)
+    /** What is really on: the user may have turned back on Android's page, or has taken another wallpaper since. Before Android 7 that takes long to find out, and is only looked up when the picture would change. */
+    fun now(c: Context, chosen: Lock) = if (moves(c)) Lock.MOVING else if (chosen == Lock.STILL && (SDK_INT < 24 || own(c))) Lock.STILL else Lock.OFF
+    /** After the era has changed. False: there is another wallpaper now, which stays. */
+    @Synchronized fun follow(c: Context, era: Era): Boolean { if (!own(c)) return false; still(c, era); return true }
     @Synchronized fun still(c: Context, era: Era) { val m = WallpaperManager.getInstance(c); if (SDK_INT >= 24 && !m.isSetWallpaperAllowed) error("not allowed")
         val s = Point(); @Suppress("DEPRECATION") (c.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealSize(s); val tablet = c.resources.configuration.smallestScreenWidthDp >= 600; val w = if (tablet) s.x else minOf(s.x, s.y); val h = if (tablet) s.y else maxOf(s.x, s.y)
-        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Scene(c, w, h, era).draw(Canvas(b), 57); if (SDK_INT >= 24) { if (m.setBitmap(b, null, true, WallpaperManager.FLAG_LOCK) == 0) error("refused") } else m.setBitmap(b); b.recycle() }
+        val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); Scene(c, w, h, era).draw(Canvas(b), 57); if (SDK_INT >= 24) { if (m.setBitmap(b, null, true, WallpaperManager.FLAG_LOCK) == 0) error("refused") } else m.setBitmap(b); notes(c).edit().putString("mark", if (SDK_INT >= 24) m.getWallpaperId(WallpaperManager.FLAG_LOCK).toString() else points(b)).commit(); b.recycle()
+        if (SDK_INT < 24) for (i in 1..20) { if (own(c)) break; Thread.sleep(200) } } // Android writes it down a little later
     /** Takes away only what this app has put there. */
-    @Synchronized fun away(c: Context, was: Lock) { val m = WallpaperManager.getInstance(c); val ours = m.wallpaperInfo?.packageName == c.packageName
-        if (was == Lock.STILL) { if (SDK_INT >= 24) m.clear(WallpaperManager.FLAG_LOCK) else m.clear() } else if (was == Lock.MOVING) { if (SDK_INT >= 34 && m.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.packageName == c.packageName) m.clear(WallpaperManager.FLAG_LOCK); if (ours) { if (SDK_INT >= 24) m.clear(WallpaperManager.FLAG_SYSTEM) else m.clear() } } }
+    @Synchronized fun away(c: Context, still: Boolean) { val m = WallpaperManager.getInstance(c); val ours = m.wallpaperInfo?.packageName == c.packageName
+        if (still && own(c) && (SDK_INT >= 24 || !ours)) { if (SDK_INT >= 24) m.clear(WallpaperManager.FLAG_LOCK) else m.clear() }; if (moves(c)) { if (SDK_INT >= 34 && m.getWallpaperInfo(WallpaperManager.FLAG_LOCK)?.packageName == c.packageName) m.clear(WallpaperManager.FLAG_LOCK); if (ours) { if (SDK_INT >= 24) m.clear(WallpaperManager.FLAG_SYSTEM) else m.clear() } } }
 }
 
 /** What stands still is painted once; over it come the moving parts. */
