@@ -421,5 +421,18 @@
 "NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "לא נפתח: מתבצעת כעת יצירת דמות. יש להקיש קודם על “דמויות”.",
 "The page cannot be opened.": "לא ניתן לפתוח את הדף.",
 "The character creator needs Android System WebView %s or newer. Update it in the app store.": "הכלי ליצירת דמויות דורש Android System WebView %s ומעלה. יש לעדכן אותו בחנות האפליקציות.",
-"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "נא להפעיל מיקום: ANDROID זקוקה לו כדי למצוא חיישנים"
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "נא להפעיל מיקום: ANDROID זקוקה לו כדי למצוא חיישנים",
+"THE OTHER APP DID NOT ANSWER": "האפליקציה השנייה לא הגיבה",
+"THE SAME BRIGHTNESS": "אותה בהירות",
+"THE SAME ERA": "אותה תקופה",
+"THE SAME LANGUAGE": "אותה שפה",
+"THE SAME SOUND SWITCH": "מתג צליל משותף",
+"To have a Home screen in the look of a PADD, install PADDLauncher:": "כדי לקבל מסך בית בסגנון PADD, התקינו את PADDLauncher:",
+"Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?": "שתי האפליקציות יכולות לפעול כאחת: אותן הגדרות, בלי שינוי במראה במעבר ביניהן. באילו הגדרות ישתמשו שתיהן?",
+"THESE": "ההגדרות האלה",
+"THOSE OF THE LAUNCHER": "ההגדרות של המשגר",
+"ONE WITH THE LAUNCHER": "משולבת במשגר",
+"JOINED": "משולבת",
+"MOBILE": "נייד",
+"ONLINE": "מקוון"
 }

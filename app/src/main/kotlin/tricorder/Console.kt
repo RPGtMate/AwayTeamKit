@@ -91,7 +91,7 @@ fun DrawScope.cap(c: Color, skin: Skin, lit: Boolean = true) {
         Lamps(skin, m.calm, Modifier.weight(1f).height(if (tall) 28.dp else 14.dp)); Say(if (m.page == "HOME") t("CONSOLE") else t(m.page), if (tall) 25.sp else 19.sp, look.title, Modifier.padding(start = 10.dp)) }
     Row(Modifier.weight(1f).padding(vertical = 6.dp)) {
         Column(Modifier.width(92.dp).fillMaxHeight().drawBehind { plate(skin) }.padding(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            pages.forEachIndexed { i, p -> val on = p == m.page; val c = listOf(look.b, look.c, look.d, look.a)[i % 4]; val w = t(p)
+            pages.forEachIndexed { i, p -> val on = p == m.page; val c = listOf(look.b, look.c, look.d, look.a)[i % 4]; val w = title(d, p)
                 // TOS: a jewel with its printed name beside it; the others carry the name on the key.
                 if (skin == Skin.TOS) Row(Modifier.fillMaxWidth().weight(1f).key(w) { go(p) }, verticalAlignment = Alignment.CenterVertically) { Canvas(Modifier.width(22.dp).height(24.dp)) { if (on) drawCircle(Brush.radialGradient(listOf(c.copy(.7f), Color.Transparent), center, size.maxDimension), size.maxDimension); cap(c, skin, on) }; Box(Modifier.padding(start = 5.dp)) { Fit(w, if (on) Color.White else look.text) } }
                 else Box(Modifier.fillMaxWidth().weight(1f).key(w) { go(p) }.drawBehind { cap(if (on) Color.White else c, skin) }.padding(horizontal = 6.dp), Alignment.Center) { Fit(w, Color.Black) } }
@@ -110,7 +110,7 @@ fun DrawScope.cap(c: Color, skin: Skin, lit: Boolean = true) {
     }
 }
 const val LIGHTS = 5
-private fun DrawScope.plate(skin: Skin) { val d = 1.dp.toPx(); val c = skin.hull
+fun DrawScope.plate(skin: Skin) { val d = 1.dp.toPx(); val c = skin.hull
     drawRoundRect(Brush.verticalGradient(if (skin == Skin.TOS) listOf(Color(0xFF2B2C31), c, Color(0xFF050506)) else listOf(mix(c, Color.White, .18f), c, mix(c, Color.Black, .25f))), size = size, cornerRadius = CornerRadius(4 * d))
     if (skin == Skin.NX) for (x in listOf(5 * d, size.width - 5 * d)) for (y in listOf(5 * d, size.height - 5 * d)) { drawCircle(Color(0xFF16181B), 2.4f * d, Offset(x, y)); drawCircle(Color(0xFFA9AEB4), 1.5f * d, Offset(x, y)) } }
 private fun DrawScope.monitor(skin: Skin) { val d = 1.dp.toPx(); val r = CornerRadius((if (skin == Skin.TOS) 22 else if (skin == Skin.SNW) 14 else 5) * d)

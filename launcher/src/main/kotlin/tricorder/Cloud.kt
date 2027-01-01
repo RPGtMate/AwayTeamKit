@@ -76,7 +76,9 @@ class Cloud(private val context: Context) {
     fun answered(e: Entrance): Boolean = try { send(Request.Builder().url(e.endpoint).post(okhttp3.FormBody.Builder().add("token", e.token).build())) { JSONObject(it).let { j -> enter(address(j.getString("server")) ?: throw IOException("address"), j.getString("loginName"), j.getString("appPassword")) }; true } } catch (x: IOException) { if (x.message == "HTTP 404") false else throw x }
     /** Tries name and password before it keeps them. */
     fun enter(server: String, name: String, word: String) { val id = send(Request.Builder().url("$server/ocs/v2.php/cloud/user?format=json").header("OCS-APIRequest", "true").header("Authorization", Credentials.basic(name, word, Charsets.UTF_8))) { JSONObject(it).getJSONObject("ocs").getJSONObject("data").getString("id") }
-        prefs.edit().putString("server", server).putString("name", name).putString("user", id).putString("word", Vault.close(word)).commit() }
+        // A normal password is changed into one that the server makes only for this app; a 403 means that it was such a one already.
+        val own = try { send(Request.Builder().url("$server/ocs/v2.php/core/getapppassword?format=json").header("OCS-APIRequest", "true").header("Authorization", Credentials.basic(name, word, Charsets.UTF_8))) { JSONObject(it).getJSONObject("ocs").getJSONObject("data").getString("apppassword") } } catch (e: Denied) { word }
+        prefs.edit().putString("server", server).putString("name", name).putString("user", id).putString("word", Vault.close(own)).commit() }
     fun leave() { runCatching { send(auth("$server/ocs/v2.php/core/apppassword").header("OCS-APIRequest", "true").delete()) { } }; synchronized(this) { prefs.edit().clear().commit(); store.delete() } }
 
     private fun auth(url: String): Request.Builder { val u = url.toHttpUrlOrNull() ?: throw IOException("address"); val own = server.toHttpUrlOrNull()!!; if (u.host != own.host || u.port != own.port || u.scheme != own.scheme) throw IOException("another host")

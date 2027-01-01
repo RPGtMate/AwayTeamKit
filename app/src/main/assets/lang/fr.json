@@ -421,5 +421,18 @@
 "NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "OUVERTURE IMPOSSIBLE : UN PERSONNAGE EST EN COURS DE CRÉATION. APPUYEZ D’ABORD SUR « PERSONNAGES ».",
 "The page cannot be opened.": "Impossible d’ouvrir la page.",
 "The character creator needs Android System WebView %s or newer. Update it in the app store.": "Le créateur de personnages nécessite Android System WebView %s ou une version plus récente. Mettez-le à jour dans la boutique d’applications.",
-"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ACTIVEZ LA LOCALISATION : ANDROID EN A BESOIN POUR TROUVER LES CAPTEURS"
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ACTIVEZ LA LOCALISATION : ANDROID EN A BESOIN POUR TROUVER LES CAPTEURS",
+"THE OTHER APP DID NOT ANSWER": "L’AUTRE APPLI N’A PAS RÉPONDU",
+"THE SAME BRIGHTNESS": "LA MÊME LUMINOSITÉ",
+"THE SAME ERA": "LA MÊME ÉPOQUE",
+"THE SAME LANGUAGE": "LA MÊME LANGUE",
+"THE SAME SOUND SWITCH": "LE MÊME RÉGLAGE DU SON",
+"To have a Home screen in the look of a PADD, install PADDLauncher:": "Pour un écran d’accueil à l’allure d’un PADD, installez PADDLauncher :",
+"Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?": "Les deux applis peuvent fonctionner comme une seule : mêmes paramètres, aucune différence visible en passant de l’une à l’autre. Quels paramètres utiliser pour les deux ?",
+"THESE": "CEUX-CI",
+"THOSE OF THE LAUNCHER": "CEUX DU LANCEUR",
+"ONE WITH THE LAUNCHER": "INTÉGRÉE AU LANCEUR",
+"JOINED": "ASSOCIÉES",
+"MOBILE": "MOBILE",
+"ONLINE": "EN LIGNE"
 }

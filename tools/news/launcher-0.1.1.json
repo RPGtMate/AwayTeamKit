@@ -1,3 +1,10 @@
 {
- "en": "Fixed:\n• Up to Android 12 an update was loaded but not installed.\n• The app now looks for an update once a day, not only when it starts."
+ "en": "Fixed:\n• Up to Android 12 an update was loaded but not installed.\n• The app now looks for an update once a day, not only when it starts.",
+ "de": "Behoben:\n• Unter Android 12 und älteren Versionen wurden Updates heruntergeladen, aber nicht installiert.\n• Die App sucht jetzt einmal täglich nach Updates, nicht nur beim Start.",
+ "es": "Corregido:\n• En Android 12 y versiones anteriores, las actualizaciones se descargaban, pero no se instalaban.\n• La app ahora busca actualizaciones una vez al día, no solo al iniciarse.",
+ "fr": "Corrections :\n• Sous Android 12 et les versions antérieures, les mises à jour étaient téléchargées mais pas installées.\n• L’application recherche désormais les mises à jour une fois par jour, et pas seulement au démarrage.",
+ "he": "תוקן:\n• ב-Android 12 ובגרסאות קודמות, עדכונים הורדו אך לא הותקנו.\n• האפליקציה בודקת עכשיו אם יש עדכונים פעם ביום, ולא רק בהפעלה.",
+ "pl": "Poprawki:\n• W systemie Android 12 i starszych wersjach aktualizacje były pobierane, ale nie instalowane.\n• Aplikacja sprawdza teraz dostępność aktualizacji raz dziennie, a nie tylko przy uruchomieniu.",
+ "pt-BR": "Correções:\n• No Android 12 e em versões anteriores, as atualizações eram baixadas, mas não instaladas.\n• O app agora verifica se há atualizações uma vez por dia, não apenas ao iniciar.",
+ "ru": "Исправлено:\n• На Android 12 и более ранних версиях обновления скачивались, но не устанавливались.\n• Теперь приложение проверяет наличие обновлений раз в день, а не только при запуске."
 }

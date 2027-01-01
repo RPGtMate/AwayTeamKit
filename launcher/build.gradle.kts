@@ -9,7 +9,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "org.handscanner.padd"; minSdk = 22; targetSdk = 36
-        versionCode = ((project.findProperty("lcode") ?: "2") as String).toInt(); versionName = (project.findProperty("lver") ?: "0.1.1") as String
+        versionCode = ((project.findProperty("lcode") ?: "3") as String).toInt(); versionName = (project.findProperty("lver") ?: "0.2.0") as String
         buildConfigField("String", "UPDATES", "\"${project.findProperty("lupdates") ?: ""}\"")
         // Only test builds may talk to a server without encryption.
         buildConfigField("boolean", "INSPECT", "${project.hasProperty("inspect")}"); manifestPlaceholders["inspect"] = "${project.hasProperty("inspect")}"

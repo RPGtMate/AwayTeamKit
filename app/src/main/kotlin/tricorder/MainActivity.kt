@@ -55,16 +55,31 @@ class MainActivity : ComponentActivity() {
         d = Desk(Web(this, pick), Web(this, pick, creator) { u -> d.browsing = true; d.web.open(u); m.page = "WEB" }, creator, Notes(this), Folder(this), { file.launch(arrayOf("text/*", "application/octet-stream")) }, { folder.launch(null) }, ::askHealth, { bluetoothRights.launch(Health.BLUETOOTH) }, { runCatching { saveTo.launch("awayteamkit-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) + ".zip") } }, { runCatching { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } }, this)
         u = Updater(applicationContext, lifecycleScope) { ok, s -> tell(ok, s) }; d.updater = u
         d.pickSound = { cue -> soundFor = cue; runCatching { sound.launch(if (cue == null) arrayOf("application/zip", "application/octet-stream") else arrayOf("audio/*", "application/ogg", "application/octet-stream")) } }
+        d.leave = { if (!Joint.cross(this, "HOME")) m.tone("denied") }; d.part = { Joint.part(this); twin() }; d.share = { Joint.share(this, it, !Joint.shares(this, it)); twin() }
+        d.join = { theirs -> Joint.join(this, theirs) { ok -> runOnUiThread { if (!isDestroyed) { twin(); tell(ok, if (ok) "JOINED" else "THE OTHER APP DID NOT ANSWER") } } } }
+        Joint.meet(this); twin()
         if (saved == null) { take(intent); u.check(); m.sound.store.meet(); m.sound.store.checkOnce() }
         setContent {
             LaunchedEffect(m.view) { requestedOrientation = if (m.view == View.DEVICE) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
+            LaunchedEffect(m.view, d.roof) { androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).let { c -> val top = androidx.core.view.WindowInsetsCompat.Type.statusBars(); if (d.roof != null && m.view == View.PADD) { c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(top) } else c.show(top) } }
             LaunchedEffect(m.lid) { if (m.lid == Lid.CLOSED) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            // Whatever is changed here goes to the launcher, if it follows.
+            LaunchedEffect(m.era) { Joint.put(this@MainActivity, "era", m.era.name) }; LaunchedEffect(m.muted) { Joint.put(this@MainActivity, "sound", if (m.muted) "0" else "1") }
+            LaunchedEffect(Words.choice) { Joint.put(this@MainActivity, "language", Words.choice) }; LaunchedEffect(d.light) { Joint.put(this@MainActivity, "light", "${d.light}") }
             App(m, d, u)
         }
     }
+    /** Takes over what the launcher has changed meanwhile. */
+    private fun twin() { d.twin = Twin(Joint.here(this), Joint.joined(this), Joint.KEYS.filter { Joint.shares(this, it) }.toSet())
+        d.roof = if (Joint.value(this, "roof") == "1") { l -> Roof(l) } else null
+        Joint.value(this, "era")?.let { v -> Era.entries.firstOrNull { it.name == v } }?.let(m::adopt); Joint.value(this, "sound")?.let { if ((it == "0") != m.muted) m.flipMute() }
+        Joint.value(this, "language")?.let { v -> if (v != Words.choice && Words.ALL.any { it.first == v }) { Words.choose(this, v); d.creator.follow() } }; Joint.value(this, "light")?.toIntOrNull()?.let { if (it in 0 until LIGHTS && it != d.light) d.dim(it) } }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
     /** Something shared with the PADD: a link opens, a text becomes a note, a file is shown. */
     private fun take(i: Intent) {
+        // A page that the launcher asks for. Only names of pages are taken.
+        i.getStringExtra(Joint.PAGE)?.let { p -> d.guest = Joint.joined(this); if (p == "DEVICE") { m.view = View.DEVICE; return }; if (p in PAGES) { if (m.view == View.PADD) m.page = p else m.openPadd(p) }; return }
+        d.guest = false
         // Health Connect asks why the app wants to read: the privacy page says it.
         if (i.action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" || i.action == "android.intent.action.VIEW_PERMISSION_USAGE") { m.openPadd("SETUP"); d.page = PRIVACY; d.legal = true; return }
         if (i.action == Intent.ACTION_VIEW && i.data?.scheme == "awayteamkit") { creatorLink(m, d, i.data!!); return }
@@ -76,6 +91,6 @@ class MainActivity : ComponentActivity() {
     }
     private fun read(uri: Uri) { val t = d.folder.read(uri); m.openPadd("READER"); if (t != null) d.reading = d.folder.name(uri) to t else { m.tone("denied"); d.status = "CANNOT BE READ" } }
     override fun onPause() { super.onPause(); m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
-    override fun onResume() { super.onResume(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
+    override fun onResume() { super.onResume(); twin(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
     override fun onDestroy() { u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
 }

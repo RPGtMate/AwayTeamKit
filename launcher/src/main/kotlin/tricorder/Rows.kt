@@ -23,18 +23,20 @@ import android.widget.ScrollView
 /** One line of a list: a cap in colour, a text with a smaller one, and a key at the end. Without a [press] and with [head] it is a heading. */
 class Row(val text: String, val sub: String = "", val color: Int = 0, val head: Boolean = false, val end: String = "", val endColor: Int = 0, val dim: Boolean = false, val icon: Entry? = null, val hold: (() -> Unit)? = null, val endPress: (() -> Unit)? = null, val press: (() -> Unit)? = null)
 
-@SuppressLint("ViewConstructor") class Rows(private val a: HomeActivity, private var rows: List<Row> = emptyList()) : ListView(a) {
+@SuppressLint("ViewConstructor") class Rows(private val a: HomeActivity) : ListView(a) {
+    /** Beside each other where there is room; a heading goes over the whole width. */
+    private var lines: List<List<Row>> = emptyList(); var columns = 1
     private val own = object : BaseAdapter() {
-        override fun getCount() = rows.size; override fun getItem(i: Int) = rows[i]; override fun getItemId(i: Int) = i.toLong(); override fun areAllItemsEnabled() = false; override fun isEnabled(i: Int) = false
-        override fun getView(i: Int, old: View?, parent: ViewGroup): View = line(rows[i]) }
+        override fun getCount() = lines.size; override fun getItem(i: Int) = lines[i]; override fun getItemId(i: Int) = i.toLong(); override fun areAllItemsEnabled() = false; override fun isEnabled(i: Int) = false
+        override fun getView(i: Int, old: View?, parent: ViewGroup): View = lines[i].let { l -> if (columns == 1 || l[0].head) line(l[0]) else LinearLayout(a).apply { for (c in 0 until columns) addView(l.getOrNull(c)?.let(::line) ?: View(a), lay(0, -2, 1f, left = if (c == 0) 0 else a.dp(14))) } } }
     init { divider = null; dividerHeight = 0; selector = ColorDrawable(0); isVerticalScrollBarEnabled = true; itemsCanFocus = true; cacheColorHint = 0; adapter = own }
-    fun put(l: List<Row>) { rows = l; own.notifyDataSetChanged() }
+    fun put(l: List<Row>) { val out = ArrayList<List<Row>>(); var row = ArrayList<Row>(); for (r in l) { if (r.head || row.size == columns) { if (row.isNotEmpty()) out += row; row = ArrayList() }; if (r.head) out += listOf(r) else row += r }; if (row.isNotEmpty()) out += row; lines = out; own.notifyDataSetChanged() }
     /** To the first name with one of these letters. */
-    fun go(from: Char) { val i = rows.indexOfFirst { !it.head && (it.text.firstOrNull()?.uppercaseChar() ?: ' ') >= from }; if (i >= 0) setSelection(i) }
+    fun go(from: Char) { val i = lines.indexOfFirst { l -> l.any { !it.head && (it.text.firstOrNull()?.uppercaseChar() ?: ' ') >= from } }; if (i >= 0) setSelection(i) }
     private fun line(r: Row): View { val c = a; val p = a.look
         if (r.head) return Say(c, r.text, 20f, p.o, true, 3).apply { setPadding(0, c.dp(12), 0, c.dp(5)) }
         val box = LinearLayout(c).apply { setPadding(0, 0, 0, c.dp(5)); minimumHeight = c.dp(49); gravity = Gravity.CENTER_VERTICAL }
-        box.addView(View(c).apply { background = shape(if (r.dim) p.dim else r.color, 999f, 0f) }, box.lay(c.dp(22), c.dp(44)))
+        box.addView(View(c).apply { background = c.shape(if (r.dim) p.dim else r.color, 999f, 0f) }, box.lay(c.dp(22), c.dp(44)))
         val mid = LinearLayout(c).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL; setPadding(c.dp(9), c.dp(2), c.dp(6), c.dp(2)); minimumHeight = c.dp(44)
             addView(Say(c, r.text, 21f, if (r.dim) 0xFF9988AA.toInt() else p.p, lines = 2)); if (r.sub.isNotEmpty()) addView(Say(c, r.sub, 14f, p.s, lines = 3), lay(-2, -2, top = c.dp(3)))
             if (r.press != null) { isFocusable = true; background = android.graphics.drawable.StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_pressed), ColorDrawable(0xFF333344.toInt())); addState(intArrayOf(android.R.attr.state_focused), ColorDrawable(0xFF333344.toInt())) }; setOnClickListener { a.beep("key"); r.press.invoke() } }
@@ -47,12 +49,14 @@ class Row(val text: String, val sub: String = "", val color: Int = 0, val head: 
 
 /** Questions in the look of the panel. */
 @SuppressLint("ViewConstructor") class Panel(private val a: Activity, private val p: Palette, title: String, about: String = "") : Dialog(a, android.R.style.Theme_Black_NoTitleBar) {
+    /** The own upper row stays as it is while a question is open. */
+    override fun onStart() { super.onStart(); (a as? HomeActivity)?.let { h -> if (h.wall || h.set.roof) window?.let(h::bars) } }
     private val list = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }; private var n = 0; var field: EditText? = null
     init { requestWindowFeature(Window.FEATURE_NO_TITLE); window?.apply { setBackgroundDrawable(ColorDrawable(0xCC000000.toInt())); clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN); setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE) }
-        val d = a::dp; val frame = LinearLayout(a).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = GradientDrawable().apply { setColor(Color.BLACK); setStroke(d(3), p.o); cornerRadius = d(26).toFloat() }; orientation = LinearLayout.VERTICAL; setPadding(d(18), d(16), d(18), d(16)) }
+        val d = a::dp; val frame = LinearLayout(a).apply { layoutDirection = View.LAYOUT_DIRECTION_LTR; background = GradientDrawable().apply { setColor(p.back); setStroke(d(3), if (p.skin == Skin.LCARS) p.o else mix(p.skin.hull, Color.WHITE, .45f)); cornerRadius = d(if (p.skin == Skin.LCARS) 26 else 8).toFloat() }; orientation = LinearLayout.VERTICAL; setPadding(d(18), d(16), d(18), d(16)) }
         frame.addView(Say(a, title, 26f, p.o, true, 3)); if (about.isNotEmpty()) frame.addView(ScrollView(a).apply { addView(Say(a, about, 17f, p.p, lines = 200, upper = false).apply { setLineSpacing(0f, 1.15f) }) }, frame.lay(-1, -2, if (about.length > 300) 1f else 0f, top = d(10)))
         frame.addView(ScrollView(a).apply { addView(list) }, frame.lay(-1, -2, if (about.length > 300) 0f else 1f, top = d(12)))
-        val out = Board(a); val m = a.resources.displayMetrics; val w = minOf(m.widthPixels - d(24), d(520)); out.addView(frame, android.widget.FrameLayout.LayoutParams(w, -2, Gravity.CENTER).apply { topMargin = d(12); bottomMargin = d(12) }); out.fitsSystemWindows = true; out.setOnClickListener { cancel() }; frame.isClickable = true; setContentView(out) }
+        val out = Board(a); val m = a.resources.displayMetrics; val w = minOf(m.widthPixels - d(24), maxOf(d(520), (m.widthPixels * .5f).toInt()).coerceAtMost((560 * m.density).toInt())); out.addView(frame, android.widget.FrameLayout.LayoutParams(w, -2, Gravity.CENTER).apply { topMargin = d(12); bottomMargin = d(12) }); out.fitsSystemWindows = true; out.setOnClickListener { cancel() }; frame.isClickable = true; setContentView(out) }
     /** A line to type in. */
     fun ask(hint: String, text: String = "", secret: Boolean = false, web: Boolean = false): EditText = input(a, p, hint).also { it.setText(text); if (web) it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI; if (secret) it.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; list.addView(it, list.lay(-1, a.dp(50), top = a.dp(6))); val at = list.childCount; it.setOnEditorActionListener { _, n, k -> if ((n == EditorInfo.IME_ACTION_DONE || k?.action == android.view.KeyEvent.ACTION_DOWN) && list.getChildAt(at) is Key) { list.getChildAt(at).performClick(); true } else false }; if (field == null) field = it }
     fun key(s: String, color: Int = p.pills[n % p.pills.size], stay: Boolean = false, press: () -> Unit = {}): Panel { n++; list.addView(Key(a, s, 19f, color, true) { (a as? HomeActivity)?.beep("key"); if (!stay) dismiss(); press() }.apply { maxLines = 2 }, list.lay(-1, -2, top = a.dp(7)).apply { }); list.getChildAt(list.childCount - 1).minimumHeight = a.dp(48); return this }
@@ -61,5 +65,5 @@ class Row(val text: String, val sub: String = "", val color: Int = 0, val head: 
 }
 /** Closes the keyboard. */
 fun Activity.quiet(v: View) { (getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).hideSoftInputFromWindow(v.windowToken, 0) }
-fun input(a: Activity, p: Palette, hintText: String) = EditText(a).apply { typeface = Faces.of(a, hintText, false); setTextColor(p.p); setHintTextColor(p.s); hint = hintText; textSize = 19f; setSingleLine(); imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_FULLSCREEN; inputType = InputType.TYPE_CLASS_TEXT
-    background = GradientDrawable().apply { setStroke(a.dp(3), p.s); cornerRadius = 999f }; setPadding(a.dp(20), 0, a.dp(20), 0) }
+fun input(a: Activity, p: Palette, hintText: String) = EditText(a).apply { typeface = Faces.of(a, hintText, false); setTextColor(p.p); setHintTextColor(p.s); hint = hintText; setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, a.dp(19).toFloat()); setSingleLine(); imeOptions = EditorInfo.IME_ACTION_DONE or EditorInfo.IME_FLAG_NO_FULLSCREEN; inputType = InputType.TYPE_CLASS_TEXT
+    background = GradientDrawable().apply { setStroke(a.dp(3), p.s); cornerRadius = if (p.skin == Skin.LCARS) 999f else a.dp(5).toFloat() }; setPadding(a.dp(20), 0, a.dp(20), 0) }

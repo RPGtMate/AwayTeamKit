@@ -421,5 +421,18 @@
 "NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "NIE OTWARTO: TRWA TWORZENIE POSTACI. NAJPIERW DOTKNIJ PRZYCISKU „POSTACIE”.",
 "The page cannot be opened.": "Nie można otworzyć strony.",
 "The character creator needs Android System WebView %s or newer. Update it in the app store.": "Kreator postaci wymaga Android System WebView %s lub nowszej wersji. Zaktualizuj go w sklepie z aplikacjami.",
-"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "PROSZĘ WŁĄCZYĆ LOKALIZACJĘ: ANDROID WYMAGA JEJ DO WYKRYWANIA CZUJNIKÓW"
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "PROSZĘ WŁĄCZYĆ LOKALIZACJĘ: ANDROID WYMAGA JEJ DO WYKRYWANIA CZUJNIKÓW",
+"THE OTHER APP DID NOT ANSWER": "DRUGA APLIKACJA NIE ODPOWIEDZIAŁA",
+"THE SAME BRIGHTNESS": "TA SAMA JASNOŚĆ",
+"THE SAME ERA": "TA SAMA EPOKA",
+"THE SAME LANGUAGE": "TEN SAM JĘZYK",
+"THE SAME SOUND SWITCH": "WSPÓLNY PRZEŁĄCZNIK DŹWIĘKU",
+"To have a Home screen in the look of a PADD, install PADDLauncher:": "Aby mieć ekran główny w stylu PADD, zainstaluj PADDLauncher:",
+"Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?": "Obie aplikacje mogą działać jak jedna: te same ustawienia i niezauważalne przejście między nimi. Które ustawienia mają być wspólne?",
+"THESE": "TE USTAWIENIA",
+"THOSE OF THE LAUNCHER": "USTAWIENIA LAUNCHERA",
+"ONE WITH THE LAUNCHER": "WSPÓLNIE Z LAUNCHEREM",
+"JOINED": "POŁĄCZONO",
+"MOBILE": "KOMÓRKOWY",
+"ONLINE": "ONLINE"
 }

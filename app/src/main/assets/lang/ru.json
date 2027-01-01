@@ -421,5 +421,18 @@
 "NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "НЕ ОТКРЫТО: ИДЁТ СОЗДАНИЕ ПЕРСОНАЖА. СНАЧАЛА НАЖМИТЕ «ПЕРСОНАЖИ».",
 "The page cannot be opened.": "Не удаётся открыть страницу.",
 "The character creator needs Android System WebView %s or newer. Update it in the app store.": "Для редактора персонажей нужен Android System WebView %s или новее. Обновите его в магазине приложений.",
-"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ВКЛЮЧИТЕ ГЕОЛОКАЦИЮ: ОНА НУЖНА ANDROID ДЛЯ ПОИСКА ДАТЧИКОВ"
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ВКЛЮЧИТЕ ГЕОЛОКАЦИЮ: ОНА НУЖНА ANDROID ДЛЯ ПОИСКА ДАТЧИКОВ",
+"THE OTHER APP DID NOT ANSWER": "ДРУГОЕ ПРИЛОЖЕНИЕ НЕ ОТВЕТИЛО",
+"THE SAME BRIGHTNESS": "ОБЩАЯ ЯРКОСТЬ",
+"THE SAME ERA": "ОБЩАЯ ЭПОХА",
+"THE SAME LANGUAGE": "ОБЩИЙ ЯЗЫК",
+"THE SAME SOUND SWITCH": "ОБЩИЙ ПЕРЕКЛЮЧАТЕЛЬ ЗВУКА",
+"To have a Home screen in the look of a PADD, install PADDLauncher:": "Чтобы главный экран выглядел как PADD, установите PADDLauncher:",
+"Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?": "Оба приложения могут работать как одно: общие настройки и незаметный переход между ними. Чьи настройки использовать для обоих?",
+"THESE": "ЭТИ",
+"THOSE OF THE LAUNCHER": "НАСТРОЙКИ ЛАУНЧЕРА",
+"ONE WITH THE LAUNCHER": "ОБЪЕДИНЕНИЕ С ЛАУНЧЕРОМ",
+"JOINED": "ОБЪЕДИНЕНО",
+"MOBILE": "МОБИЛЬНЫЙ",
+"ONLINE": "В СЕТИ"
 }

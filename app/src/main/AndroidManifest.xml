@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- For updates from the releases of the project, each one confirmed by the owner. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- For the upper row that PADDLauncher and this app show together. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The owner's own values, only read: Health Connect, and a heart rate sensor over Bluetooth. -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
@@ -64,6 +66,7 @@
             <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE" /><category android:name="android.intent.category.HEALTH_PERMISSIONS" /></intent-filter>
         </activity-alias>
         <provider android:name=".Share" android:authorities="${applicationId}.sounds" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />
+        <provider android:name=".JointProvider" android:authorities="${applicationId}.joint" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.files" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>

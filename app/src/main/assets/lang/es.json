@@ -421,5 +421,18 @@
 "NOT OPENED: A CHARACTER IS BEING MADE. PRESS ROSTER FIRST.": "NO SE HA ABIERTO: ESTÁS CREANDO UN PERSONAJE. TOCA PRIMERO «PERSONAJES».",
 "The page cannot be opened.": "No se puede abrir la página.",
 "The character creator needs Android System WebView %s or newer. Update it in the app store.": "El creador de personajes requiere Android System WebView %s o una versión posterior. Actualícelo en la tienda de aplicaciones.",
-"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ACTIVE LA UBICACIÓN: ANDROID LA NECESITA PARA BUSCAR SENSORES"
+"TURN ON LOCATION: ANDROID NEEDS IT TO FIND SENSORS": "ACTIVE LA UBICACIÓN: ANDROID LA NECESITA PARA BUSCAR SENSORES",
+"THE OTHER APP DID NOT ANSWER": "LA OTRA APLICACIÓN NO HA RESPONDIDO",
+"THE SAME BRIGHTNESS": "EL MISMO BRILLO",
+"THE SAME ERA": "LA MISMA ÉPOCA",
+"THE SAME LANGUAGE": "EL MISMO IDIOMA",
+"THE SAME SOUND SWITCH": "EL MISMO INTERRUPTOR DE SONIDO",
+"To have a Home screen in the look of a PADD, install PADDLauncher:": "Para tener una pantalla de Inicio con el aspecto de un PADD, instala PADDLauncher:",
+"Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?": "Las dos aplicaciones pueden funcionar como una sola: los mismos ajustes y ningún cambio visible al pasar de una a otra. ¿Qué ajustes deben usar ambas?",
+"THESE": "ESTOS",
+"THOSE OF THE LAUNCHER": "LOS DEL LANZADOR",
+"ONE WITH THE LAUNCHER": "INTEGRADA CON EL LANZADOR",
+"JOINED": "INTEGRADAS",
+"MOBILE": "MÓVIL",
+"ONLINE": "EN LÍNEA"
 }

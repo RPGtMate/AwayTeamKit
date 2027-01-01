@@ -41,6 +41,12 @@ class Catalog(private val context: Context, private val changed: () -> Unit) {
     private fun place(key: String): Pair<ComponentName, UserHandle>? { val c = ComponentName.unflattenFromString(key.substringBeforeLast('#')) ?: return null; val u = users.getUserForSerialNumber(key.substringAfterLast('#').toLongOrNull() ?: return null) ?: return null; return c to u }
     fun open(key: String): Boolean = runCatching { val (c, u) = place(key)!!; apps.startMainActivity(c, u, null, null) }.isSuccess
     fun about(key: String): Boolean = runCatching { val (c, u) = place(key)!!; apps.startAppDetailsActivity(c, u, null, null) }.isSuccess
+    /** Apps by what they are for: what they say themselves (Android 8 or newer), and the kinds of app that Android knows by an intent. */
+    fun kinds(): Map<String, List<String>> { val out = linkedMapOf<String, MutableList<String>>(); val pm = context.packageManager; val done = HashSet<String>(); fun put(n: String, e: Entry) { if (done.add(e.key)) out.getOrPut(n) { mutableListOf() } += e.key }
+        for (e in all) { val i = runCatching { e.info.applicationInfo }.getOrNull() ?: continue; @Suppress("DEPRECATION") val game = i.flags and android.content.pm.ApplicationInfo.FLAG_IS_GAME != 0
+            val n = if (game) "GAMES" else if (android.os.Build.VERSION.SDK_INT < 26) null else when (i.category) { 0 -> "GAMES"; 1 -> "MUSIC AND SOUND"; 2 -> "VIDEO"; 3 -> "PICTURES"; 4 -> "MESSAGES"; 5 -> "NEWS"; 6 -> "MAPS"; 7 -> "WORK TOOLS"; else -> null }; if (n != null) put(n, e) }
+        for ((n, c) in listOf("MUSIC AND SOUND" to "MUSIC", "PICTURES" to "GALLERY", "MAPS" to "MAPS", "MESSAGES" to "MESSAGING", "MESSAGES" to "EMAIL", "MESSAGES" to "CONTACTS", "WORK TOOLS" to "CALENDAR", "WORK TOOLS" to "CALCULATOR")) for (r in runCatching { pm.queryIntentActivities(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory("android.intent.category.APP_$c"), 0) }.getOrDefault(emptyList())) all.filter { it.pack == r.activityInfo.packageName }.forEach { put(n, it) }
+        return out }
     /** From the store of ready pictures, or later through [then]. */
     fun icon(e: Entry, size: Int, then: (Bitmap) -> Unit) { icons.get(e.key)?.let { return then(it) }
         if (!worker.isShutdown) worker.execute { val b = runCatching { val d = e.info.getBadgedIcon(0); Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { d.setBounds(0, 0, size, size); d.draw(Canvas(it)) } }.getOrNull() ?: return@execute; icons.put(e.key, b); main.post { then(b) } } }

@@ -19,7 +19,7 @@ kotlin {
     sourceSets.main { kotlin.srcDirs("src/shim", "src/main", "../app/src/main/kotlin", "../shared/kotlin"); kotlin.srcDir(config) }
 }
 // These have a version of their own in src/main.
-val android = listOf("MainActivity.kt", "Health.kt", "Sound.kt", "Decode.kt", "Updater.kt", "Hold.kt", "Tree.kt", "Old.kt", "Trust.kt", "Share.kt", "Fetch.kt")
+val android = listOf("MainActivity.kt", "Health.kt", "Sound.kt", "Decode.kt", "Updater.kt", "Hold.kt", "Tree.kt", "Old.kt", "Trust.kt", "Share.kt", "Joint.kt", "Roof.kt", "Fetch.kt")
 tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> { val phone = file("../app/src/main/kotlin").path; val common = file("../shared/kotlin").path; exclude { (it.file.path.startsWith(phone) || it.file.path.startsWith(common)) && it.name in android } }
 // A folder in a jar cannot be listed: the list goes along.
 val assets by tasks.registering(Sync::class) { from("../app/src/main/assets") { into("assets") }; from("../shared/assets") { into("assets") }; from("../shared/res/font") { into("font") }; from("legal") { into("assets/legal") }; into(layout.buildDirectory.dir("generated/assets"))

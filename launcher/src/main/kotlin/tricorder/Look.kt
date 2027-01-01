@@ -20,30 +20,37 @@ import android.widget.FrameLayout
 import android.widget.TextView
 import java.io.File
 
-/** Colours of one era of LCARS: orange, lilac, blue, sand, red, light blue, yellow. */
-class Palette(vararg c: Long) { private val all = c.map { it.toInt() }; val o = all[0]; val l = all[1]; val b = all[2]; val p = all[3]; val r = all[4]; val s = all[5]; val y = all[6]; val pills = listOf(o, l, b, p, s, y); val dim = 0xFF443355.toInt() }
-val PALETTES = mapOf(
-    Era.TNG to Palette(0xFFFF9900, 0xFFCC99CC, 0xFF9999FF, 0xFFFFCC99, 0xFFCC6666, 0xFF99CCFF, 0xFFFFCC66),
-    Era.DS9 to Palette(0xFFD9A441, 0xFF7FA69B, 0xFF8FB8C9, 0xFFE9DDBB, 0xFFC46A3C, 0xFF8FB8C9, 0xFFE8BD63),
-    Era.VOY to Palette(0xFFF1B65A, 0xFFB9A3E3, 0xFF7E9DF0, 0xFFDCE4FF, 0xFFD0706A, 0xFF6FC3D8, 0xFFAEC3FF),
-    Era.FILM to Palette(0xFF5C93C4, 0xFF9DBAD1, 0xFF6F95BD, 0xFFD5E6F2, 0xFFC4574F, 0xFFB7C8D6, 0xFF9CD0F5))
+/** Colours of one era: orange, lilac, blue, sand, red, light blue, yellow. [skin]: what its keys are made of; [back]: the picture on its monitor. */
+class Palette(vararg c: Long, val skin: Skin = Skin.LCARS, val back: Int = Color.BLACK) { private val all = c.map { it.toInt() }; val o = all[0]; val l = all[1]; val b = all[2]; val p = all[3]; val r = all[4]; val s = all[5]; val y = all[6]; val pills = listOf(o, l, b, p, s, y); val dim = 0xFF443355.toInt() }
+val PALETTES = PANELS.mapValues { Palette(*it.value) } + mapOf(
+    // Before the panels: the colours of the consoles in AwayTeamKit.
+    Era.ENT to Palette(0xFF7EC3F2, 0xFFF3D36B, 0xFFBFD3E6, 0xFFE6EEF5, 0xFFF08A72, 0xFFBFD3E6, 0xFFD9ECFF, skin = Skin.NX, back = 0xFF0A1030.toInt()),
+    Era.SNW to Palette(0xFFF4A94A, 0xFF5CD3E4, 0xFFD9DEE1, 0xFFF3E9DA, 0xFFE2574A, 0xFF5CD3E4, 0xFFFFC777, skin = Skin.SNW, back = 0xFF05080B.toInt()),
+    Era.TOS to Palette(0xFFFFC43A, 0xFF5FCF74, 0xFF5AAEFF, 0xFFEFE9DC, 0xFFFF7A3C, 0xFF9CCBFF, 0xFFFFE08A, skin = Skin.TOS, back = 0xFF0B1016.toInt()))
 
 /** The fonts lie among the resources; before Android 8 those cannot be read as a font, so they are copied once. */
 object Faces { private val made = HashMap<Int, Typeface>()
     private fun face(c: Context, id: Int): Typeface = made.getOrPut(id) { runCatching { val f = File(c.cacheDir, "font$id-${BuildConfig.VERSION_CODE}"); if (!f.exists()) { val t = File(f.path + ".new"); c.resources.openRawResource(id).use { a -> t.outputStream().use { a.copyTo(it) } }; t.renameTo(f) }; Typeface.createFromFile(f) }.getOrDefault(Typeface.DEFAULT_BOLD) }
     fun of(c: Context, s: CharSequence, bold: Boolean): Typeface = when { s.any { it in '\u0400'..'\u052F' } -> face(c, if (bold) R.font.cyrillic_bold else R.font.cyrillic); s.any { it > '\u02FF' && it.isLetter() } -> if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT; else -> face(c, if (bold) R.font.antonio_bold else R.font.antonio) } }
 
-fun Context.dp(x: Number) = Math.round(x.toFloat() * resources.displayMetrics.density)
-fun shape(c: Int, left: Float, right: Float): Drawable { fun one(k: Int) = GradientDrawable().apply { setColor(k); cornerRadii = floatArrayOf(left, left, right, right, right, right, left, left) }
+/** The size that the user has chosen, and that of the view; every measure goes through it. */
+var zoom = 1f
+val Context.unit get() = resources.displayMetrics.density * zoom
+fun Context.dp(x: Number) = Math.round(x.toFloat() * unit)
+/** In the consoles a key has the form that its time gave it, whatever [left] and [right] ask for. */
+fun Context.shape(c: Int, left: Float, right: Float): Drawable { val now = skin; val d = unit; fun one(k: Int): Drawable = if (now != Skin.LCARS) Cap(k, now, d) else GradientDrawable().apply { setColor(k); cornerRadii = floatArrayOf(left, left, right, right, right, right, left, left) }
     return StateListDrawable().apply { addState(intArrayOf(android.R.attr.state_pressed), one(Color.WHITE)); addState(intArrayOf(android.R.attr.state_focused), one(Color.WHITE)); addState(intArrayOf(), one(c)) } }
 
 /** A text in the letters of a PADD. [size] in dp, because the panel has a fixed size; the setting of the device for large letters still counts, up to a limit. */
-@SuppressLint("ViewConstructor", "AppCompatCustomView") open class Say(c: Context, s: CharSequence, size: Float, color: Int, private val bold: Boolean = false, lines: Int = 1, upper: Boolean = true) : TextView(c) {
+@SuppressLint("ViewConstructor", "AppCompatCustomView") open class Say(c: Context, s: CharSequence, size: Float, color: Int, private val bold: Boolean = false, lines: Int = 1, private val upper: Boolean = true) : TextView(c) {
     init { includeFontPadding = false; setTextColor(color); setTextSize(TypedValue.COMPLEX_UNIT_PX, c.dp(size) * c.resources.configuration.fontScale.coerceIn(1f, 1.25f)); maxLines = lines; ellipsize = TextUtils.TruncateAt.END; isAllCaps = upper; gravity = Gravity.START or Gravity.CENTER_VERTICAL; put(s) }
+    private val full = textSize; /** How much smaller the letters may get, so that the text is not cut off. */ var least = 1f
+    override fun onMeasure(w: Int, h: Int) { if (least < 1f && MeasureSpec.getMode(w) != MeasureSpec.UNSPECIFIED) { val room = MeasureSpec.getSize(w) - paddingLeft - paddingRight; val s = if (upper) text.toString().uppercase() else text.toString(); paint.textSize = full; val need = if (maxLines > 1) s.split(' ').maxOf { paint.measureText(it) } else paint.measureText(s)
+        val to = full * (room / (need + 1)).coerceIn(least, 1f); setTextSize(TypedValue.COMPLEX_UNIT_PX, to + .01f); setTextSize(TypedValue.COMPLEX_UNIT_PX, to) }; super.onMeasure(w, h) }
     fun put(s: CharSequence) { if (s.toString() != text.toString() || typeface == null) { typeface = Faces.of(context, s, bold); text = s } } }
 /** A key: a coloured piece with black letters at its lower right, or a pill. */
 @SuppressLint("ViewConstructor") class Key(c: Context, s: CharSequence, size: Float, color: Int, pill: Boolean = false, left: Boolean = pill, right: Boolean = pill, press: (() -> Unit)? = null) : Say(c, s, size, Color.BLACK, true) {
-    init { background = shape(color, if (left) 999f else 0f, if (right) 999f else 0f); gravity = Gravity.END or if (pill || left || right) Gravity.CENTER_VERTICAL else Gravity.BOTTOM
+    init { least = .5f; background = c.shape(color, if (left) 999f else 0f, if (right) 999f else 0f); gravity = if (skin != Skin.LCARS) Gravity.CENTER else Gravity.END or if (pill || left || right) Gravity.CENTER_VERTICAL else Gravity.BOTTOM
         setPadding(c.dp(if (left) 14 else 6), c.dp(4), c.dp(if (right) 18 else 7), c.dp(4)); if (press != null) { isFocusable = true; setOnClickListener { press() } } else importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } }
 /** The corner of a frame: a bar that runs into the column of keys. [up]: the bar is at the top. */
 @SuppressLint("ViewConstructor") class Elbow(c: Context, private val side: Int, private val bar: Int, color: Int, private val up: Boolean) : View(c) {

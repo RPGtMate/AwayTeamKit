@@ -61,6 +61,9 @@ private val NARROW = FontFamily(android.graphics.Typeface.create("sans-serif-con
 /** Antonio has Latin letters only. */
 private fun face(s: String) = if (latin(s)) ANTONIO else if (cyrillic(s)) CYRILLIC else NARROW
 
+/** The state of the other app, PADDLauncher, on this device; [shares]: the settings that both follow. */
+data class Twin(val here: Boolean, val joined: Boolean, val shares: Set<String>)
+const val PROJECT = "https://github.com/RPGtMate/AwayTeamKit"
 /** What the PADD keeps while it is out of sight. */
 class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, val folder: Folder, val pickFile: () -> Unit, val pickFolder: () -> Unit, val askHealth: () -> Unit, val askSensor: () -> Unit, val backUp: () -> Unit, val restore: () -> Unit, context: android.content.Context) {
     val prefs = context.getSharedPreferences("padd", 0); val pages = File(context.filesDir, "pages")
@@ -68,6 +71,12 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     var sounds by mutableStateOf(false); var pickSound: (String?) -> Unit = { }
     /** The translation workbench is on this device. */
     var workbench by mutableStateOf(false); /** What it wants to see. */ var ask by mutableStateOf<Spot?>(null)
+    /** null where there is no such app, as on a Mac. */
+    var twin by mutableStateOf<Twin?>(null); var join: (Boolean) -> Unit = { }; var part: () -> Unit = { }; var share: (String) -> Unit = { }; var leave: () -> Unit = { }
+    /** The upper row of the launcher, when it has one of its own. */
+    var roof by mutableStateOf<(@Composable (Look) -> Unit)?>(null)
+    /** Opened from the launcher; going back leads there again. */
+    var guest by mutableStateOf(false)
     var status by mutableStateOf(""); var wide by mutableStateOf(false); var light by mutableIntStateOf(prefs.getInt("light", LIGHTS - 1)); private set; var alert by mutableStateOf<Alert?>(null)
     private var web1 by mutableStateOf(false); private var crew1 by mutableStateOf(false); private val narrow = context.resources.configuration.smallestScreenWidthDp < 600
     /** On a phone a page gets the whole width. */
@@ -83,14 +92,19 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     fun useTree(u: Uri) { tree = u; path.clear(); prefs.edit().putString("tree", u.toString()).apply() }
 }
 
-private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SCANS", "SETUP")
+val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SCANS", "SETUP")
+/** Joined with the launcher, HOME is its first page, and the one of the PADD comes after it. */
+private const val LEAVE = "LAUNCHER"
+fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { LEAVE -> "HOME"; "HOME" -> "PADD"; else -> p })
 
 @Composable fun Padd(m: Model, d: Desk) {
-    val plain = LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
+    val joined = d.twin?.joined == true; val panel = PANELS[m.era]?.takeIf { joined }?.map { Color(it) } // the colours of the launcher: orange, lilac, blue, sand, red, light blue, yellow
+    val plain = panel?.let { f -> Look(f[0], f[1], f[2], f[5], f[0], f[3]) } ?: LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
     LaunchedEffect(m.era) { if (d.alert != null && d.alert !in alertsOf(m.era)) d.alert = null }
     DisposableEffect(d.alert, m.era) { val sounds = d.alert?.let(m::siren) ?: false; onDispose { if (sounds) m.silence() } }
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
-    fun go(p: String) { m.tone("open"); m.page = p }
+    val pages = if (d.twin?.joined == true) listOf(LEAVE) + PAGES else PAGES
+    fun go(p: String) { m.tone("open"); if (p == LEAVE) d.leave() else m.page = p }
     // Coming back to a page that is still open.
     LaunchedEffect(m.page) { if (m.page == "WEB" && d.browsing || m.page == "CREW" && d.creating) d.widen() }
     BackHandler {
@@ -101,26 +115,29 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
             m.page == "NOTES" && d.note != null -> d.note = null
             m.page == "READER" && d.reading != null -> d.reading = null
             m.page == "READER" && d.path.isNotEmpty() -> d.path.removeAt(d.path.size - 1)
+            d.guest -> { m.tone("off"); d.leave() }
             m.page != "HOME" -> m.page = "HOME"
+            d.twin?.joined == true -> { m.tone("off"); d.leave() }
             else -> { m.tone("off"); m.view = View.DEVICE }
         }
     }
     CompositionLocalProvider(LocalLook provides look) {
-        Column(Modifier.fillMaxSize().background(if (look.skin == Skin.LCARS) Color.Black else mix(look.skin.hull, Color.Black, .45f)).pulse(d.alert, m.calm).safeDrawingPadding().imePadding().padding(6.dp)) {
+        Column(Modifier.fillMaxSize().background(if (look.skin == Skin.LCARS) Color.Black else mix(look.skin.hull, Color.Black, .45f)).pulse(d.alert, m.calm).then(if (d.roof == null) Modifier.safeDrawingPadding() else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))).imePadding()) {
+            d.roof?.invoke(look); Column(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
             val page: @Composable (Modifier) -> Unit = { mod -> Box(mod.clipToBounds0()) { Page(m, d, ::go) } }
             if (d.wide) { page(Modifier.weight(1f).fillMaxWidth()); Row(Modifier.height(34.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("PANELS", look.a, Modifier.width(110.dp).fillMaxHeight()) { m.tone("key"); d.wide = false }; Bar(look.b, Modifier.weight(1f)) } }
-            else if (look.skin != Skin.LCARS) Console(m, d, look, PAGES, ::go, page)
+            else if (look.skin != Skin.LCARS) Console(m, d, look, pages, ::go, page)
             else {
-                val rail = 92.dp; val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480
-                Elbow(look.a, rail, true, Modifier.fillMaxWidth().height(58.dp)) { Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
+                val rail = if (joined) 82.dp else 92.dp; val frame = panel.takeIf { d.alert == null }; val elbow = if (joined && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480) 72.dp else 58.dp; val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480
+                Elbow(frame?.get(1) ?: look.a, rail, true, Modifier.fillMaxWidth().height(elbow)) { Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
                 Row(Modifier.weight(1f).padding(vertical = 5.dp)) {
                     Column(Modifier.width(rail).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        PAGES.forEachIndexed { i, p -> Box(Modifier.fillMaxWidth().weight(1f).background(if (m.page == p) Color.White else listOf(look.b, look.c, look.d, look.a)[i % 4]).button(t(p)) { go(p) }.padding(horizontal = 7.dp), if (tall) Alignment.BottomEnd else Alignment.CenterEnd) { val w = t(p); Say(w, (if (w.length > 11) 11 else if (tall) 15 else 13).sp, Color.Black, bold = true) } }
-                        Box(Modifier.fillMaxWidth().weight(.7f).background(look.c))
+                        pages.forEachIndexed { i, p -> Box(Modifier.fillMaxWidth().weight(1f).background(if (m.page == p) Color.White else frame?.let { f -> f[listOf(0, 2, 3, 1, 5, 6)[i % 6]] } ?: listOf(look.b, look.c, look.d, look.a)[i % 4]).button(title(d, p)) { go(p) }.padding(horizontal = 7.dp), if (tall) Alignment.BottomEnd else Alignment.CenterEnd) { val w = title(d, p); Say(w, (if (w.length > 11) 11 else if (tall) 15 else 13).sp, Color.Black, bold = true) } }
+                        Box(Modifier.fillMaxWidth().weight(.7f).background(frame?.get(1) ?: look.c))
                     }
                     page(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 2.dp, end = 2.dp))
                 }
-                Elbow(look.c, rail, false, Modifier.fillMaxWidth().height(58.dp)) {
+                Elbow(frame?.get(0) ?: look.c, rail, false, Modifier.fillMaxWidth().height(elbow)) {
                     Row(Modifier.align(Alignment.TopEnd).padding(start = rail + 10.dp).widthIn(max = 420.dp).height(32.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Pill("WIDE", look.b, Modifier.weight(.7f).fillMaxHeight()) { m.tone("key"); d.wide = true }
                         alertKeys(m.era, d.alert).forEach { a -> val on = d.alert == a; Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } }
@@ -129,6 +146,7 @@ private val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SC
                 }
             }
             if (d.status.isNotEmpty()) Say(t(d.status), 14.sp, look.title, Modifier.padding(4.dp))
+            }
         }
     }
 }
@@ -304,6 +322,12 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
         Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
         Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { m.choose(e) })
+        d.twin?.let { w -> // one place: how to get the other app, or, once it is here, how the two work together
+            Say("PADDLAUNCHER", 18.sp, l.title, Modifier.padding(top = 8.dp))
+            if (!w.here) { Say(t("To have a Home screen in the look of a PADD, install PADDLauncher:"), 14.sp, l.b, lines = 4); Site(m, "PADDLauncher", PROJECT) }
+            else if (!w.joined) { Say(t("Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?"), 14.sp, l.b, lines = 6)
+                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("THESE", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.join(false) }; Pill("THOSE OF THE LAUNCHER", l.d, Modifier.weight(1.6f).fillMaxHeight()) { m.tone("key"); d.join(true) } } }
+            else { Switch("ONE WITH THE LAUNCHER", true) { d.part() }; for ((k, n) in listOf("era" to "THE SAME ERA", "sound" to "THE SAME SOUND SWITCH", "language" to "THE SAME LANGUAGE", "light" to "THE SAME BRIGHTNESS")) Switch(n, k in w.shares) { d.share(k) } } }
         Say(t("TRICORDER"), 18.sp, l.title, Modifier.padding(top = 8.dp)); for (k in Mark.BY_YEAR) Item(k.full, (if (m.mark == k) t("ACTIVE") + "  ·  " else "") + t(k.seen), if (m.mark == k) l.title else l.c, { m.tone("ok"); m.take(k) }, own = true)
         Switch("SOUND", !m.muted) { m.flipMute() }; if (m.sound.hasOriginal) Switch("SOUND SET", m.original, "LOADED", "SYNTH") { m.flipOriginal() }
         Pill("LOAD SOUNDS", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); d.sounds = true }

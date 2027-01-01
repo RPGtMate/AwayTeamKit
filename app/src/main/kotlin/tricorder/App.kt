@@ -27,7 +27,7 @@ import java.io.OutputStream
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { when (m.view) {
         View.PADD -> Padd(m, d)
         View.FULL -> { BackHandler { m.view = View.DEVICE }; FullScreen(m) }
-        View.DEVICE -> Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).safeDrawingPadding().padding(4.dp)) {
+        View.DEVICE -> { BackHandler(d.guest) { m.tone("off"); d.leave() }; Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).safeDrawingPadding().padding(4.dp)) {
             Device(m, Modifier.weight(1f).fillMaxWidth())
             val pen = rememberPen()
             Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,7 +39,7 @@ import java.io.OutputStream
                 PlainKey("KIND", t(if (m.medical) "MEDICAL" else "SCIENCE"), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(!m.medical) }
                 PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
             }
-        }
+        } }
     }; if (d.legal) Legal(d.page) { d.legal = false }; if (d.sounds) Sounds(m, d) { d.sounds = false }; if (u.offer != null) UpdateOffer(u) else if (!d.sounds) { SoundsOffer(m.sound.store); SourcesNotice(m.sound.store) } else SourcesNotice(m.sound.store)
         if (m.view != View.PADD && !d.sounds && d.status.isNotEmpty()) { // the PADD and the list of sounds show it themselves
             LaunchedEffect(d.status) { kotlinx.coroutines.delay(6000); d.status = "" }
