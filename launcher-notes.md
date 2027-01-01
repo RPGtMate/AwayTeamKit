@@ -1,6 +1,4 @@
 Fixed:
-• Long names on the keys are no longer cut off.
+• In the Enterprise era, STARDATE showed the ordinary date. Now it shows a stardate.
 New:
-• Pull the setup page down to check for updates.
-• The app also checks when you come back to it, at most every six hours. If you do not want an update now, choose: remind me later, or skip this version.
-• Permissions: ALLOW ALL asks for every missing one in one go.
+• DATE can be chosen as a small readout on the home screen (press a readout to change it). The large line under the clock then shows the stardate.
