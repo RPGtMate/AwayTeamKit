@@ -1,0 +1,1 @@
+<resources><!-- Android 5 and 6 have no way to change the lock screen; there this app can lay a page of its own in front of it. --><bool name="page">true</bool></resources>

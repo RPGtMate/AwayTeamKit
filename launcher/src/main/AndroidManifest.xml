@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Used only when the lock screen wallpaper is switched on in the setup. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Android 5 and 6: the page in front of the lock screen, when it is switched on, comes back after a start of the device. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" android:maxSdkVersion="23" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="org.tasks.permission.READ_TASKS" />
     <uses-permission android:name="org.tasks.permission.WRITE_TASKS" />
@@ -35,6 +37,9 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <activity android:name=".LockActivity" android:enabled="@bool/page" android:exported="false" android:launchMode="singleInstance" android:taskAffinity="org.handscanner.padd.lock" android:excludeFromRecents="true" android:noHistory="false" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
+        <service android:name=".LockWatch" android:enabled="@bool/page" android:exported="false" />
+        <receiver android:name=".LockStart" android:enabled="@bool/page" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
         <service android:name=".PaddWallpaper" android:exported="true" android:label="PADD" android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter><meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
         </service>

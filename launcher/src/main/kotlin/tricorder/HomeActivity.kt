@@ -28,6 +28,8 @@ class Settings(c: Context) { private val p = c.getSharedPreferences("padd", 0)
     var frame: Frame get() = Frame.entries.firstOrNull { it.name == p.getString("frame", "") } ?: Frame.AUTO; set(v) = p.edit().putString("frame", v.name).apply()
     var size: Int get() = p.getInt("size", 100).coerceIn(SIZES.first(), SIZES.last()); set(v) = p.edit().putInt("size", v).apply()
     var light: Int get() = p.getInt("light", LIGHTS - 1).coerceIn(0, LIGHTS - 1); set(v) = p.edit().putInt("light", v).apply()
+    /** How loud the sounds of the app are, in tenths. The ear hears half the power as little less, so the steps are squared. */
+    var loud: Int get() = p.getInt("loud", 10).coerceIn(1, 10); set(v) = p.edit().putInt("loud", v).apply()
     var language: String get() = p.getString("language", "")!!; set(v) = p.edit().putString("language", v).apply()
     var readouts: List<Readout> get() = p.getString("readouts", "")!!.split(',').mapNotNull { n -> Readout.entries.firstOrNull { it.name == n } }.takeIf { it.size == 4 } ?: listOf(Readout.POWER, Readout.LINK, Readout.ALARM, Readout.STARDATE); set(v) = p.edit().putString("readouts", v.joinToString(",") { it.name }).apply()
     /** The three fields of the upper row above the home screen: see [upper]. */
@@ -53,7 +55,7 @@ class Settings(c: Context) { private val p = c.getSharedPreferences("padd", 0)
 }
 
 class HomeActivity : Activity() {
-    lateinit var set: Settings; lateinit var catalog: Catalog; lateinit var layout: Layout; lateinit var cloud: Cloud; lateinit var local: Local; private lateinit var beeps: Beeps; private lateinit var fetch: Fetch
+    lateinit var set: Settings; lateinit var catalog: Catalog; lateinit var layout: Layout; lateinit var cloud: Cloud; lateinit var local: Local; lateinit var beeps: Beeps; private set; private lateinit var fetch: Fetch
     val status by lazy { Status(this) }; var places: List<Place> = emptyList(); var here: Spot? = null; private val finder = Finder(); var part: Section? = null; private val now get() = places.firstOrNull { it.spot == here }
     /** The era of the place where the device is, or the usual one. */
     val era get() = now?.era ?: set.era; val look get() = PALETTES.getValue(era); val readouts get() = set.readouts; val big get() = resources.configuration.smallestScreenWidthDp >= 600
@@ -79,7 +81,7 @@ class HomeActivity : Activity() {
         if (SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         work({ runCatching { records.meet() }.getOrDefault(false) }) { if (it) beeps.use(era); if (records.old && set.asked != Community.STAMP) newSounds() }
         work({ cloud.kept() }) { kept = it; if (it != null) gather() }
-        if (!set.welcomed) welcome() }
+        LockWatch.tune(this); if (!set.welcomed) welcome() }
     /** Counts crashes before Android ends the app. */
     private fun watch() { if (watched) return; watched = true; val next = Thread.getDefaultUncaughtExceptionHandler(); val s = set; Thread.setDefaultUncaughtExceptionHandler { t, e -> runCatching { s.crashed() }; next?.uncaughtException(t, e) } }
     private fun insets(b: View) { if (SDK_INT >= 30) window.setDecorFitsSystemWindows(false); if (SDK_INT >= 30) b.setOnApplyWindowInsetsListener { v, i -> val x = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); v.setPadding(x.left, if (set.roof) 0 else x.top, x.right, x.bottom); WindowInsets.CONSUMED }
@@ -113,7 +115,7 @@ class HomeActivity : Activity() {
     /** In a place with an era of its own that one is changed. */
     fun era(e: Era) { now?.takeIf { it.era != null }?.let { it.era = e; set.places = places } ?: run { set.era = e }; dress(); beep("ok"); board?.build() }
     /** Colours, sounds and favourites of the place that is on. */
-    fun dress() { val n = now; skin = look.skin; val fresh = set.shown != era; set.shown = era; if (fresh && set.lock == Lock.STILL) { val e = era; work({ runCatching { if (!Wall.follow(this, e)) set.lock = Lock.OFF } }) { if (page == Page.SETUP) refresh() } }; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.use(era); tell() }
+    fun dress() { val n = now; skin = look.skin; val fresh = set.shown != era; set.shown = era; if (fresh && set.lock == Lock.STILL) { val e = era; work({ runCatching { if (!Wall.follow(this, e)) set.lock = Lock.OFF } }) { if (page == Page.SETUP) refresh() } }; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.loud = set.loud * set.loud / 100f; beeps.use(era); tell() }
     /** Whatever is changed here goes to AwayTeamKit, if it follows. */
     fun tell() { Joint.put(this, "era", era.name); Joint.put(this, "sound", if (beeps.on) "1" else "0"); Joint.put(this, "language", set.language); Joint.put(this, "light", "${set.light}"); Joint.put(this, "roof", if (set.roof) "1" else "0") }
     /** Takes over what AwayTeamKit has changed meanwhile. In a place with a setting of its own that one is changed. True if something is different now. */

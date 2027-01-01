@@ -47,7 +47,7 @@ class PaddWallpaper : WallpaperService() {
             try { (scene ?: Scene(this@PaddWallpaper, w, h, set.shown).also { scene = it }).draw(g, SystemClock.elapsedRealtime() / BEAT) } finally { runCatching { s.unlockCanvasAndPost(g) } } } }
 }
 
-enum class Lock(val title: String) { OFF("OFF"), STILL("STILL PICTURE"), MOVING("MOVING") }
+enum class Lock(val title: String) { OFF("OFF"), STILL("STILL PICTURE"), MOVING("MOVING"), PAGE("PADD PAGE") }
 
 /** The picture of the era on the lock screen. Since Android 7 that screen has a wallpaper of its own; before, both have the same. */
 object Wall {
@@ -59,7 +59,7 @@ object Wall {
     private fun own(c: Context): Boolean = runCatching { val m = WallpaperManager.getInstance(c); val mine = notes(c).getString("mark", null) ?: return@runCatching true
         mine == if (SDK_INT >= 24) m.getWallpaperId(WallpaperManager.FLAG_LOCK).toString() else if (m.wallpaperInfo != null) "" else { m.forgetLoadedWallpaper(); points((m.drawable as android.graphics.drawable.BitmapDrawable).bitmap) } }.getOrDefault(false)
     /** What is really on: the user may have turned back on Android's page, or has taken another wallpaper since. Before Android 7 that takes long to find out, and is only looked up when the picture would change. */
-    fun now(c: Context, chosen: Lock) = if (moves(c)) Lock.MOVING else if (chosen == Lock.STILL && (SDK_INT < 24 || own(c))) Lock.STILL else Lock.OFF
+    fun now(c: Context, chosen: Lock) = if (chosen == Lock.PAGE && SDK_INT < 24) chosen else if (moves(c)) Lock.MOVING else if (chosen == Lock.STILL && (SDK_INT < 24 || own(c))) Lock.STILL else Lock.OFF
     /** After the era has changed. False: there is another wallpaper now, which stays. */
     @Synchronized fun follow(c: Context, era: Era): Boolean { if (!own(c)) return false; still(c, era); return true }
     @Synchronized fun still(c: Context, era: Era) { val m = WallpaperManager.getInstance(c); if (SDK_INT >= 24 && !m.isSetWallpaperAllowed) error("not allowed")
@@ -72,13 +72,16 @@ object Wall {
 }
 
 /** What stands still is painted once; over it come the moving parts. */
-class Scene(private val c: Context, private val w: Int, private val h: Int, private val era: Era) {
+/** [page]: with room for the time and a key, see [clock] and [foot]. */
+class Scene(private val c: Context, private val w: Int, private val h: Int, private val era: Era, private val page: Boolean = false) {
     private val p = PALETTES.getValue(era); private val u = minOf(w, h) / 400f; private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private val lcars = p.skin == Skin.LCARS; private val tall = h > w
     private val seg = mutableListOf<Pair<RectF, Int>>(); private val glass: RectF; private val rows: RectF; private val lamps = mutableListOf<RectF>(); private val keys = mutableListOf<Pair<RectF, Int>>()
-    private val still: Bitmap
+    private val still: Bitmap; val clock: RectF; val foot: RectF
     init { if (lcars) { val side = if (tall) w * .17f else w * .1f; val e = 6 * u; val x = e + side + 14 * u
             glass = RectF(x, h * .36f, w - 12 * u, if (tall) h * .62f else h - 90 * u); rows = if (tall) RectF(x, h * .65f, w - 12 * u, minOf(h * .9f, h - 90 * u)) else RectF(w * .62f, h * .38f, w - 12 * u, h - 90 * u); if (!tall) glass.right = w * .58f }
         else { glass = RectF(20 * u, h * .2f, w - 20 * u, h * (if (tall) .7f else .74f)); rows = RectF(glass.left + 16 * u, glass.bottom - glass.height() * .2f, glass.right - 16 * u, glass.bottom - 10 * u) }
+        clock = if (lcars) RectF(glass.left, h * .03f, w - 12 * u, h * .31f - 26 * u) else RectF(24 * u, h * .075f, w - 24 * u, h * .175f); if (lcars && !tall) clock.left = w * .4f
+        foot = if (lcars) RectF(glass.left, h - 56 * u, w - 12 * u, h - 12 * u) else RectF(8 * u, h * .925f, w - 8 * u, h - 8 * u)
         still = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val g = Canvas(still); g.drawColor(Color.BLACK); if (lcars) frame(g) else console(g) }
 
     private fun frame(g: Canvas) { val side = if (tall) w * .17f else w * .1f; val e = 6 * u; val gap = 4 * u; val bar = 16 * u; val end = w.toFloat(); val mid = h * .31f; val eh = 64 * u; val el = e + side + w * .2f
@@ -92,9 +95,9 @@ class Scene(private val c: Context, private val w: Int, private val h: Int, priv
     private fun corner(g: Canvas, x: Float, y: Float, cw: Float, ch: Float, side: Float, bar: Float, col: Int, up: Boolean) { g.save(); g.translate(x, y); paint.color = col; if (!up) g.scale(1f, -1f, 0f, ch / 2); g.drawPath(elbow(cw, ch, side, bar), paint); g.restore() }
 
     private fun console(g: Canvas) { fun put(d: Painted, r: RectF) { d.setBounds(r.left.toInt(), r.top.toInt(), r.right.toInt(), r.bottom.toInt()); d.draw(g) }; val e = 8 * u
-        put(Plate(p.skin, u), RectF(0f, 0f, w.toFloat(), h.toFloat())); val upper = RectF(e, h * .07f, w - e, h * .18f); put(Plate(p.skin, u, 2), upper); lamps += RectF(upper.left + 14 * u, upper.top + 10 * u, upper.right - 14 * u, upper.bottom - 12 * u)
+        put(Plate(p.skin, u), RectF(0f, 0f, w.toFloat(), h.toFloat())); val upper = RectF(e, h * .07f, w - e, h * .18f); put(Plate(p.skin, u, 2), upper); if (!page) lamps += RectF(upper.left + 14 * u, upper.top + 10 * u, upper.right - 14 * u, upper.bottom - 12 * u)
         put(Bezel(p.skin, u), RectF(glass.left - 9 * u, glass.top - 9 * u, glass.right + 9 * u, glass.bottom + 9 * u)); paint.color = p.back; val r = round(); g.drawRoundRect(glass, r, r, paint)
-        val low = RectF(e, glass.bottom + 18 * u, w - e, h * .93f); put(Plate(p.skin, u, 1), low); val n = if (tall) 4 else 8; val lines = if (tall) 2 else 1; val kw = (low.width() - 20 * u) / n; val kh = (low.height() * .62f - 16 * u) / lines; val cs = listOf(p.r, p.b, p.o, p.l, p.y)
+        val low = RectF(e, glass.bottom + 18 * u, w - e, h * if (page) .91f else .93f); put(Plate(p.skin, u, 1), low); val n = if (tall) 4 else 8; val lines = if (tall) 2 else 1; val kw = (low.width() - 20 * u) / n; val kh = (low.height() * .62f - 16 * u) / lines; val cs = listOf(p.r, p.b, p.o, p.l, p.y)
         for (i in 0 until n * lines) keys += RectF(low.left + 10 * u + i % n * kw, low.top + 10 * u + i / n * kh, low.left + 10 * u + i % n * kw + kw - 6 * u, low.top + 10 * u + i / n * kh + kh - 6 * u).also { put(Cap(cs[i * 3 % 5], p.skin, u, false), it) } to cs[i * 3 % 5]
         lamps += RectF(low.left + 14 * u, low.top + 10 * u + lines * kh + 6 * u, low.right - 14 * u, low.bottom - 8 * u) }
     private fun round() = (if (p.skin == Skin.TOS) 16 else if (p.skin == Skin.SNW) 10 else 2) * u
