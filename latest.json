@@ -1,28 +1,22 @@
 {
- "tag_name": "v0.9.1",
- "body": "New:\n\u2022 PADDLauncher, a Home screen in the look of a PADD, is now a second app of this project.\n\u2022 Community sounds are shared: if one of the two apps has loaded them, the other one takes them over and does not load them again.",
+ "tag_name": "v0.10.0",
+ "body": "New:\n\u2022 Works as one with PADDLauncher, if you want: the same era, sound, language and brightness in both apps, and no visible change from one to the other. Switch it on in the setup of either app.",
  "bodies": {
-  "en": "New:\n\u2022 PADDLauncher, a Home screen in the look of a PADD, is now a second app of this project.\n\u2022 Community sounds are shared: if one of the two apps has loaded them, the other one takes them over and does not load them again.",
-  "de": "Neu:\n\u2022 PADDLauncher, ein Startbildschirm im Stil eines PADD, ist jetzt die zweite App dieses Projekts.\n\u2022 Community-Sounds werden gemeinsam genutzt: Hat eine der beiden Apps sie bereits heruntergeladen, \u00fcbernimmt die andere sie ohne erneuten Download.",
-  "es": "Novedades:\n\u2022 PADDLauncher, una pantalla de inicio con el aspecto de un PADD, es ahora la segunda app de este proyecto.\n\u2022 Los sonidos de la comunidad se comparten: si una de las dos apps ya los ha descargado, la otra los usa sin volver a descargarlos.",
-  "fr": "Nouveaut\u00e9s :\n\u2022 PADDLauncher, un \u00e9cran d\u2019accueil au look d\u2019un PADD, est d\u00e9sormais la deuxi\u00e8me appli du projet.\n\u2022 Les sons de la communaut\u00e9 sont partag\u00e9s : si l\u2019une des deux applis les a d\u00e9j\u00e0 t\u00e9l\u00e9charg\u00e9s, l\u2019autre les utilise sans les t\u00e9l\u00e9charger \u00e0 nouveau.",
-  "he": "\u05d7\u05d3\u05e9:\n\u2022 PADDLauncher \u05d4\u05d9\u05d0 \u05db\u05e2\u05ea \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4 \u05d4\u05e9\u05e0\u05d9\u05d9\u05d4 \u05d1\u05e4\u05e8\u05d5\u05d9\u05e7\u05d8: \u05de\u05e1\u05da \u05d1\u05d9\u05ea \u05d1\u05de\u05e8\u05d0\u05d4 \u05e9\u05dc PADD.\n\u2022 \u05e6\u05dc\u05d9\u05dc\u05d9 \u05d4\u05e7\u05d4\u05d9\u05dc\u05d4 \u05de\u05e9\u05d5\u05ea\u05e4\u05d9\u05dd \u05dc\u05e9\u05ea\u05d9 \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d5\u05ea: \u05d0\u05dd \u05d0\u05d7\u05ea \u05db\u05d1\u05e8 \u05d4\u05d5\u05e8\u05d9\u05d3\u05d4 \u05d0\u05d5\u05ea\u05dd, \u05d4\u05e9\u05e0\u05d9\u05d9\u05d4 \u05de\u05e9\u05ea\u05de\u05e9\u05ea \u05d1\u05d4\u05dd \u05d1\u05dc\u05d9 \u05dc\u05d4\u05d5\u05e8\u05d9\u05d3 \u05d0\u05d5\u05ea\u05dd \u05e9\u05d5\u05d1.",
-  "pl": "Nowo\u015bci:\n\u2022 PADDLauncher, ekran g\u0142\u00f3wny w stylu PADD, to teraz druga aplikacja w tym projekcie.\n\u2022 D\u017awi\u0119ki spo\u0142eczno\u015bci s\u0105 wsp\u00f3\u0142dzielone: je\u015bli jedna z aplikacji ju\u017c je pobra\u0142a, druga korzysta z nich bez ponownego pobierania.",
-  "pt-BR": "Novidades:\n\u2022 O PADDLauncher, uma tela inicial com o visual de um PADD, agora \u00e9 o segundo app deste projeto.\n\u2022 Os sons da comunidade s\u00e3o compartilhados: se um dos apps j\u00e1 os baixou, o outro os usa sem baixar de novo.",
-  "ru": "\u041d\u043e\u0432\u043e\u0435:\n\u2022 PADDLauncher \u2014 \u0433\u043b\u0430\u0432\u043d\u044b\u0439 \u044d\u043a\u0440\u0430\u043d \u0432 \u0441\u0442\u0438\u043b\u0435 PADD \u2014 \u0442\u0435\u043f\u0435\u0440\u044c \u0432\u0442\u043e\u0440\u043e\u0435 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u043f\u0440\u043e\u0435\u043a\u0442\u0430.\n\u2022 \u0417\u0432\u0443\u043a\u0438 \u0441\u043e\u043e\u0431\u0449\u0435\u0441\u0442\u0432\u0430 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u044e\u0442\u0441\u044f \u0441\u043e\u0432\u043c\u0435\u0441\u0442\u043d\u043e: \u0435\u0441\u043b\u0438 \u043e\u0434\u043d\u043e \u0438\u0437 \u0434\u0432\u0443\u0445 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0439 \u0443\u0436\u0435 \u0441\u043a\u0430\u0447\u0430\u043b\u043e \u0438\u0445, \u0432\u0442\u043e\u0440\u043e\u0435 \u0438\u0441\u043f\u043e\u043b\u044c\u0437\u0443\u0435\u0442 \u0438\u0445 \u0431\u0435\u0437 \u043f\u043e\u0432\u0442\u043e\u0440\u043d\u043e\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043a\u0438."
+  "en": "New:\n\u2022 Works as one with PADDLauncher, if you want: the same era, sound, language and brightness in both apps, and no visible change from one to the other. Switch it on in the setup of either app.",
+  "de": "Neu:\n\u2022 Auf Wunsch nahtlose Integration mit PADDLauncher: \u00c4ra, Ton, Sprache und Helligkeit sind in beiden Apps gleich, ohne sichtbaren \u00dcbergang zwischen den Apps. In den Einstellungen einer der beiden Apps aktivieren.",
+  "es": "Novedades:\n\u2022 Integraci\u00f3n opcional con PADDLauncher: la misma era, sonido, idioma y brillo en ambas apps, sin cambios visibles al pasar de una a otra. Act\u00edvala en los ajustes de cualquiera de las dos apps.",
+  "fr": "Nouveaut\u00e9s :\n\u2022 Int\u00e9gration facultative avec PADDLauncher : \u00e9poque, son, langue et luminosit\u00e9 identiques dans les deux apps, sans changement visible en passant de l\u2019une \u00e0 l\u2019autre. \u00c0 activer dans les r\u00e9glages de l\u2019une des deux apps.",
+  "he": "\u05d7\u05d3\u05e9:\n\u2022 \u05e9\u05d9\u05dc\u05d5\u05d1 \u05de\u05dc\u05d0 \u05e2\u05dd PADDLauncher, \u05dc\u05d1\u05d7\u05d9\u05e8\u05ea\u05da: \u05ea\u05e7\u05d5\u05e4\u05d4, \u05e6\u05dc\u05d9\u05dc\u05d9\u05dd, \u05e9\u05e4\u05d4 \u05d5\u05d1\u05d4\u05d9\u05e8\u05d5\u05ea \u05d6\u05d4\u05d9\u05dd \u05d1\u05e9\u05ea\u05d9 \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d5\u05ea, \u05d1\u05dc\u05d9 \u05e9\u05d9\u05e0\u05d5\u05d9 \u05e0\u05e8\u05d0\u05d4 \u05dc\u05e2\u05d9\u05df \u05d1\u05de\u05e2\u05d1\u05e8 \u05d1\u05d9\u05e0\u05d9\u05d4\u05df. \u05d0\u05e4\u05e9\u05e8 \u05dc\u05d4\u05e4\u05e2\u05d9\u05dc \u05d1\u05d4\u05d2\u05d3\u05e8\u05d5\u05ea \u05e9\u05dc \u05db\u05dc \u05d0\u05d7\u05ea \u05de\u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d5\u05ea.",
+  "pl": "Nowo\u015bci:\n\u2022 Opcjonalna integracja z PADDLauncher: wsp\u00f3lne ustawienia epoki, d\u017awi\u0119ku, j\u0119zyka i jasno\u015bci w obu aplikacjach, bez widocznej zmiany przy przechodzeniu mi\u0119dzy nimi. W\u0142\u0105cz j\u0105 w ustawieniach jednej z dw\u00f3ch aplikacji.",
+  "pt-BR": "Novidades:\n\u2022 Integra\u00e7\u00e3o opcional com o PADDLauncher: era, som, idioma e brilho iguais nos dois apps, sem mudan\u00e7a visual ao passar de um para o outro. Ative nas configura\u00e7\u00f5es de qualquer um dos dois apps.",
+  "ru": "\u041d\u043e\u0432\u043e\u0435:\n\u2022 \u0418\u043d\u0442\u0435\u0433\u0440\u0430\u0446\u0438\u044f \u0441 PADDLauncher \u043f\u043e \u0436\u0435\u043b\u0430\u043d\u0438\u044e: \u043e\u0431\u0449\u0438\u0435 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u044d\u043f\u043e\u0445\u0438, \u0437\u0432\u0443\u043a\u0430, \u044f\u0437\u044b\u043a\u0430 \u0438 \u044f\u0440\u043a\u043e\u0441\u0442\u0438 \u0432 \u043e\u0431\u043e\u0438\u0445 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u044f\u0445, \u0431\u0435\u0437 \u0432\u0438\u0434\u0438\u043c\u044b\u0445 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0439 \u043f\u0440\u0438 \u043f\u0435\u0440\u0435\u0445\u043e\u0434\u0435 \u043c\u0435\u0436\u0434\u0443 \u043d\u0438\u043c\u0438. \u0412\u043a\u043b\u044e\u0447\u0438\u0442\u0435 \u0435\u0451 \u0432 \u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0430\u0445 \u043b\u044e\u0431\u043e\u0433\u043e \u0438\u0437 \u0434\u0432\u0443\u0445 \u043f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0439."
  },
  "assets": [
   {
-   "name": "awayteamkit-0.9.1.apk",
-   "size": 27419393,
-   "digest": "sha256:100d507b9c0a5748ade581ef19e2456b799e240aaa454b63aba4224d6a86937b",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.9.1.apk"
-  },
-  {
-   "name": "AwayTeamKit-0.9.1.dmg",
-   "size": 94268417,
-   "digest": "sha256:e03da6421ad9e6cfc8c452f73711ea281f5da7b0c898d9ac5c5362005706dc38",
-   "browser_download_url": "https://github.com/RPGtMate/AwayTeamKit/releases/download/v0.9.1/AwayTeamKit-0.9.1.dmg"
+   "name": "awayteamkit-0.10.0.apk",
+   "size": 27432185,
+   "digest": "sha256:43c51231d6fa4b89569d9b1bee66dc5beb5b6a70b3f7c4dab527b2fe0770a70f",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.10.0.apk"
   }
  ]
 }

@@ -1,3 +1,2 @@
 New:
-• PADDLauncher, a Home screen in the look of a PADD, is now a second app of this project.
-• Community sounds are shared: if one of the two apps has loaded them, the other one takes them over and does not load them again.
+• Works as one with PADDLauncher, if you want: the same era, sound, language and brightness in both apps, and no visible change from one to the other. Switch it on in the setup of either app.
