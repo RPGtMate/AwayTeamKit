@@ -1,15 +1,15 @@
 {
- "tag_name": "v0.2.2",
- "body": "Fixed:\n\u2022 In the Enterprise era, STARDATE showed the ordinary date. Now it shows a stardate.\nNew:\n\u2022 DATE can be chosen as a small readout on the home screen (press a readout to change it). The large line under the clock then shows the stardate.",
+ "tag_name": "v0.2.3",
+ "body": "Fixed:\n\u2022 In the Enterprise era, STARDATE looked like an ordinary date. Now it is a stardate number like in the original series.\n\u2022 The own top row repeated what the home screen already shows.\nNew:\n\u2022 On the home screen the own top row shows other things: day of the year, free storage, sunrise and sunset. If you take the battery or the network out of the small readouts, they return to the top row.",
  "bodies": {
-  "en": "Fixed:\n\u2022 In the Enterprise era, STARDATE showed the ordinary date. Now it shows a stardate.\nNew:\n\u2022 DATE can be chosen as a small readout on the home screen (press a readout to change it). The large line under the clock then shows the stardate."
+  "en": "Fixed:\n\u2022 In the Enterprise era, STARDATE looked like an ordinary date. Now it is a stardate number like in the original series.\n\u2022 The own top row repeated what the home screen already shows.\nNew:\n\u2022 On the home screen the own top row shows other things: day of the year, free storage, sunrise and sunset. If you take the battery or the network out of the small readouts, they return to the top row."
  },
  "assets": [
   {
-   "name": "paddlauncher-0.2.2.apk",
-   "size": 5349040,
-   "digest": "sha256:37aed10c6f97268cc97fdcf43316954e1ec4fb324eb5810f054c8a8739041924",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.2.2.apk"
+   "name": "paddlauncher-0.2.3.apk",
+   "size": 5349686,
+   "digest": "sha256:2ef28cfeba2d055e290499b2ae56049760a5005b56f7a3fef529a21face97b24",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/paddlauncher-0.2.3.apk"
   }
  ]
 }
