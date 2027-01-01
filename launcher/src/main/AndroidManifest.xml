@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Used only when the lock screen wallpaper is switched on in the setup. -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="org.tasks.permission.READ_TASKS" />
     <uses-permission android:name="org.tasks.permission.WRITE_TASKS" />
@@ -15,6 +17,7 @@
     <uses-permission android:name="org.dmfs.permission.WRITE_TASKS" />
     <permission android:name="org.handscanner.SOUNDS" android:protectionLevel="signature" />
     <uses-permission android:name="org.handscanner.SOUNDS" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -32,6 +35,9 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <service android:name=".PaddWallpaper" android:exported="true" android:label="PADD" android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter><meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
+        </service>
         <receiver android:name=".Installed" android:exported="false"><intent-filter><action android:name="${applicationId}.INSTALL" /></intent-filter></receiver>
         <provider android:name=".Share" android:authorities="${applicationId}.sounds" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />
         <provider android:name=".JointProvider" android:authorities="${applicationId}.joint" android:exported="true" android:readPermission="org.handscanner.SOUNDS" android:writePermission="org.handscanner.SOUNDS" />

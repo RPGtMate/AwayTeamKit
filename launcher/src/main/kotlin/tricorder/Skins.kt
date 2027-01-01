@@ -61,14 +61,15 @@ class Bezel(private val skin: Skin, private val d: Float) : Painted() {
 
 /** Small lamps that go on and off, as at the stations of the bridge. They rest when the panel is not seen or the device has its animations switched off. */
 @SuppressLint("ViewConstructor") class Lamps(c: Context, private val skin: Skin) : View(c) { private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private var tick = 3; private val d = c.unit
-    private val colors = when (skin) { Skin.TOS -> listOf(0xFFFFD23A, 0xFFFF4B3E, 0xFF59D66F, 0xFF4DA6FF, 0xFFFFF3D0); Skin.NX -> listOf(0xFF63B4FF, 0xFFFFB84D, 0xFFB8E986, 0xFFEAF4FF); else -> listOf(0xFFFF4B3A, 0xFFF4B860, 0xFF5CE0EE) }.map { it.toInt() }
     private val next = object : Runnable { override fun run() { tick++; invalidate(); postDelayed(this, 900) } }
     init { importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
     override fun onWindowVisibilityChanged(v: Int) { super.onWindowVisibilityChanged(v); removeCallbacks(next); if (v == VISIBLE && android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0) postDelayed(next, 900) }
     override fun onDetachedFromWindow() { removeCallbacks(next); super.onDetachedFromWindow() }
-    override fun onDraw(g: Canvas) { val w = 13 * d; val h = 7 * d; val r = if (skin == Skin.SNW) h else d
+    override fun onDraw(g: Canvas) = g.lamps(skin, d, width.toFloat(), height.toFloat(), tick, paint) }
+private val LAMPS = mapOf(Skin.TOS to listOf(0xFFFFD23A, 0xFFFF4B3E, 0xFF59D66F, 0xFF4DA6FF, 0xFFFFF3D0), Skin.NX to listOf(0xFF63B4FF, 0xFFFFB84D, 0xFFB8E986, 0xFFEAF4FF), Skin.SNW to listOf(0xFFFF4B3A, 0xFFF4B860, 0xFF5CE0EE), Skin.LCARS to listOf(0xFFFF4B3A, 0xFFF4B860, 0xFF5CE0EE)).mapValues { (_, l) -> l.map { it.toInt() } }
+fun Canvas.lamps(skin: Skin, d: Float, width: Float, height: Float, tick: Int, paint: Paint) { val g = this; val colors = LAMPS.getValue(skin); val w = 13 * d; val h = 7 * d; val r = if (skin == Skin.SNW) h else d
         for (y in 0 until (height / h).toInt().coerceAtLeast(1)) for (x in 0 until (width / w).toInt()) { val seed = x * 7 + y * 13; if (seed % 5 == 4) continue; val on = (seed * 31 + (tick + seed) / (2 + seed % 4) * 17) % 5 < 2; val c = colors[(x * 3 + y * 5) % colors.size]
-            paint.color = if (on) c else veil(c, .16f); g.drawRoundRect(RectF(x * w, y * h, x * w + w * .74f, y * h + h * .6f), r, r, paint) } } }
+            paint.color = if (on) c else veil(c, .16f); g.drawRoundRect(RectF(x * w, y * h, x * w + w * .74f, y * h + h * .6f), r, r, paint) } }
 
 /** A knob: turned by the finger, a tap goes one step on. */
 @SuppressLint("ViewConstructor") class Knob(c: Context, name: String, private val p: Palette, private val skin: Skin, private val steps: Int, private val at: Int, private val turn: (Int) -> Unit) : View(c) { private val paint = Paint(Paint.ANTI_ALIAS_FLAG); private val d = c.unit; private var x0 = 0f; private var y0 = 0f; private var moved = false

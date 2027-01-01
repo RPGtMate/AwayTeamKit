@@ -1,3 +1,10 @@
 {
- "en": "Fixed:\n• A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n• “Remind me later” no longer hides a newer version than the one you put off."
+ "en": "Fixed:\n• A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n• “Remind me later” no longer hides a newer version than the one you put off.",
+ "de": "Behoben:\n• Neue Versionen wurden oft erst Stunden später erkannt. Die App sucht jetzt bei jedem Öffnen nach Updates, aber höchstens einmal alle 15 Minuten.\n• „Später erinnern“ blendet keine Version mehr aus, die neuer ist als die, die du aufgeschoben hast.",
+ "es": "Corregido:\n• Las nuevas versiones solían detectarse con horas de retraso. Ahora la app busca actualizaciones cada vez que la abres, como máximo una vez cada 15 minutos.\n• «Recordármelo más tarde» ya no oculta versiones más nuevas que la que pospusiste.",
+ "fr": "Corrigé :\n• Les nouvelles versions étaient souvent détectées avec plusieurs heures de retard. L’appli recherche maintenant les mises à jour à chaque ouverture, au maximum une fois toutes les 15 minutes.\n• « Me le rappeler plus tard » ne masque plus les versions plus récentes que celle que tu as remise à plus tard.",
+ "he": "תוקן:\n• גרסאות חדשות זוהו לעיתים קרובות רק אחרי כמה שעות. עכשיו האפליקציה בודקת אם יש עדכון בכל פתיחה, לכל היותר פעם ב־15 דקות.\n• הבחירה ב״הזכר לי אחר כך״ כבר לא מסתירה גרסה חדשה יותר מזו שדחית.",
+ "pl": "Poprawki:\n• Nowe wersje często wykrywano dopiero po kilku godzinach. Teraz aplikacja sprawdza aktualizacje przy każdym otwarciu, ale nie częściej niż co 15 minut.\n• Opcja „Przypomnij później” nie ukrywa już wersji nowszych niż ta odłożona na później.",
+ "pt-BR": "Correções:\n• Novas versões muitas vezes só eram detectadas horas depois. Agora o app verifica se há atualizações toda vez que você o abre, no máximo uma vez a cada 15 minutos.\n• A opção “Lembrar mais tarde” não oculta mais versões posteriores à que você adiou.",
+ "ru": "Исправлено:\n• Новая версия часто обнаруживалась лишь спустя несколько часов. Теперь приложение проверяет обновления при каждом открытии, но не чаще раза в 15 минут.\n• «Напомнить позже» больше не скрывает версии новее отложенной."
 }

@@ -21,6 +21,10 @@ enum class Page(val title: String) { HOME("HOME"), APPS("APPS"), FOLDERS("FOLDER
 /** What the user has set. */
 class Settings(c: Context) { private val p = c.getSharedPreferences("padd", 0)
     var era: Era get() = Era.entries.firstOrNull { it.name == p.getString("era", "") && it in PALETTES } ?: Era.TNG; set(v) = p.edit().putString("era", v.name).apply()
+    /** The era that is on the screen, also when a place or AwayTeamKit has chosen it; the wallpaper follows it. */
+    var shown: Era get() = Era.entries.firstOrNull { it.name == p.getString("era.now", "") && it in PALETTES } ?: era; set(v) { if (p.getString("era.now", "") != v.name) p.edit().putString("era.now", v.name).apply() }
+    /** What the app may do with the lock screen: nothing, unless it is chosen. */
+    var lock: Lock get() = Lock.entries.firstOrNull { it.name == p.getString("lock", "") } ?: Lock.OFF; set(v) = p.edit().putString("lock", v.name).apply()
     var frame: Frame get() = Frame.entries.firstOrNull { it.name == p.getString("frame", "") } ?: Frame.AUTO; set(v) = p.edit().putString("frame", v.name).apply()
     var size: Int get() = p.getInt("size", 100).coerceIn(SIZES.first(), SIZES.last()); set(v) = p.edit().putInt("size", v).apply()
     var light: Int get() = p.getInt("light", LIGHTS - 1).coerceIn(0, LIGHTS - 1); set(v) = p.edit().putInt("light", v).apply()
@@ -103,7 +107,7 @@ class HomeActivity : Activity() {
     /** In a place with an era of its own that one is changed. */
     fun era(e: Era) { now?.takeIf { it.era != null }?.let { it.era = e; set.places = places } ?: run { set.era = e }; dress(); beep("ok"); board?.build() }
     /** Colours, sounds and favourites of the place that is on. */
-    fun dress() { val n = now; skin = look.skin; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.use(era); tell() }
+    fun dress() { val n = now; skin = look.skin; val fresh = set.shown != era; set.shown = era; if (fresh && set.lock == Lock.STILL) { val e = era; work({ runCatching { Wall.still(this, e) } }) { } }; layout.where = n?.takeIf { it.own }?.spot?.name; beeps.on = n?.sound ?: set.sound; beeps.use(era); tell() }
     /** Whatever is changed here goes to AwayTeamKit, if it follows. */
     fun tell() { Joint.put(this, "era", era.name); Joint.put(this, "sound", if (beeps.on) "1" else "0"); Joint.put(this, "language", set.language); Joint.put(this, "light", "${set.light}"); Joint.put(this, "roof", if (set.roof) "1" else "0") }
     /** Takes over what AwayTeamKit has changed meanwhile. In a place with a setting of its own that one is changed. True if something is different now. */

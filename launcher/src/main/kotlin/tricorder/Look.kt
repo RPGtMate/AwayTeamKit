@@ -30,7 +30,7 @@ val PALETTES = PANELS.mapValues { Palette(*it.value) } + mapOf(
 
 /** The fonts lie among the resources; before Android 8 those cannot be read as a font, so they are copied once. */
 object Faces { private val made = HashMap<Int, Typeface>()
-    private fun face(c: Context, id: Int): Typeface = made.getOrPut(id) { runCatching { val f = File(c.cacheDir, "font$id-${BuildConfig.VERSION_CODE}"); if (!f.exists()) { val t = File(f.path + ".new"); c.resources.openRawResource(id).use { a -> t.outputStream().use { a.copyTo(it) } }; t.renameTo(f) }; Typeface.createFromFile(f) }.getOrDefault(Typeface.DEFAULT_BOLD) }
+    @Synchronized private fun face(c: Context, id: Int): Typeface = made.getOrPut(id) { runCatching { val f = File(c.cacheDir, "font$id-${BuildConfig.VERSION_CODE}"); if (!f.exists()) { val t = File(f.path + ".new"); c.resources.openRawResource(id).use { a -> t.outputStream().use { a.copyTo(it) } }; t.renameTo(f) }; Typeface.createFromFile(f) }.getOrDefault(Typeface.DEFAULT_BOLD) }
     fun of(c: Context, s: CharSequence, bold: Boolean): Typeface = when { s.any { it in '\u0400'..'\u052F' } -> face(c, if (bold) R.font.cyrillic_bold else R.font.cyrillic); s.any { it > '\u02FF' && it.isLetter() } -> if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT; else -> face(c, if (bold) R.font.antonio_bold else R.font.antonio) } }
 
 /** The size that the user has chosen, and that of the view; every measure goes through it. */
@@ -56,9 +56,10 @@ fun Context.shape(c: Int, left: Float, right: Float): Drawable { val now = skin;
 /** The corner of a frame: a bar that runs into the column of keys. [up]: the bar is at the top. */
 @SuppressLint("ViewConstructor") class Elbow(c: Context, private val side: Int, private val bar: Int, color: Int, private val up: Boolean) : View(c) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
-    override fun onDraw(g: Canvas) { val w = width.toFloat(); val h = height.toFloat(); val big = minOf(side * .47f, h * .62f); val small = minOf(big * .5f, h - bar); val s = side.toFloat(); val b = bar.toFloat(); val p = Path()
-        p.moveTo(w, 0f); p.lineTo(big, 0f); p.arcTo(RectF(0f, 0f, 2 * big, 2 * big), 270f, -90f); p.lineTo(0f, h); p.lineTo(s, h); p.lineTo(s, b + small); p.arcTo(RectF(s, b, s + 2 * small, b + 2 * small), 180f, 90f); p.lineTo(w, b); p.close()
-        if (!up) g.scale(1f, -1f, 0f, h / 2); g.drawPath(p, paint) } }
+    override fun onDraw(g: Canvas) { val h = height.toFloat(); if (!up) g.scale(1f, -1f, 0f, h / 2); g.drawPath(elbow(width.toFloat(), h, side.toFloat(), bar.toFloat()), paint) } }
+/** The bar is above, the column at the left. */
+fun elbow(w: Float, h: Float, s: Float, b: Float): Path { val big = minOf(s * .47f, h * .62f); val small = minOf(big * .5f, h - b); val p = Path()
+        p.moveTo(w, 0f); p.lineTo(big, 0f); p.arcTo(RectF(0f, 0f, 2 * big, 2 * big), 270f, -90f); p.lineTo(0f, h); p.lineTo(s, h); p.lineTo(s, b + small); p.arcTo(RectF(s, b, s + 2 * small, b + 2 * small), 180f, 90f); p.lineTo(w, b); p.close(); return p }
 
 /** Puts views at fixed places. */
 class Board(c: Context) : FrameLayout(c) { fun <T : View> at(v: T, x: Int, y: Int, w: Int, h: Int): T { addView(v, LayoutParams(w, h).apply { leftMargin = x; topMargin = y; gravity = Gravity.TOP or Gravity.LEFT }); return v }
