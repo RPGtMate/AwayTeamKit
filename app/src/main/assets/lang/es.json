@@ -312,9 +312,7 @@
 "NO NEWER VERSION": "NO HAY UNA VERSIÓN MÁS RECIENTE",
 "NO CONNECTION": "SIN CONEXIÓN",
 "UPDATES": "ACTUALIZACIONES",
-"CHECK AT START": "COMPROBAR AL INICIAR",
 "CHECK NOW": "COMPROBAR AHORA",
-"Asks GitHub whether there is a newer version. Nothing is loaded before you agree.": "Consulta GitHub para ver si hay una versión más reciente. No se descarga nada sin tu permiso.",
 "CREATED BY %s": "CREADO POR %s",
 "An unofficial tricorder and PADD, made by a fan for fans and for the game table.": "Un tricorder y un PADD no oficiales, creados por un fan para fans y para las partidas de rol de mesa.",
 "STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek.": "Creador de personajes STA de BC Holmes y Christoffer Lundberg, licencia ISC. Fuentes Antonio y Roboto Flex, SIL Open Font License. Sin vinculación con los titulares de los derechos de Star Trek.",
@@ -434,5 +432,14 @@
 "ONE WITH THE LAUNCHER": "INTEGRADA CON EL LANZADOR",
 "JOINED": "INTEGRADAS",
 "MOBILE": "MÓVIL",
-"ONLINE": "EN LÍNEA"
+"ONLINE": "EN LÍNEA",
+"NOT NOW": "AHORA NO",
+"REMIND ME LATER": "RECORDAR MÁS TARDE",
+"SKIP THIS VERSION": "OMITIR ESTA VERSIÓN",
+"Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it.": "Más tarde significa mañana. Una versión omitida no se vuelve a ofrecer, pero la siguiente sí. La versión omitida sigue apareciendo al comprobar manualmente.",
+"CHECKING…": "COMPROBANDO…",
+"PULL TO CHECK FOR UPDATES": "TIRA PARA BUSCAR ACTUALIZACIONES",
+"RELEASE TO CHECK FOR UPDATES": "SUELTA PARA BUSCAR ACTUALIZACIONES",
+"CHECK AUTOMATICALLY": "COMPROBAR AUTOMÁTICAMENTE",
+"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "Consulta GitHub al abrir la app para ver si hay una versión más reciente, como máximo cada seis horas. No se descarga nada sin tu permiso."
 }

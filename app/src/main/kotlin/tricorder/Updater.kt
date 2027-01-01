@@ -15,9 +15,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** Asks the releases of the project at a start. Nothing is loaded or installed before a press, and Android itself accepts only the same signature. */
+/** Asks the releases of the project when the app comes to the front. Nothing is loaded or installed before a press, and Android itself accepts only the same signature. */
 class Updater(private val app: Context, private val scope: CoroutineScope, private val say: (Boolean, String) -> Unit) {
     private val prefs = app.getSharedPreferences("settings", 0)
+    private val due = Due(prefs)
+    /** Pulling a page down is for fingers. */
+    val pull = true
     val possible = BuildConfig.UPDATES.isNotEmpty()
     var on by mutableStateOf(prefs.getBoolean("updates", true)); private set
     var offer by mutableStateOf<Release?>(null); private set
@@ -33,14 +36,24 @@ class Updater(private val app: Context, private val scope: CoroutineScope, priva
     init { ContextCompat.registerReceiver(app, answer, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED) }
     fun close() { runCatching { app.unregisterReceiver(answer) } }
     fun flip() { on = !on; prefs.edit().putBoolean("updates", on).apply(); if (on) check(true) }
-    fun later() { if (percent < 0) offer = null }
+    /** The offer was turned down; now it asks for how long. */
+    var leaving by mutableStateOf(false); private set
+    fun leave() { if (percent < 0) leaving = true }
+    fun later() { due.later(); shut() }
+    fun skip() { offer?.let { due.skip(it.version) }; shut() }
+    private fun shut() { offer = null; leaving = false }
+    /** The app comes to the front. */
+    fun come() { if (on && offer == null && due.time) check() }
+    /** While it asks; for the page that is pulled down. */
+    var asking by mutableStateOf(false); private set
 
     /** [asked]: by a press, so it also answers when there is nothing new. */
-    fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0) scope.launch {
+    fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0 && !asking) { asking = true; scope.launch {
         val got = withContext(Dispatchers.IO) { runCatching { fetch.ask() } }
         val r = got.getOrNull(); val answered = got.isSuccess || got.exceptionOrNull() is java.io.FileNotFoundException // no release yet is an answer too
-        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) offer = r else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
-    } }
+        asking = false; due.asked(answered)
+        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { if (asked || due.offers(r.version)) { leaving = false; offer = r } } else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
+    } } }
     fun load() { val r = offer ?: return; if (percent >= 0) return; percent = 0; scope.launch {
         val ok = withContext(Dispatchers.IO) { runCatching {
             fetch.load(r) { percent = it }

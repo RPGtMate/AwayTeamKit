@@ -312,9 +312,7 @@
 "NO NEWER VERSION": "AUCUNE VERSION PLUS RÉCENTE",
 "NO CONNECTION": "PAS DE CONNEXION",
 "UPDATES": "MISES À JOUR",
-"CHECK AT START": "VÉRIFIER AU DÉMARRAGE",
 "CHECK NOW": "VÉRIFIER MAINTENANT",
-"Asks GitHub whether there is a newer version. Nothing is loaded before you agree.": "Vérifie sur GitHub si une version plus récente est disponible. Rien n’est téléchargé sans votre accord.",
 "CREATED BY %s": "CRÉÉ PAR %s",
 "An unofficial tricorder and PADD, made by a fan for fans and for the game table.": "Un tricordeur et un PADD non officiels, créés par un fan pour les fans et les parties de jeu de rôle sur table.",
 "STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek.": "Créateur de personnages STA par BC Holmes et Christoffer Lundberg, licence ISC. Polices Antonio et Roboto Flex, SIL Open Font License. Sans lien avec les ayants droit de Star Trek.",
@@ -434,5 +432,14 @@
 "ONE WITH THE LAUNCHER": "INTÉGRÉE AU LANCEUR",
 "JOINED": "ASSOCIÉES",
 "MOBILE": "MOBILE",
-"ONLINE": "EN LIGNE"
+"ONLINE": "EN LIGNE",
+"NOT NOW": "PAS MAINTENANT",
+"REMIND ME LATER": "ME LE RAPPELER PLUS TARD",
+"SKIP THIS VERSION": "IGNORER CETTE VERSION",
+"Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it.": "Plus tard signifie demain. Une version ignorée n’est plus proposée, mais la suivante le sera. Une recherche manuelle permet toujours de la trouver.",
+"CHECKING…": "RECHERCHE…",
+"PULL TO CHECK FOR UPDATES": "TIREZ POUR RECHERCHER DES MISES À JOUR",
+"RELEASE TO CHECK FOR UPDATES": "RELÂCHEZ POUR RECHERCHER DES MISES À JOUR",
+"CHECK AUTOMATICALLY": "VÉRIFIER AUTOMATIQUEMENT",
+"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "Vérifie sur GitHub si une version plus récente existe à l’ouverture de l’appli, au plus une fois toutes les six heures. Rien n’est téléchargé sans votre accord."
 }

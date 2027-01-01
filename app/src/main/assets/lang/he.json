@@ -312,9 +312,7 @@
 "NO NEWER VERSION": "אין גרסה חדשה יותר",
 "NO CONNECTION": "אין חיבור",
 "UPDATES": "עדכונים",
-"CHECK AT START": "בדיקה בהפעלה",
 "CHECK NOW": "לבדוק עכשיו",
-"Asks GitHub whether there is a newer version. Nothing is loaded before you agree.": "בודק ב-GitHub אם יש גרסה חדשה יותר. שום דבר לא יורד ללא אישורך.",
 "CREATED BY %s": "מאת %s",
 "An unofficial tricorder and PADD, made by a fan for fans and for the game table.": "טריקורדר ו-PADD לא רשמיים, שנוצרו בידי מעריץ עבור מעריצים ולמשחקי תפקידים שולחניים.",
 "STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek.": "בונה דמויות STA מאת BC Holmes ו-Christoffer Lundberg, ברישיון ISC. הגופנים Antonio ו-Roboto Flex, ברישיון SIL Open Font License. אין קשר לבעלי הזכויות ב-Star Trek.",
@@ -434,5 +432,14 @@
 "ONE WITH THE LAUNCHER": "משולבת במשגר",
 "JOINED": "משולבת",
 "MOBILE": "נייד",
-"ONLINE": "מקוון"
+"ONLINE": "מקוון",
+"NOT NOW": "לא עכשיו",
+"REMIND ME LATER": "להזכיר לי אחר כך",
+"SKIP THIS VERSION": "לדלג על הגרסה הזו",
+"Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it.": "אחר כך פירושו מחר. גרסה שדילגת עליה לא תוצע שוב, אבל הגרסה הבאה כן. בדיקה ידנית עדיין תמצא אותה.",
+"CHECKING…": "מתבצעת בדיקה…",
+"PULL TO CHECK FOR UPDATES": "משכו לבדיקת עדכונים",
+"RELEASE TO CHECK FOR UPDATES": "שחררו לבדיקת עדכונים",
+"CHECK AUTOMATICALLY": "בדיקה אוטומטית",
+"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "בודקת ב־GitHub אם יש גרסה חדשה יותר כשפותחים את האפליקציה, לכל היותר פעם בשש שעות. לא תתבצע הורדה ללא אישור."
 }

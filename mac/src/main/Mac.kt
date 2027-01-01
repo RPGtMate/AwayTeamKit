@@ -63,21 +63,33 @@ class Health(@Suppress("UNUSED_PARAMETER") context: Context, @Suppress("UNUSED_P
     companion object { val WANTED = emptySet<String>() }
 }
 
-/** Asks the releases of the project at a start. Loads the disk image, compares it with the release and opens it; the user puts the app in its place. */
+/** Asks the releases of the project when its window comes to the front. Loads the disk image, compares it with the release and opens it; the user puts the app in its place. */
 class Updater(private val app: Context, private val scope: CoroutineScope, private val say: (Boolean, String) -> Unit) {
     private val prefs = app.getSharedPreferences("settings", 0)
+    private val due = Due(prefs)
+    val pull = false
     val possible = BuildConfig.UPDATES.isNotEmpty()
     var on by mutableStateOf(prefs.getBoolean("updates", true)); private set
     var offer by mutableStateOf<Release?>(null); private set
     var percent by mutableIntStateOf(-1); private set
     fun flip() { on = !on; prefs.edit().putBoolean("updates", on).apply(); if (on) check(true) }
-    fun later() { if (percent < 0) offer = null }
+    /** The offer was turned down; now it asks for how long. */
+    var leaving by mutableStateOf(false); private set
+    fun leave() { if (percent < 0) leaving = true }
+    fun later() { due.later(); shut() }
+    fun skip() { offer?.let { due.skip(it.version) }; shut() }
+    private fun shut() { offer = null; leaving = false }
+    /** The app comes to the front. */
+    fun come() { if (on && offer == null && due.time) check() }
+    /** While it asks; for the page that is pulled down. */
+    var asking by mutableStateOf(false); private set
     private fun open(url: String) = (URI(url).toURL().openConnection() as HttpURLConnection).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); if (responseCode == 404) throw java.io.FileNotFoundException(url); if (responseCode != 200) error("HTTP $responseCode") }
-    fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0) scope.launch {
+    fun check(asked: Boolean = false) { if (possible && (on || asked) && percent < 0 && !asking) { asking = true; scope.launch {
         val got = withContext(Dispatchers.IO) { runCatching { read(open(BuildConfig.UPDATES).inputStream.bufferedReader().use { it.readText() }) } }
         val r = got.getOrNull(); val answered = got.isSuccess || got.exceptionOrNull() is java.io.FileNotFoundException
-        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) offer = r else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
-    } }
+        asking = false; due.asked(answered)
+        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { if (asked || due.offers(r.version)) { leaving = false; offer = r } } else if (asked) say(answered, if (answered) "NO NEWER VERSION" else "NO CONNECTION")
+    } } }
     private fun read(s: String): Release? { val j = JSONObject(s); val all = j.getJSONArray("assets"); val f = (0 until all.length()).map { all.getJSONObject(it) }.firstOrNull { it.getString("name").endsWith(".dmg") } ?: return null
         return Release(j.getString("tag_name").removePrefix("v"), newsOf(j), f.getString("browser_download_url"), f.optLong("size"), f.optString("digest").takeIf { it.startsWith("sha256:") }?.substring(7)) }
     fun load() { val r = offer ?: return; if (percent >= 0) return; percent = 0; scope.launch {

@@ -312,9 +312,7 @@
 "NO NEWER VERSION": "НОВЫХ ВЕРСИЙ НЕТ",
 "NO CONNECTION": "НЕТ СОЕДИНЕНИЯ",
 "UPDATES": "ОБНОВЛЕНИЯ",
-"CHECK AT START": "ПРОВЕРЯТЬ ПРИ ЗАПУСКЕ",
 "CHECK NOW": "ПРОВЕРИТЬ СЕЙЧАС",
-"Asks GitHub whether there is a newer version. Nothing is loaded before you agree.": "Проверяет на GitHub, есть ли новая версия. Ничего не скачивается без вашего согласия.",
 "CREATED BY %s": "АВТОР: %s",
 "An unofficial tricorder and PADD, made by a fan for fans and for the game table.": "Неофициальные трикодер и PADD, созданные фанатом для фанатов и настольных ролевых игр.",
 "STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek.": "Редактор персонажей STA от BC Holmes и Christoffer Lundberg, лицензия ISC. Шрифты Antonio и Roboto Flex, SIL Open Font License. Приложение не связано с правообладателями Star Trek.",
@@ -434,5 +432,14 @@
 "ONE WITH THE LAUNCHER": "ОБЪЕДИНЕНИЕ С ЛАУНЧЕРОМ",
 "JOINED": "ОБЪЕДИНЕНО",
 "MOBILE": "МОБИЛЬНЫЙ",
-"ONLINE": "В СЕТИ"
+"ONLINE": "В СЕТИ",
+"NOT NOW": "НЕ СЕЙЧАС",
+"REMIND ME LATER": "НАПОМНИТЬ ПОЗЖЕ",
+"SKIP THIS VERSION": "ПРОПУСТИТЬ ЭТУ ВЕРСИЮ",
+"Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it.": "Позже — значит завтра. Пропущенная версия больше не предлагается, а следующая — да. При ручной проверке пропущенная версия всё равно найдётся.",
+"CHECKING…": "ПРОВЕРКА…",
+"PULL TO CHECK FOR UPDATES": "ПОТЯНИТЕ ДЛЯ ПРОВЕРКИ ОБНОВЛЕНИЙ",
+"RELEASE TO CHECK FOR UPDATES": "ОТПУСТИТЕ ДЛЯ ПРОВЕРКИ ОБНОВЛЕНИЙ",
+"CHECK AUTOMATICALLY": "ПРОВЕРЯТЬ АВТОМАТИЧЕСКИ",
+"Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree.": "При открытии приложения проверяет наличие новой версии на GitHub, не чаще раза в шесть часов. Без вашего согласия ничего не скачивается."
 }

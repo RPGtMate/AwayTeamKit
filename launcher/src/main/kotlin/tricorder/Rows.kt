@@ -31,6 +31,20 @@ class Row(val text: String, val sub: String = "", val color: Int = 0, val head: 
         override fun getView(i: Int, old: View?, parent: ViewGroup): View = lines[i].let { l -> if (columns == 1 || l[0].head) line(l[0]) else LinearLayout(a).apply { for (c in 0 until columns) addView(l.getOrNull(c)?.let(::line) ?: View(a), lay(0, -2, 1f, left = if (c == 0) 0 else a.dp(14))) } } }
     init { divider = null; dividerHeight = 0; selector = ColorDrawable(0); isVerticalScrollBarEnabled = true; itemsCanFocus = true; cacheColorHint = 0; adapter = own }
     fun put(l: List<Row>) { val out = ArrayList<List<Row>>(); var row = ArrayList<Row>(); for (r in l) { if (r.head || row.size == columns) { if (row.isNotEmpty()) out += row; row = ArrayList() }; if (r.head) out += listOf(r) else row += r }; if (row.isNotEmpty()) out += row; lines = out; own.notifyDataSetChanged() }
+    /** Done when the list is pulled down at its upper end; null: it cannot be pulled. */
+    var pull: (() -> Unit)? = null; private var from = -1f; private var way = 0f; private val far = a.dp(64).toFloat(); private val ink = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+    private val top get() = firstVisiblePosition == 0 && (getChildAt(0)?.top ?: 0) >= paddingTop
+    override fun dispatchTouchEvent(e: android.view.MotionEvent): Boolean { if (pull != null && !a.asking) when (e.actionMasked) {
+        android.view.MotionEvent.ACTION_DOWN -> from = if (top) e.y else -1f
+        // Half the way of the finger, so that it feels like a spring.
+        android.view.MotionEvent.ACTION_MOVE -> { if (!top) from = -1f else if (from < 0) from = e.y; val was = way; way = if (from < 0) 0f else ((e.y - from) / 2 - a.dp(8)).coerceIn(0f, far * 1.4f); if (was < far && way >= far) a.beep("key"); if (was != way) invalidate() }
+        android.view.MotionEvent.ACTION_UP -> { val go = way >= far; rest(); if (go) pull?.invoke() }
+        android.view.MotionEvent.ACTION_CANCEL, android.view.MotionEvent.ACTION_POINTER_DOWN -> rest() }; return super.dispatchTouchEvent(e) }
+    private fun rest() { from = -1f; way = 0f; invalidate() }
+    override fun dispatchDraw(g: android.graphics.Canvas) { val down = if (pull == null) 0f else if (a.asking) a.dp(34).toFloat() else way; if (down <= 0) return super.dispatchDraw(g)
+        if (down > a.dp(16)) { val s = t(if (a.asking) "CHECKING…" else if (way >= far) "RELEASE TO CHECK FOR UPDATES" else "PULL TO CHECK FOR UPDATES"); ink.typeface = Faces.of(a, s, true); ink.textSize = a.dp(17).toFloat(); ink.color = if (a.asking || way >= far) a.look.o else a.look.s; ink.textAlign = android.graphics.Paint.Align.CENTER; g.drawText(s, width / 2f, down / 2 + ink.textSize * .36f, ink) }
+        g.save(); g.translate(0f, down); super.dispatchDraw(g); g.restore() }
+    init { overScrollMode = OVER_SCROLL_NEVER }
     /** To the first name with one of these letters. */
     fun go(from: Char) { val i = lines.indexOfFirst { l -> l.any { !it.head && (it.text.firstOrNull()?.uppercaseChar() ?: ' ') >= from } }; if (i >= 0) setSelection(i) }
     private fun line(r: Row): View { val c = a; val p = a.look

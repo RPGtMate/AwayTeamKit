@@ -41,7 +41,7 @@ class Everything(scope: CoroutineScope) {
         u = Updater(context, scope) { ok, s -> tell(ok, s) }; d.updater = u
         d.pickSound = { cue -> pick({ Pick.file(t("LOAD SOUNDS")) }) { if (cue == null) m.sound.store.pack(it) else m.sound.store.choose(cue, it) } }
         m.send = { text -> context.startActivity(android.content.Intent(android.content.Intent.ACTION_SEND).putExtra(android.content.Intent.EXTRA_TEXT, text)); d.status = "COPIED" }
-        u.check(); m.sound.store.checkOnce()
+        m.sound.store.checkOnce()
         // The workbench may be anywhere on the disk; macOS knows it by its name.
         scope.launch { d.workbench = withContext(Dispatchers.IO) { !ask("/usr/bin/mdfind", "kMDItemCFBundleIdentifier == 'it.pitron.sta.translation-workbench'", seconds = 10).isNullOrEmpty() } }
     }
@@ -63,6 +63,7 @@ fun main(args: Array<String>) = nucleusApplication(args) {
         val scope = rememberCoroutineScope(); val all = remember { Everything(scope) }
         LaunchedEffect(Unit) { for (job in Screen.jobs) job() }
         LaunchedEffect(link.value) { val u = link.value ?: return@LaunchedEffect; link.value = null; if (u.scheme == "awayteamkit") creatorLink(all.m, all.d, u) }
+        val front = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused; LaunchedEffect(front) { if (front && !all.d.creating) all.u.come() }
         Kit(all) { App(all.m, all.d, all.u); Pages(all.home) }
     }
 }

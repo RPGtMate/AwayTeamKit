@@ -318,7 +318,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
 
 @Composable private fun Setup(m: Model, d: Desk) { val l = LocalLook.current; val context = androidx.compose.ui.platform.LocalContext.current
     @Composable fun Switch(name: String, on: Boolean, yes: String = "ON", no: String = "OFF", flip: () -> Unit) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Say(t(name), 17.sp, l.a, Modifier.weight(1f)); Pill(if (on) yes else no, if (on) l.title else l.c, Modifier.width(96.dp).fillMaxHeight()) { flip(); m.tone("key") } }
-    Column(Modifier.verticalScroll(rememberScrollState())) {
+    Pulled(d.updater?.takeIf { it.possible && it.pull }, { m.tone("key") }) { Column(Modifier.verticalScroll(rememberScrollState())) {
         Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
         Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
         Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { m.choose(e) })
@@ -343,9 +343,9 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Say(t("BACK UP AND RESTORE"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("BACK UP", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.backUp() }; Pill("RESTORE", l.d, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.restore() } }
         Say(t("Notes, recorded scans, kept pages, bookmarks and characters in one file. Restoring only adds what is missing here; nothing is deleted or replaced."), 14.sp, l.b, lines = 6)
-        d.updater?.takeIf { it.possible }?.let { u -> Say(t("UPDATES"), 18.sp, l.title, Modifier.padding(top = 12.dp)); Switch("CHECK AT START", u.on) { u.flip() }
+        d.updater?.takeIf { it.possible }?.let { u -> Say(t("UPDATES"), 18.sp, l.title, Modifier.padding(top = 12.dp)); Switch("CHECK AUTOMATICALLY", u.on) { u.flip() }
             Pill("CHECK NOW", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); u.check(true) }
-            Say(t("Asks GitHub whether there is a newer version. Nothing is loaded before you agree."), 14.sp, l.b, lines = 4) }
+            Say(t("Asks GitHub whether there is a newer version when you open the app, at most every six hours. Nothing is loaded before you agree."), 14.sp, l.b, lines = 5) }
         Say(t("ABOUT"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         Say("AwayTeamKit", 24.sp, l.text); Say(t("CREATED BY %s", "RPGtMate"), 18.sp, l.text); Say(t("An unofficial tricorder and PADD, made by a fan for fans and for the game table."), 15.sp, l.text, Modifier.padding(bottom = 6.dp), lines = 4)
         Say(t("LIVE readings come from the sensors of this phone. SIM and SIMULATION are invented for play: never a measurement and never medical advice."), 15.sp, l.text, lines = 8)
@@ -355,4 +355,4 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Pill("ALERTS", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("open"); m.page = "ALERTS" }
         Pill("LICENCES", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("key"); d.page = null; d.legal = true }
         Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.padding(vertical = 8.dp))
-    } }
+    } } }

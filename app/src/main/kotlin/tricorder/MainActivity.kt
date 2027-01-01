@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
         d.leave = { if (!Joint.cross(this, "HOME")) m.tone("denied") }; d.part = { Joint.part(this); twin() }; d.share = { Joint.share(this, it, !Joint.shares(this, it)); twin() }
         d.join = { theirs -> Joint.join(this, theirs) { ok -> runOnUiThread { if (!isDestroyed) { twin(); tell(ok, if (ok) "JOINED" else "THE OTHER APP DID NOT ANSWER") } } } }
         Joint.meet(this); twin()
-        if (saved == null) { take(intent); u.check(); m.sound.store.meet(); m.sound.store.checkOnce() }
+        if (saved == null) { take(intent); m.sound.store.meet(); m.sound.store.checkOnce() }
         setContent {
             LaunchedEffect(m.view) { requestedOrientation = if (m.view == View.DEVICE) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
             LaunchedEffect(m.view, d.roof) { androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).let { c -> val top = androidx.core.view.WindowInsetsCompat.Type.statusBars(); if (d.roof != null && m.view == View.PADD) { c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(top) } else c.show(top) } }
@@ -91,6 +91,6 @@ class MainActivity : ComponentActivity() {
     }
     private fun read(uri: Uri) { val t = d.folder.read(uri); m.openPadd("READER"); if (t != null) d.reading = d.folder.name(uri) to t else { m.tone("denied"); d.status = "CANNOT BE READ" } }
     override fun onPause() { super.onPause(); m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
-    override fun onResume() { super.onResume(); twin(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
+    override fun onResume() { super.onResume(); twin(); if (!d.creating) u.come(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
     override fun onDestroy() { u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
 }

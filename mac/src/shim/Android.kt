@@ -33,12 +33,13 @@ class SharedPreferences(private val file: File) {
     fun getString(k: String, d: String?): String? = all.getProperty(k) ?: d
     fun getBoolean(k: String, d: Boolean) = all.getProperty(k)?.toBooleanStrictOrNull() ?: d
     fun getInt(k: String, d: Int) = all.getProperty(k)?.toIntOrNull() ?: d
+    fun getLong(k: String, d: Long) = all.getProperty(k)?.toLongOrNull() ?: d
     fun getStringSet(k: String, d: Set<String>?): Set<String>? = all.getProperty(k)?.split('\n')?.filter { it.isNotEmpty() }?.toSet() ?: d
     fun edit() = Editor()
     inner class Editor {
         private val to = mutableListOf<() -> Unit>()
         private fun put(k: String, v: Any?) = apply { to += { if (v == null) all.remove(k) else all.setProperty(k, "$v") } }
-        fun putString(k: String, v: String?) = put(k, v); fun putBoolean(k: String, v: Boolean) = put(k, v); fun putInt(k: String, v: Int) = put(k, v); fun putStringSet(k: String, v: Set<String>?) = put(k, v?.joinToString("\n"))
+        fun putString(k: String, v: String?) = put(k, v); fun putBoolean(k: String, v: Boolean) = put(k, v); fun putInt(k: String, v: Int) = put(k, v); fun putLong(k: String, v: Long) = put(k, v); fun putStringSet(k: String, v: Set<String>?) = put(k, v?.joinToString("\n"))
         fun remove(k: String) = put(k, null); fun clear() = apply { to += { all.clear() } }
         fun commit(): Boolean { apply(); return true }; fun apply() = synchronized(all) { to.forEach { it() }; val t = File(file.path + ".new"); t.outputStream().use { all.store(it, null) }; t.renameTo(file); Unit }
     }

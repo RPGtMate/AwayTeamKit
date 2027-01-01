@@ -34,6 +34,7 @@ class Settings(c: Context) { private val p = c.getSharedPreferences("padd", 0)
     var last: String get() = p.getString("last", "")!!; set(v) = p.edit().putString("last", v).apply()
     private fun flag(k: String, d: Boolean) = object { operator fun getValue(o: Any?, x: Any?) = p.getBoolean(k, d); operator fun setValue(o: Any?, x: Any?, v: Boolean) = p.edit().putBoolean(k, v).apply() }
     var sound by flag("sound", true); var icons by flag("icons", false); /** The row with the camera is drawn by this app, and that of Android is hidden. */ var roof by flag("roof", false); var updates by flag("updates", true); var welcomed by flag("welcomed", false)
+    val due = Due(p)
     var asked: String get() = p.getString("asked", "")!!; set(v) = p.edit().putString("asked", v).apply()
     /** Three crashes within ten minutes of each other: something here cannot be repaired by starting again. */
     val broken get() = p.getInt("crashes", 0) >= 3
@@ -71,7 +72,7 @@ class HomeActivity : Activity() {
         if (SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
         work({ runCatching { records.meet() }.getOrDefault(false) }) { if (it) beeps.use(era); if (records.old && set.asked != Community.STAMP) newSounds() }
         work({ cloud.kept() }) { kept = it; if (it != null) gather() }
-        if (!set.welcomed) { looked = System.currentTimeMillis(); welcome() } }
+        if (!set.welcomed) welcome() }
     /** Counts crashes before Android ends the app. */
     private fun watch() { if (watched) return; watched = true; val next = Thread.getDefaultUncaughtExceptionHandler(); val s = set; Thread.setDefaultUncaughtExceptionHandler { t, e -> runCatching { s.crashed() }; next?.uncaughtException(t, e) } }
     private fun insets(b: View) { if (SDK_INT >= 30) window.setDecorFitsSystemWindows(false); if (SDK_INT >= 30) b.setOnApplyWindowInsetsListener { v, i -> val x = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()); v.setPadding(x.left, if (set.roof) 0 else x.top, x.right, x.bottom); WindowInsets.CONSUMED }
@@ -160,11 +161,16 @@ class HomeActivity : Activity() {
         setContentView(android.widget.ListView(this).apply { fitsSystemWindows = true; adapter = android.widget.ArrayAdapter(this@HomeActivity, android.R.layout.simple_list_item_1, top.map { it.first } + all.map { it.first })
             setOnItemClickListener { _, _, i, _ -> if (i < top.size) top[i].second() else all[i - top.size].second.let { a -> runCatching { startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(a.packageName, a.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } } }) }
 
-    /** A Home screen hardly ever starts anew, so it looks once a day, and only when its last offer is not still there. */
-    private var looked = 0L; private var offer: Panel? = null
-    private fun look() { val now = System.currentTimeMillis(); if (set.welcomed && set.updates && offer?.isShowing != true && now - looked !in 0..86400000L) { looked = now; update(false) } }
-    fun update(byHand: Boolean) { if (BuildConfig.UPDATES.isEmpty()) return; work({ runCatching { fetch.ask() } }) { g -> val r = g.getOrNull()
-        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { beep("open"); offer = Panel(this, look, t("VERSION %s IS READY", r.version), r.notes).key(t("LOAD AND INSTALL")) { say(t("LOADING…")); work({ runCatching { fetch.load(r) { } }.isSuccess }) { if (!it) { beep("denied"); say(t("THE UPDATE COULD NOT BE LOADED")) } } }.shut(t("LATER")) }
-        else if (byHand) { val ok = g.isSuccess || g.exceptionOrNull() is java.io.FileNotFoundException; beep(if (ok) "ok" else "denied"); say(t(if (ok) "NO NEWER VERSION" else "NO CONNECTION")) } } }
+    /** Asked when this screen comes to the front and the last answer is old, never over a question that stands. */
+    private var offer: Panel? = null; /** While it asks. */ var asking = false; private set
+    private fun look() { if (set.welcomed && set.updates && offer?.isShowing != true && set.due.time) update(false) }
+    fun update(byHand: Boolean) { if (BuildConfig.UPDATES.isEmpty() || asking) return; asking = true; board?.pulled(); work({ runCatching { fetch.ask() } }) { g -> asking = false; board?.pulled(); val r = g.getOrNull(); val ok = g.isSuccess || g.exceptionOrNull() is java.io.FileNotFoundException; set.due.asked(ok)
+        if (r != null && newer(r.version, BuildConfig.VERSION_NAME)) { if (!byHand && !set.due.offers(r.version)) return@work; if (!alive) return@work set.due.unseen(); offer(r) }
+        else if (byHand) { beep(if (ok) "ok" else "denied"); say(t(if (ok) "NO NEWER VERSION" else "NO CONNECTION")) } } }
+    private fun offer(r: Release) { if (offer?.isShowing == true) return; beep("open"); val q = Panel(this, look, t("VERSION %s IS READY", r.version), r.notes)
+        q.key(t("LOAD AND INSTALL")) { say(t("LOADING…")); work({ runCatching { fetch.load(r) { } }.isSuccess }) { if (!it) { beep("denied"); say(t("THE UPDATE COULD NOT BE LOADED")) } } }.key(t("NOT NOW"), look.r) { leave(r) }; q.setOnCancelListener { leave(r) }; offer = q; q.show() }
+    /** Turned down: for how long? Going back means later. */
+    private fun leave(r: Release) { val q = Panel(this, look, t("VERSION %s", r.version), t("Later means tomorrow. A skipped version is not offered again, but the next one is. A check by hand still finds it."))
+        q.key(t("REMIND ME LATER")) { set.due.later() }.key(t("SKIP THIS VERSION")) { set.due.skip(r.version) }; q.setOnCancelListener { set.due.later() }; offer = q; q.show() }
     companion object { private var watched = false; const val SAVE = 11; const val READ = 12 }
 }

@@ -127,8 +127,10 @@ const val LIGHTS = 5
         else { val all = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
             if (a.page == Page.APPS || a.page == Page.PEOPLE) { val i = input(a, p, t("SEARCH")); if (a.page == Page.APPS) i.setText(query) else i.setText(find); i.addTextChangedListener(object : TextWatcher { override fun afterTextChanged(s: Editable) { if (a.page == Page.APPS) query = s.toString() else find = s.toString(); fill() }; override fun beforeTextChanged(s: CharSequence, x: Int, y: Int, z: Int) {}; override fun onTextChanged(s: CharSequence, x: Int, y: Int, z: Int) {} })
                 all.addView(i, all.lay(-1, d(46)).apply { bottomMargin = d(8) }) }
-            list = Rows(a).apply { columns = if (a.page == Page.AGENDA || w - side < d(700)) 1 else if (w - side < d(1150) || a.page == Page.SETUP) 2 else 3 }; all.addView(list, all.lay(-1, 0, 1f)); f.addView(all) }
+            list = Rows(a).apply { if (a.page == Page.SETUP && BuildConfig.UPDATES.isNotEmpty()) pull = { a.update(true) }; columns = if (a.page == Page.AGENDA || w - side < d(700)) 1 else if (w - side < d(1150) || a.page == Page.SETUP) 2 else 3 }; all.addView(list, all.lay(-1, 0, 1f)); f.addView(all) }
         fill() }
+    /** The list shows whether the search for a newer version still runs. */
+    fun pulled() { list?.invalidate() }
     private var find = ""
     fun seek() = post { fun first(v: View): View? = if (v is android.widget.EditText) v else (v as? android.view.ViewGroup)?.let { g -> (0 until g.childCount).firstNotNullOfOrNull { first(g.getChildAt(it)) } }
         inside?.let(::first)?.let { it.requestFocus(); (a.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager).showSoftInput(it, 0) } }
