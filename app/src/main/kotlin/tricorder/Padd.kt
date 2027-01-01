@@ -83,28 +83,35 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     /** On a phone a page gets the whole width. */
     var browsing: Boolean get() = web1; set(v) { if (v != web1 && narrow) wide = v; web1 = v }
     var creating: Boolean get() = crew1; set(v) { if (v != crew1 && narrow) wide = v; crew1 = v }
-    var note by mutableStateOf<File?>(null)
+    var note by mutableStateOf<File?>(null); var game = Game(); var startGame: (Boolean) -> Unit = { }; var findGame: () -> Unit = { }; var beSeen: () -> Unit = { }; var flipWay: (Way) -> Unit = { game.flip(it) }
+    /** In a game the alert is that of all; otherwise only of this kit. */
+    fun call(a: Alert?) { if (game.role == Role.GM || game.role == Role.PLAYER) game.alert(a) else alert = a }
     var reading by mutableStateOf<Pair<String, String>?>(null)
     var tree by mutableStateOf(prefs.getString("tree", null)?.let(Uri::parse)); val path = mutableStateListOf<Entry>()
     val marks = mutableStateListOf<Pair<String, String>>().apply { val s = prefs.getString("marks", null); if (s == null) addAll(listOf("STA CHARACTER CREATOR" to STA_ONLINE, "MEMORY ALPHA" to "https://memory-alpha.fandom.com", "CONTINUING MISSION" to "https://continuingmissionsta.com")) else s.lines().filter { '\t' in it }.forEach { add(it.substringBefore('\t') to it.substringAfter('\t')) } }
+    /** The era of a game belongs to those who lead it. */
+    fun choose(m: Model, e: Era) { if (game.role == Role.PLAYER && game.leads) game.era(e) else if (game.role == Role.PLAYER || game.role == Role.LOST) { m.tone("denied"); status = "THE GAME MASTER SETS THE ERA" } else m.choose(e) }
     fun dim(to: Int) { light = to; prefs.edit().putInt("light", to).apply() }
     fun saveMarks() = prefs.edit().putString("marks", marks.joinToString("\n") { it.first.replace(Regex("\\s+"), " ") + "\t" + it.second }).apply()
     fun widen() { if (narrow) wide = true }
     fun useTree(u: Uri) { tree = u; path.clear(); prefs.edit().putString("tree", u.toString()).apply() }
 }
 
-val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "DICE", "SCANS", "SETUP")
+val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "GAME", "DICE", "SCANS", "SETUP")
 /** Joined with the launcher, HOME is its first page, and the one of the PADD comes after it. */
 private const val LEAVE = "LAUNCHER"
 fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { LEAVE -> "HOME"; "HOME" -> "PADD"; else -> p })
 
+/** The sound of an alert, on the PADD and, when a game calls it, on the tricorder too. */
+@Composable fun Siren(m: Model, d: Desk) { LaunchedEffect(m.era) { if (d.alert != null && d.alert !in alertsOf(m.era)) d.alert = null }
+    val loud = !d.game.on || d.game.loud; DisposableEffect(d.alert, m.era, loud) { val sounds = loud && d.alert?.let(m::siren) ?: false; onDispose { if (sounds) m.silence() } } }
+
 @Composable fun Padd(m: Model, d: Desk) {
     val joined = d.twin?.joined == true; val panel = PANELS[m.era]?.takeIf { joined }?.map { Color(it) } // the colours of the launcher: orange, lilac, blue, sand, red, light blue, yellow
     val plain = panel?.let { f -> Look(f[0], f[1], f[2], f[5], f[0], f[3]) } ?: LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
-    LaunchedEffect(m.era) { if (d.alert != null && d.alert !in alertsOf(m.era)) d.alert = null }
-    DisposableEffect(d.alert, m.era) { val sounds = d.alert?.let(m::siren) ?: false; onDispose { if (sounds) m.silence() } }
+    Siren(m, d)
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
-    val pages = if (d.twin?.joined == true) listOf(LEAVE) + PAGES else PAGES
+    val pages = (if (d.twin?.joined == true) listOf(LEAVE) + PAGES else PAGES).filter { it != "GAME" || d.game.possible }
     fun go(p: String) { m.tone("open"); if (p == LEAVE) d.leave() else m.page = p }
     // Coming back to a page that is still open.
     LaunchedEffect(m.page) { if (m.page == "WEB" && d.browsing || m.page == "CREW" && d.creating) d.widen() }
@@ -126,6 +133,7 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
         Column(Modifier.fillMaxSize().background(if (look.skin == Skin.LCARS) Color.Black else mix(look.skin.hull, Color.Black, .45f)).pulse(d.alert, m.calm).then(if (d.roof == null) Modifier.safeDrawingPadding() else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))).imePadding()) {
             d.roof?.invoke(look); Column(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
             val page: @Composable (Modifier) -> Unit = { mod -> Box(mod.clipToBounds0()) { Page(m, d, ::go) } }
+            Above(m, d)
             if (d.wide) { page(Modifier.weight(1f).fillMaxWidth()); Row(Modifier.height(34.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("PANELS", look.a, Modifier.width(110.dp).fillMaxHeight()) { m.tone("key"); d.wide = false }; Bar(look.b, Modifier.weight(1f)) } }
             else if (look.skin != Skin.LCARS) Console(m, d, look, pages, ::go, page)
             else {
@@ -141,7 +149,7 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
                 Elbow(frame?.get(0) ?: look.c, rail, false, Modifier.fillMaxWidth().height(elbow)) {
                     Row(Modifier.align(Alignment.TopEnd).padding(start = rail + 10.dp).widthIn(max = 420.dp).height(32.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                         Pill("WIDE", look.b, Modifier.weight(.7f).fillMaxHeight()) { m.tone("key"); d.wide = true }
-                        alertKeys(m.era, d.alert).forEach { a -> val on = d.alert == a; Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.weight(1f).fillMaxHeight()) { d.alert = if (on) null else a } }
+                        alertKeys(m.era, d.alert).forEach { a -> val on = d.alert == a; Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.weight(1f).fillMaxHeight()) { d.call(if (on) null else a) } }
                         Pill("TRICORDER", look.d, Modifier.weight(1f).fillMaxHeight()) { m.tone("off"); m.view = View.DEVICE }
                     }
                 }
@@ -156,7 +164,7 @@ private fun Modifier.clipToBounds0() = clip(RoundedCornerShape(2.dp))
 val LocalLook = staticCompositionLocalOf { LOOKS.getValue(Era.TNG) }
 
 @Composable private fun Page(m: Model, d: Desk, go: (String) -> Unit) = when (m.page) {
-    "WEB" -> WebPage(m, d); "READER" -> Reader(m, d); "NOTES" -> NotesPage(m, d); "CREW" -> Crew(m, d); "DICE" -> DicePage(m); "SCANS" -> Scans(m, d); "SETUP" -> Setup(m, d); "ALERTS" -> AlertPage(m, d); else -> Home(m, d, go)
+    "WEB" -> WebPage(m, d); "READER" -> Reader(m, d); "NOTES" -> NotesPage(m, d); "CREW" -> Crew(m, d); "DICE" -> DicePage(m); "SCANS" -> Scans(m, d); "SETUP" -> Setup(m, d); "ALERTS" -> AlertPage(m, d); "GAME" -> GamePage(m, d); else -> Home(m, d, go)
 }
 
 // --- parts
@@ -200,9 +208,9 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
             } } } }
 /** The first tap asks, the second one does it. */
 @Composable private fun Delete(m: Model, done: () -> Unit) { var sure by remember { mutableStateOf(false) }; LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }; Pill(if (sure) "SURE?" else "DELETE", if (sure) Color(0xFFE0342C) else LocalLook.current.c, Modifier.height(32.dp).padding(start = 6.dp)) { if (sure) { m.tone("close"); done() } else { m.tone("denied"); sure = true } } }
-@Composable private fun Field(state: TextFieldState, hint: String, modifier: Modifier, one: Boolean = true, go: (() -> Unit)? = null) { val l = LocalLook.current
+@Composable fun Field(state: TextFieldState, hint: String, modifier: Modifier, one: Boolean = true, go: (() -> Unit)? = null, text: Boolean = false) { val l = LocalLook.current
     BasicTextField(state, modifier.border(1.5.dp, l.b, RoundedCornerShape(if (one && l.skin == Skin.LCARS) 50 else 4)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = t(hint) }, textStyle = TextStyle(l.text, 17.sp), cursorBrush = SolidColor(l.a), lineLimits = if (one) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
-        keyboardOptions = KeyboardOptions(imeAction = if (go != null) ImeAction.Go else ImeAction.Default, keyboardType = if (go != null) KeyboardType.Uri else KeyboardType.Text), onKeyboardAction = go?.let { g -> KeyboardActionHandler { g() } },
+        keyboardOptions = KeyboardOptions(imeAction = if (text) ImeAction.Done else if (go != null) ImeAction.Go else ImeAction.Default, keyboardType = if (go != null && !text) KeyboardType.Uri else KeyboardType.Text), onKeyboardAction = go?.let { g -> KeyboardActionHandler { g() } },
         decorator = TextFieldDecorator { inner -> Box { if (state.text.isEmpty()) Say(t(hint), 16.sp, l.b.copy(.6f)); inner() } }) }
 
 // --- pages
@@ -322,7 +330,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
     Pulled(d.updater?.takeIf { it.possible && it.pull }, { m.tone("key") }) { Column(Modifier.verticalScroll(rememberScrollState())) {
         Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
         Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
-        Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { m.choose(e) })
+        Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { d.choose(m, e) })
         d.twin?.let { w -> // one place: how to get the other app, or, once it is here, how the two work together
             Say("PADDLAUNCHER", 18.sp, l.title, Modifier.padding(top = 8.dp))
             if (!w.here) { Say(t("To have a Home screen in the look of a PADD, install PADDLauncher:"), 14.sp, l.b, lines = 4); Site(m, "PADDLauncher", PROJECT) }
@@ -355,5 +363,5 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         Say("STAR TREK and related marks are trademarks of CBS Studios Inc.", 14.sp, l.b, lines = 2)
         Pill("ALERTS", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("open"); m.page = "ALERTS" }
         Pill("LICENCES", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("key"); d.page = null; d.legal = true }
-        Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.padding(vertical = 8.dp))
+        Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.clickable(null, null) { if (d.game.press()) { m.tone("ok"); d.status = if (d.game.shown) "GAME PAGE ON" else "GAME PAGE OFF" } }.padding(vertical = 8.dp))
     } } }

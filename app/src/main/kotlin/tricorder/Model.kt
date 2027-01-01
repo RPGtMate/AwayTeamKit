@@ -66,7 +66,10 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     fun flipMute() = mute0.flip(); fun flipOriginal() = original0.flip(); fun flipHaptic() = haptic0.flip(); fun flipTap() = tap0.flip(); fun flipCalm() = calm0.flip()
     var era by mutableStateOf(Era.entries[prefs.getInt("era", 0).coerceIn(0, Era.entries.size - 1)]); private set
     /** The era of the launcher, without a sound of its own. */
-    fun adopt(next: Era) { if (next != era) { era = next; prefs.edit().putInt("era", next.ordinal).apply(); prepare() } }
+    fun adopt(next: Era) { if (borrowed) { prefs.edit().putInt("era", next.ordinal).apply(); return }; if (next != era) { era = next; prefs.edit().putInt("era", next.ordinal).apply(); prepare() } }
+    /** The era of a game: only shown, never kept; null brings the own one back. */
+    fun borrow(next: Era?) { borrowed = next != null; val to = next ?: Era.entries[prefs.getInt("era", 0).coerceIn(0, Era.entries.size - 1)]; if (to != era) { era = to; prepare() } }
+    var borrowed by mutableStateOf(false); private set
     fun choose(next: Era) { era = next; prefs.edit().putInt("era", next.ordinal).apply(); prepare(); sound.play(padd("ok")) }
 
     private val store = File(context.filesDir, "scans.json")

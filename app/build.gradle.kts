@@ -11,7 +11,7 @@ android {
     compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "org.handscanner.tr580"; minSdk = 22; targetSdk = 36
-        versionCode = ((project.findProperty("code") ?: "24") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.10.3") as String
+        versionCode = ((project.findProperty("code") ?: "25") as String).toInt(); versionName = (project.findProperty("ver") ?: "0.11.0") as String
         // For tests of the small, signed kind of build: -Pinspect
         buildConfigField("boolean", "INSPECT", "${project.hasProperty("inspect")}")
         // Where the releases are described; empty: no update check.
@@ -39,4 +39,5 @@ dependencies {
     implementation("androidx.health.connect:connect-client:1.1.0")
     implementation("org.tukaani:xz:1.10")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20251224")
 }

@@ -58,7 +58,7 @@ private val OTHERS = listOf(
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Say(t("ALERTS") + "  ·  " + t(m.era.title), 18.sp, l.title, lines = 2)
         for (s in signalsOf(m.era)) { val a = s.alert; val on = d.alert == a
-            Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(40.dp)) { Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.fillMaxWidth().fillMaxHeight()) { d.alert = if (on) null else a } }
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp).height(40.dp)) { Pill(if (on) "STAND DOWN" else a.name(m.era), if (on) Color.White else a.color, Modifier.fillMaxWidth().fillMaxHeight()) { d.call(if (on) null else a) } }
             Say(if (m.era == Era.ENT) t(s.note) else t(a.about) + if (s.note.isEmpty()) "" else " " + t(s.note), 16.sp, l.text, Modifier.padding(top = 5.dp), lines = 12)
             Say(t(s.heard.title), 13.sp, l.b, Modifier.padding(top = 2.dp), lines = 2) }
         Say(t("OTHER CALLS"), 18.sp, l.title, Modifier.padding(top = 18.dp))

@@ -26,8 +26,9 @@ import java.io.OutputStream
     // The panels are the same in every language; only the words of Hebrew run the other way.
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { when (m.view) {
         View.PADD -> Padd(m, d)
-        View.FULL -> { BackHandler { m.view = View.DEVICE }; FullScreen(m) }
-        View.DEVICE -> { BackHandler(d.guest) { m.tone("off"); d.leave() }; Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).safeDrawingPadding().padding(4.dp)) {
+        View.FULL -> { BackHandler { m.view = View.DEVICE }; if (!d.game.on) FullScreen(m) else Column(Modifier.fillMaxSize().background(Color.Black).pulse(d.alert, m.calm)) { Siren(m, d); CompositionLocalProvider(LocalLook provides LOOKS.getValue(m.era)) { Above(m, d, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) }; Box(Modifier.weight(1f).then(if (d.game.table?.traits.isNullOrEmpty() && d.alert == null) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)))) { FullScreen(m) } } }
+        View.DEVICE -> { BackHandler(d.guest) { m.tone("off"); d.leave() }; Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).pulse(d.alert.takeIf { d.game.on }, m.calm).safeDrawingPadding().padding(4.dp)) {
+            if (d.game.on) { Siren(m, d); CompositionLocalProvider(LocalLook provides LOOKS.getValue(m.era)) { Above(m, d) } }
             Device(m, Modifier.weight(1f).fillMaxWidth())
             val pen = rememberPen()
             Row(Modifier.fillMaxWidth().height(58.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
