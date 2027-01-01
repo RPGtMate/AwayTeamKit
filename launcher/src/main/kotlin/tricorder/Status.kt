@@ -31,7 +31,7 @@ import java.util.Date
 import java.util.Locale
 
 /** What the frame can show around the page. Four of them are chosen by the user. */
-enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK"), ALARM("NEXT ALARM"), STARDATE("STARDATE"), DATE("DATE"), PLACE("LOCATION"), SUN("SUNRISE, SUNSET"), POSITION("POSITION"), HEAT("CELL TEMPERATURE"), MEMORY("MEMORY FREE"), STORAGE("STORAGE FREE"), CARRIER("MOBILE NETWORK"), LIGHT("LIGHT"), AIR("AIR PRESSURE"), UPTIME("RUNNING FOR"), DAY("DAY OF YEAR")
+enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK"), ALARM("NEXT ALARM"), STARDATE("STARDATE"), TIME("TIME"), DATE("DATE"), PLACE("LOCATION"), SUN("SUNRISE, SUNSET"), POSITION("POSITION"), HEAT("CELL TEMPERATURE"), MEMORY("MEMORY FREE"), STORAGE("STORAGE FREE"), CARRIER("MOBILE NETWORK"), LIGHT("LIGHT"), AIR("AIR PRESSURE"), UPTIME("RUNNING FOR"), DAY("DAY OF YEAR")
     ; /** Only to be had with the position. */ val located get() = this == SUN || this == POSITION }
 
 /** Reads the state of the device. Nothing of it is stored or leaves the device. */
@@ -90,6 +90,7 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
         Readout.ALARM -> service<AlarmManager>(Context.ALARM_SERVICE)?.nextAlarmClock?.triggerTime?.let { (if (it - System.currentTimeMillis() > 86400000L) SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(it)) else "") + clock(it) } ?: t("NONE")
         Readout.STARDATE -> { val c = Calendar.getInstance(); val part = (c[Calendar.HOUR_OF_DAY] * 3600 + c[Calendar.MINUTE] * 60) / 86400f
             "%.1f".format(Locale.ROOT, if (a.era.console) stardateOld((c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / 86400000, part) else stardate(c[Calendar.YEAR], c[Calendar.DAY_OF_YEAR], c.getActualMaximum(Calendar.DAY_OF_YEAR), part)) }
+        Readout.TIME -> clock(System.currentTimeMillis())
         Readout.DATE -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date())
         Readout.PLACE -> a.here?.let(a::nameOf) ?: t("UNKNOWN SECTOR")
         Readout.SUN -> near(DAY)?.let { f -> val c = Calendar.getInstance(); val s = sun(f, c[Calendar.DAY_OF_YEAR]) ?: return@let "—"; val noon = (c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / DAY * DAY; clock(noon + (s.first * 60000).toLong()) + " – " + clock(noon + (s.second * 60000).toLong()) } ?: missing()
@@ -103,7 +104,7 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
     private val DAY = 86400000L
     private fun missing() = t(if (!may) "NOT ALLOWED" else if (!switchedOn) "SWITCHED OFF" else "SEARCHING…")
     /** The page of the device that belongs to it. */
-    fun page(r: Readout): Intent? = when (r) { Readout.POWER, Readout.HEAT -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY); Readout.LINK -> Intent(Settings.ACTION_WIFI_SETTINGS); Readout.ALARM -> Intent(AlarmClock.ACTION_SHOW_ALARMS); Readout.STORAGE -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS); Readout.CARRIER -> Intent(Settings.ACTION_WIRELESS_SETTINGS); Readout.LIGHT -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
+    fun page(r: Readout): Intent? = when (r) { Readout.POWER, Readout.HEAT -> Intent(Intent.ACTION_POWER_USAGE_SUMMARY); Readout.LINK -> Intent(Settings.ACTION_WIFI_SETTINGS); Readout.ALARM, Readout.TIME -> Intent(AlarmClock.ACTION_SHOW_ALARMS); Readout.STORAGE -> Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS); Readout.CARRIER -> Intent(Settings.ACTION_WIRELESS_SETTINGS); Readout.LIGHT -> Intent(Settings.ACTION_DISPLAY_SETTINGS)
         Readout.POSITION, Readout.SUN -> near(DAY)?.let { Intent(Intent.ACTION_VIEW, android.net.Uri.parse("geo:${it.lat},${it.lon}")) } ?: Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS); else -> null }
 
     // --- the lamp of the camera
