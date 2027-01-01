@@ -44,4 +44,6 @@ fun sun(at: Fix, dayOfYear: Int): Pair<Double, Double>? { val g = 2 * PI / 365 *
 
 /** As in AwayTeamKit: the series from 2364 on, and the four figures of the old one. */
 fun stardate(year: Int, dayOfYear: Int, daysInYear: Int, part: Float) = 41000f + (year - 1987) * 1000f + (dayOfYear - 1 + part) / daysInYear * 1000f
+/** The earliest form: the year and the day of it. */
+fun stardateFirst(year: Int, dayOfYear: Int) = "%d.%02d".format(java.util.Locale.ROOT, year, dayOfYear)
 fun stardateOld(day: Long, part: Float) = 1000 + (day + 1211).mod(9000L) + part

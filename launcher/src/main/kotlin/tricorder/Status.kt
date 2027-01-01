@@ -31,7 +31,7 @@ import java.util.Date
 import java.util.Locale
 
 /** What the frame can show around the page. Four of them are chosen by the user. */
-enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK"), ALARM("NEXT ALARM"), STARDATE("STARDATE"), PLACE("LOCATION"), SUN("SUNRISE, SUNSET"), POSITION("POSITION"), HEAT("CELL TEMPERATURE"), MEMORY("MEMORY FREE"), STORAGE("STORAGE FREE"), CARRIER("MOBILE NETWORK"), LIGHT("LIGHT"), AIR("AIR PRESSURE"), UPTIME("RUNNING FOR"), DAY("DAY OF YEAR")
+enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK"), ALARM("NEXT ALARM"), STARDATE("STARDATE"), DATE("DATE"), PLACE("LOCATION"), SUN("SUNRISE, SUNSET"), POSITION("POSITION"), HEAT("CELL TEMPERATURE"), MEMORY("MEMORY FREE"), STORAGE("STORAGE FREE"), CARRIER("MOBILE NETWORK"), LIGHT("LIGHT"), AIR("AIR PRESSURE"), UPTIME("RUNNING FOR"), DAY("DAY OF YEAR")
     ; /** Only to be had with the position. */ val located get() = this == SUN || this == POSITION }
 
 /** Reads the state of the device. Nothing of it is stored or leaves the device. */
@@ -87,7 +87,8 @@ enum class Readout(val title: String) { POWER("POWER CELL"), LINK("SUBSPACE LINK
         Readout.LINK -> link()
         Readout.ALARM -> service<AlarmManager>(Context.ALARM_SERVICE)?.nextAlarmClock?.triggerTime?.let { (if (it - System.currentTimeMillis() > 86400000L) SimpleDateFormat("EEE ", Locale.getDefault()).format(Date(it)) else "") + clock(it) } ?: t("NONE")
         Readout.STARDATE -> { val c = Calendar.getInstance(); val part = (c[Calendar.HOUR_OF_DAY] * 3600 + c[Calendar.MINUTE] * 60) / 86400f
-            if (a.era == Era.ENT) java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(c.time) else "%.1f".format(Locale.ROOT, if (a.era.console) stardateOld((c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / 86400000, part) else stardate(c[Calendar.YEAR], c[Calendar.DAY_OF_YEAR], c.getActualMaximum(Calendar.DAY_OF_YEAR), part)) }
+            if (a.era == Era.ENT) stardateFirst(c[Calendar.YEAR], c[Calendar.DAY_OF_YEAR]) else "%.1f".format(Locale.ROOT, if (a.era.console) stardateOld((c.timeInMillis + c.timeZone.getOffset(c.timeInMillis)) / 86400000, part) else stardate(c[Calendar.YEAR], c[Calendar.DAY_OF_YEAR], c.getActualMaximum(Calendar.DAY_OF_YEAR), part)) }
+        Readout.DATE -> java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(Date())
         Readout.PLACE -> a.here?.let(a::nameOf) ?: t("UNKNOWN SECTOR")
         Readout.SUN -> near(DAY)?.let { f -> val c = Calendar.getInstance(); val s = sun(f, c[Calendar.DAY_OF_YEAR]) ?: return@let "—"; val noon = System.currentTimeMillis() / DAY * DAY; clock(noon + (s.first * 60000).toLong()) + " – " + clock(noon + (s.second * 60000).toLong()) } ?: missing()
         Readout.POSITION -> near(DAY)?.let { "%.3f  %.3f".format(Locale.ROOT, it.lat, it.lon) } ?: missing()
