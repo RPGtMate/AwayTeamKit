@@ -1,28 +1,15 @@
 {
- "tag_name": "v0.10.1",
- "body": "New:\n\u2022 Pull the setup page down to check for updates.\n\u2022 The app also checks when you come back to it, at most every six hours. If you do not want an update now, choose: remind me later, or skip this version.",
+ "tag_name": "v0.10.2",
+ "body": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off.",
  "bodies": {
-  "en": "New:\n\u2022 Pull the setup page down to check for updates.\n\u2022 The app also checks when you come back to it, at most every six hours. If you do not want an update now, choose: remind me later, or skip this version.",
-  "de": "Neu:\n\u2022 Ziehe die Einstellungsseite nach unten, um nach Updates zu suchen.\n\u2022 Die App pr\u00fcft auch, wenn du zu ihr zur\u00fcckkehrst, h\u00f6chstens alle sechs Stunden. Wenn du jetzt kein Update m\u00f6chtest, w\u00e4hle: sp\u00e4ter erinnern oder diese Version \u00fcberspringen.",
-  "es": "Novedades:\n\u2022 Tira de la p\u00e1gina de configuraci\u00f3n hacia abajo para buscar actualizaciones.\n\u2022 La app tambi\u00e9n busca actualizaciones cuando vuelves a ella, como m\u00e1ximo cada seis horas. Si no quieres actualizar ahora, elige: recordar m\u00e1s tarde u omitir esta versi\u00f3n.",
-  "fr": "Nouveaut\u00e9s :\n\u2022 Tirez la page des r\u00e9glages vers le bas pour rechercher des mises \u00e0 jour.\n\u2022 L\u2019appli recherche aussi des mises \u00e0 jour quand vous y revenez, au plus une fois toutes les six heures. Si vous ne voulez pas mettre \u00e0 jour maintenant, choisissez : me le rappeler plus tard ou ignorer cette version.",
-  "he": "\u05d7\u05d3\u05e9:\n\u2022 \u05de\u05e9\u05db\u05d5 \u05d0\u05ea \u05d3\u05e3 \u05d4\u05d4\u05d2\u05d3\u05e8\u05d5\u05ea \u05dc\u05de\u05d8\u05d4 \u05db\u05d3\u05d9 \u05dc\u05d1\u05d3\u05d5\u05e7 \u05e2\u05d3\u05db\u05d5\u05e0\u05d9\u05dd.\n\u2022 \u05d4\u05d0\u05e4\u05dc\u05d9\u05e7\u05e6\u05d9\u05d4 \u05d1\u05d5\u05d3\u05e7\u05ea \u05d2\u05dd \u05db\u05e9\u05d7\u05d5\u05d6\u05e8\u05d9\u05dd \u05d0\u05dc\u05d9\u05d4, \u05dc\u05db\u05dc \u05d4\u05d9\u05d5\u05ea\u05e8 \u05e4\u05e2\u05dd \u05d1\u05e9\u05e9 \u05e9\u05e2\u05d5\u05ea. \u05d0\u05dd \u05dc\u05d0 \u05e8\u05d5\u05e6\u05d9\u05dd \u05dc\u05e2\u05d3\u05db\u05df \u05e2\u05db\u05e9\u05d9\u05d5, \u05d0\u05e4\u05e9\u05e8 \u05dc\u05d1\u05d7\u05d5\u05e8: \u05dc\u05d4\u05d6\u05db\u05d9\u05e8 \u05dc\u05d9 \u05d0\u05d7\u05e8 \u05db\u05da \u05d0\u05d5 \u05dc\u05d3\u05dc\u05d2 \u05e2\u05dc \u05d4\u05d2\u05e8\u05e1\u05d4 \u05d4\u05d6\u05d5.",
-  "pl": "Nowo\u015bci:\n\u2022 Przeci\u0105gnij stron\u0119 ustawie\u0144 w d\u00f3\u0142, aby sprawdzi\u0107 aktualizacje.\n\u2022 Aplikacja sprawdza aktualizacje tak\u017ce po powrocie do niej, najwy\u017cej raz na sze\u015b\u0107 godzin. Je\u015bli nie chcesz teraz aktualizacji, wybierz: przypomnij p\u00f3\u017aniej lub pomi\u0144 t\u0119 wersj\u0119.",
-  "pt-BR": "Novidades:\n\u2022 Puxe a p\u00e1gina de configura\u00e7\u00f5es para baixo para buscar atualiza\u00e7\u00f5es.\n\u2022 O app tamb\u00e9m busca atualiza\u00e7\u00f5es quando voc\u00ea volta a ele, no m\u00e1ximo a cada seis horas. Se n\u00e3o quiser atualizar agora, escolha: lembrar mais tarde ou ignorar esta vers\u00e3o.",
-  "ru": "\u041d\u043e\u0432\u043e\u0435:\n\u2022 \u041f\u043e\u0442\u044f\u043d\u0438\u0442\u0435 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a \u0432\u043d\u0438\u0437, \u0447\u0442\u043e\u0431\u044b \u043f\u0440\u043e\u0432\u0435\u0440\u0438\u0442\u044c \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f.\n\u2022 \u041f\u0440\u0438\u043b\u043e\u0436\u0435\u043d\u0438\u0435 \u0442\u0430\u043a\u0436\u0435 \u043f\u0440\u043e\u0432\u0435\u0440\u044f\u0435\u0442 \u043e\u0431\u043d\u043e\u0432\u043b\u0435\u043d\u0438\u044f, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0432\u043e\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442\u0435\u0441\u044c \u0432 \u043d\u0435\u0433\u043e, \u043d\u0435 \u0447\u0430\u0449\u0435 \u0440\u0430\u0437\u0430 \u0432 \u0448\u0435\u0441\u0442\u044c \u0447\u0430\u0441\u043e\u0432. \u0415\u0441\u043b\u0438 \u043f\u043e\u043a\u0430 \u043d\u0435 \u0445\u043e\u0442\u0438\u0442\u0435 \u043e\u0431\u043d\u043e\u0432\u043b\u044f\u0442\u044c\u0441\u044f, \u0432\u044b\u0431\u0435\u0440\u0438\u0442\u0435: \u043d\u0430\u043f\u043e\u043c\u043d\u0438\u0442\u044c \u043f\u043e\u0437\u0436\u0435 \u0438\u043b\u0438 \u043f\u0440\u043e\u043f\u0443\u0441\u0442\u0438\u0442\u044c \u044d\u0442\u0443 \u0432\u0435\u0440\u0441\u0438\u044e."
+  "en": "Fixed:\n\u2022 A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.\n\u2022 \u201cRemind me later\u201d no longer hides a newer version than the one you put off."
  },
  "assets": [
   {
-   "name": "awayteamkit-0.10.1.apk",
-   "size": 27437754,
-   "digest": "sha256:1fb3625f96ca48fad626d9eea991bac616772a1e8b49fffacfa7728311f43126",
-   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.10.1.apk"
-  },
-  {
-   "name": "AwayTeamKit-0.10.1.dmg",
-   "size": 94312177,
-   "digest": "sha256:b7353dd7341bd4ddcffcc66fa90f23ba194ffb6610131917c5cf96cf9f76df20",
-   "browser_download_url": "https://github.com/RPGtMate/AwayTeamKit/releases/download/v0.10.1/AwayTeamKit-0.10.1.dmg"
+   "name": "awayteamkit-0.10.2.apk",
+   "size": 27436077,
+   "digest": "sha256:b46dc1f485ceefd5489c2ff77dfbda14dc2851bcb4055049155c5dc7c3bcae27",
+   "browser_download_url": "https://raw.githubusercontent.com/RPGtMate/AwayTeamKit/apk/awayteamkit-0.10.2.apk"
   }
  ]
 }

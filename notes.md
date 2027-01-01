@@ -1,3 +1,3 @@
-New:
-• Pull the setup page down to check for updates.
-• The app also checks when you come back to it, at most every six hours. If you do not want an update now, choose: remind me later, or skip this version.
+Fixed:
+• A new version was often noticed only hours later. The app now checks each time you open it, at most every 15 minutes.
+• “Remind me later” no longer hides a newer version than the one you put off.
