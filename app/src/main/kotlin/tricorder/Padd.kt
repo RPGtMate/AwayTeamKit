@@ -83,7 +83,7 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     /** On a phone a page gets the whole width. */
     var browsing: Boolean get() = web1; set(v) { if (v != web1 && narrow) wide = v; web1 = v }
     var creating: Boolean get() = crew1; set(v) { if (v != crew1 && narrow) wide = v; crew1 = v }
-    var note by mutableStateOf<File?>(null); var game = Game(); var startGame: (Boolean) -> Unit = { }; var findGame: () -> Unit = { }; var beSeen: () -> Unit = { }; var flipWay: (Way) -> Unit = { game.flip(it) }
+    var note by mutableStateOf<File?>(null); var game = Game(); var startGame: (Boolean) -> Unit = { }; var findGame: () -> Unit = { }; var nearName: () -> String? = { null }; var beSeen: () -> Unit = { }; var flipWay: (Way) -> Unit = { game.flip(it) }
     /** In a game the alert is that of all; otherwise only of this kit. */
     fun call(a: Alert?) { if (game.role == Role.GM || game.role == Role.PLAYER) game.alert(a) else alert = a }
     var reading by mutableStateOf<Pair<String, String>?>(null)
@@ -92,6 +92,11 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
     /** The era of a game belongs to those who lead it. */
     fun choose(m: Model, e: Era) { if (game.role == Role.PLAYER && game.leads) game.era(e) else if (game.role == Role.PLAYER || game.role == Role.LOST) { m.tone("denied"); status = "THE GAME MASTER SETS THE ERA" } else m.choose(e) }
     fun dim(to: Int) { light = to; prefs.edit().putInt("light", to).apply() }
+    /** The screen does not go dark by itself. */
+    var awake by mutableStateOf(prefs.getBoolean("awake", true)); private set
+    fun flipAwake() { awake = !awake; prefs.edit().putBoolean("awake", awake).apply(); status = if (awake) "THE SCREEN STAYS ON" else "THE SCREEN MAY SLEEP" }
+    /** null where an app cannot switch the screen on, as on a Mac. */
+    var mayWake: (() -> Boolean)? = null; var allowWake: () -> Unit = { }; /** To another app, without ending the game. */ var hide: () -> Unit = { }
     fun saveMarks() = prefs.edit().putString("marks", marks.joinToString("\n") { it.first.replace(Regex("\\s+"), " ") + "\t" + it.second }).apply()
     fun widen() { if (narrow) wide = true }
     fun useTree(u: Uri) { tree = u; path.clear(); prefs.edit().putString("tree", u.toString()).apply() }
@@ -134,11 +139,11 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
             d.roof?.invoke(look); Column(Modifier.weight(1f).fillMaxWidth().padding(6.dp)) {
             val page: @Composable (Modifier) -> Unit = { mod -> Box(mod.clipToBounds0()) { Page(m, d, ::go) } }
             Above(m, d)
-            if (d.wide) { page(Modifier.weight(1f).fillMaxWidth()); Row(Modifier.height(34.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("PANELS", look.a, Modifier.width(110.dp).fillMaxHeight()) { m.tone("key"); d.wide = false }; Bar(look.b, Modifier.weight(1f)) } }
+            if (d.wide) { page(Modifier.weight(1f).fillMaxWidth()); Row(Modifier.height(34.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) { Pill("PANELS", look.a, Modifier.width(110.dp).fillMaxHeight()) { m.tone("key"); d.wide = false }; Awake(m, d, Modifier.fillMaxHeight()); Bar(look.b, Modifier.weight(1f)) } }
             else if (look.skin != Skin.LCARS) Console(m, d, look, pages, ::go, page)
             else {
                 val rail = if (joined) 82.dp else 92.dp; val frame = panel.takeIf { d.alert == null }; val elbow = if (joined && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480) 72.dp else 58.dp; val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480
-                Elbow(frame?.get(1) ?: look.a, rail, true, Modifier.fillMaxWidth().height(elbow)) { Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
+                Elbow(frame?.get(1) ?: look.a, rail, true, Modifier.fillMaxWidth().height(elbow)) { Awake(m, d, Modifier.align(Alignment.BottomStart).padding(start = rail + 10.dp).height(30.dp)); Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
                 Row(Modifier.weight(1f).padding(vertical = 5.dp)) {
                     Column(Modifier.width(rail).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         pages.forEachIndexed { i, p -> Box(Modifier.fillMaxWidth().weight(1f).background(if (m.page == p) Color.White else frame?.let { f -> f[listOf(0, 2, 3, 1, 5, 6)[i % 6]] } ?: listOf(look.b, look.c, look.d, look.a)[i % 4]).button(title(d, p)) { go(p) }.padding(horizontal = 7.dp), if (tall) Alignment.BottomEnd else Alignment.CenterEnd) { val w = title(d, p); Say(w, (if (w.length > 11) 11 else if (tall) 15 else 13).sp, Color.Black, bold = true) } }
@@ -171,6 +176,10 @@ val LocalLook = staticCompositionLocalOf { LOOKS.getValue(Era.TNG) }
 private fun Modifier.button(name: String, press: () -> Unit) = semantics { contentDescription = name }.clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = press)
 @Composable fun Say(s: String, size: TextUnit, color: Color, modifier: Modifier = Modifier, bold: Boolean = false, lines: Int = 1) =
     BasicText(s, modifier, TextStyle(color, size, if (bold) FontWeight.Bold else FontWeight.Normal, fontFamily = face(s), textDirection = androidx.compose.ui.text.style.TextDirection.Content), overflow = TextOverflow.Ellipsis, maxLines = lines)
+/** A small lamp with its name: lit, the screen stays on. */
+@Composable fun Awake(m: Model, d: Desk, modifier: Modifier = Modifier) { if (d.mayWake == null) return; val l = LocalLook.current; val on = d.awake; val w = t("KEEP AWAKE")
+    Row(modifier.clip(RoundedCornerShape(if (l.skin == Skin.LCARS) 50 else 15)).background(if (on) l.title else Color.Black.copy(.45f)).border(1.5.dp, if (on) l.title else l.c, RoundedCornerShape(if (l.skin == Skin.LCARS) 50 else 15)).button(w) { m.tone("key"); d.flipAwake() }.semantics { this[androidx.compose.ui.semantics.SemanticsProperties.Selected] = on }.padding(horizontal = 10.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Canvas(Modifier.size(11.dp)) { if (on) drawCircle(Color.Black) else drawCircle(l.c, size.minDimension / 2 - 1.dp.toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx())) }; Say(w, 13.sp, if (on) Color.Black else l.c, bold = true) } }
 @Composable fun Pill(s: String, color: Color, modifier: Modifier = Modifier, press: () -> Unit) { val w = t(s); val skin = LocalLook.current.skin; Box((if (skin == Skin.LCARS) modifier.clip(RoundedCornerShape(50)).background(color) else modifier.drawBehind { cap(color, skin) }).button(w, press).padding(horizontal = 9.dp), Alignment.Center) {
     Fit(w, Color.Black) } }
 /** A name with its site, opened in the phone's own browser. */

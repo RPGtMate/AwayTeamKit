@@ -88,7 +88,7 @@ fun DrawScope.cap(c: Color, skin: Skin, lit: Boolean = true) {
 @Composable fun ColumnScope.Console(m: Model, d: Desk, look: Look, pages: List<String>, go: (String) -> Unit, page: @Composable (Modifier) -> Unit) { val skin = look.skin
     val tall = LocalConfiguration.current.screenHeightDp > 480; val at = pages.indexOf(m.page).coerceAtLeast(0)
     Row(Modifier.fillMaxWidth().height(if (tall) 54.dp else 34.dp).drawBehind { plate(skin); if (skin == Skin.TOS) drawRect(Color(0xFFD5452B), Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx())) else if (skin == Skin.SNW) { drawRect(Color.White, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 2.dp.toPx())); drawRect(Color(0xFFB3202A), Offset(0f, 0f), Size(size.width, 5.dp.toPx())) } }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Lamps(skin, m.calm, Modifier.weight(1f).height(if (tall) 28.dp else 14.dp)); Say(if (m.page == "HOME") t("CONSOLE") else t(m.page), if (tall) 25.sp else 19.sp, look.title, Modifier.padding(start = 10.dp)) }
+        Lamps(skin, m.calm, Modifier.weight(1f).height(if (tall) 28.dp else 14.dp)); Awake(m, d, Modifier.padding(start = 8.dp).height(if (tall) 30.dp else 24.dp)); Say(if (m.page == "HOME") t("CONSOLE") else t(m.page), if (tall) 25.sp else 19.sp, look.title, Modifier.padding(start = 10.dp)) }
     Row(Modifier.weight(1f).padding(vertical = 6.dp)) {
         Column(Modifier.width(92.dp).fillMaxHeight().drawBehind { plate(skin) }.padding(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             pages.forEachIndexed { i, p -> val on = p == m.page; val c = listOf(look.b, look.c, look.d, look.a)[i % 4]; val w = title(d, p)

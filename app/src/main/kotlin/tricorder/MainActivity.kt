@@ -63,7 +63,8 @@ class MainActivity : ComponentActivity() {
         setContent {
             LaunchedEffect(m.view) { requestedOrientation = if (m.view == View.DEVICE) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_FULL_USER }
             LaunchedEffect(m.view, d.roof) { androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).let { c -> val top = androidx.core.view.WindowInsetsCompat.Type.statusBars(); if (d.roof != null && m.view == View.PADD) { c.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE; c.hide(top) } else c.show(top) } }
-            LaunchedEffect(m.lid) { if (m.lid == Lid.CLOSED) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            LaunchedEffect(d.awake, d.alert) { if (d.awake || d.alert != null) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+            LaunchedEffect(d.game.role, d.game.table?.name) { Watch.follow(applicationContext, d.game) }
             // Whatever is changed here goes to the launcher, if it follows.
             LaunchedEffect(m.era) { if (!m.borrowed) Joint.put(this@MainActivity, "era", m.era.name); d.game.led(m.era.name) }; LaunchedEffect(m.muted) { Joint.put(this@MainActivity, "sound", if (m.muted) "0" else "1") }
             LaunchedEffect(Words.choice) { Joint.put(this@MainActivity, "language", Words.choice) }; LaunchedEffect(d.light) { Joint.put(this@MainActivity, "light", "${d.light}") }
@@ -72,19 +73,25 @@ class MainActivity : ComponentActivity() {
     }
     // --- a game with other kits
     private lateinit var nearby: Nearby; private var front = false; private var then: (() -> Unit)? = null
-    private val nearRights = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { then?.invoke(); then = null }
-    private val switchOn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { then?.invoke(); then = null }
+    private val nearRights = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { val next = then; then = null; next?.invoke() }
+    private val switchOn = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { val next = then; then = null; next?.invoke() }
     private fun shared() = d.game.table?.takeIf { d.game.role != Role.LOST || d.game.trying }?.alert?.let { a -> Alert.entries.firstOrNull { it.name == a } }
     private fun play() { val p = getSharedPreferences("game", 0); nearby = Nearby(applicationContext); val main = android.os.Handler(mainLooper)
         val g = Game(nearby, { p.getString(it, null) }, { k, v -> p.edit().putString(k, v).apply() }) { ms, work -> main.postDelayed(work, ms) }; d.game = g
-        g.show = { t -> if (g.role != Role.GM) m.borrow(t?.let { x -> Era.entries.firstOrNull { it.name == x.era } }.takeIf { g.on }) else Era.entries.firstOrNull { it.name == t?.era }?.let { if (it != m.era) m.choose(it) }; d.alert = if (front && t != null) shared() else null }
+        var last: Table? = null
+        g.show = { t -> if (t == null && g.role == Role.NONE) Watch.follow(applicationContext, g); val ended = t != null && t.alert.isEmpty() && last?.alert?.isNotEmpty() == true; val n = t?.let { news(last, it) }; if (t != null) last = t else if (g.role == Role.NONE) last = null
+            if (!front && ended && Watch.news.isEmpty()) Watch.calm(this)
+            if (!front && g.wakes) { if (n != null && n.alert.isNotEmpty()) Watch.wake(this, (Alert.entries.firstOrNull { it.name == n.alert }?.let { t(it.name(Era.entries.firstOrNull { e -> e.name == t.era } ?: m.era)) } ?: n.alert) + "  ·  " + n.by, true, g.loud); for (a in n?.asks.orEmpty()) Watch.wake(this, t("%s wants to join", a), false, g.loud); for (x in n?.traits.orEmpty()) Watch.wake(this, t("New in the game: %s", x), false, g.loud); if (t == null && g.role == Role.LOST) Watch.wake(this, t("CONNECTION LOST"), false, g.loud);  }
+            if (g.role != Role.GM) m.borrow(t?.let { x -> Era.entries.firstOrNull { it.name == x.era } }.takeIf { g.on }) else Era.entries.firstOrNull { it.name == t?.era }?.let { if (it != m.era) m.choose(it) }; d.alert = if (front && t != null) shared() else null }
         d.startGame = { again -> ready(g.ways, true) { g.start(m.era.name, again); if (Way.BLUETOOTH in g.ways) d.beSeen() } }; d.findGame = { ready(g.ways, false) { g.find() } }
         d.flipWay = { w -> if (w == Way.BLUETOOTH && w !in g.ways && g.role == Role.GM) ready(setOf(w), true) { g.flip(w) } else g.flip(w) }
+        Watch.model = m; Watch.desk = d; d.mayWake = { Watch.may(this) }; d.allowWake = { Watch.allow(this) }; d.hide = { moveTaskToBack(true) }
+        d.nearName = { nearby.ownName }
         // Android asks by itself whether others may see this device.
         d.beSeen = { if (nearby.missing(setOf(Way.BLUETOOTH), true).isEmpty() && packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_BLUETOOTH)) runCatching { startActivity(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(android.bluetooth.BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300)) } } }
     /** Asks for what Bluetooth needs, once; without it the game goes on by Wi-Fi. */
     private fun ready(ways: Set<Way>, lead: Boolean, go: () -> Unit) { val on: () -> Unit = { if (Way.BLUETOOTH in ways && nearby.bluetoothOff && nearby.missing(ways, lead).isEmpty()) { then = go; runCatching { switchOn.launch(Intent(android.bluetooth.BluetoothAdapter.ACTION_REQUEST_ENABLE)) }.onFailure { then = null; go() } } else go() }
-        val need = nearby.missing(ways, lead); if (need.isEmpty()) on() else { then = on; nearRights.launch(need) } }
+        val need = nearby.missing(ways, lead) + Watch.missing(this); if (need.isEmpty()) on() else { then = on; nearRights.launch(need) } }
     /** Takes over what the launcher has changed meanwhile. */
     private fun twin() { d.twin = Twin(Joint.here(this), Joint.joined(this), Joint.KEYS.filter { Joint.shares(this, it) }.toSet())
         d.roof = if (Joint.value(this, "roof") == "1") { l -> Roof(l) } else null
@@ -108,7 +115,10 @@ class MainActivity : ComponentActivity() {
     private fun read(uri: Uri) { m.openPadd("READER"); lifecycleScope.launch { val t = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { d.folder.read(uri)?.let { d.folder.name(uri) to it } }; if (t != null) d.reading = t else { m.tone("denied"); d.status = "CANNOT BE READ" } } }
     /** Android may end the app while the picker is open; the file still belongs to this cue. */
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); out.putString("cue", soundFor) }
+    /** Android also resumes the app for a moment behind the lock: nobody looks at it then. */
+    private fun look() { if (front || (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked) return; front = true; Watch.rest(this); if (d.game.on) d.alert = shared() }
+    override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) look() }
     override fun onPause() { super.onPause(); front = false; m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
-    override fun onResume() { super.onResume(); twin(); front = true; if (d.game.on) d.alert = shared(); if (!d.creating) u.come(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
-    override fun onDestroy() { d.game.show = { }; nearby.close(); u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
+    override fun onResume() { super.onResume(); twin(); look(); if (!d.creating) u.come(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
+    override fun onDestroy() { Watch.desk?.let { if (it === d) { stopService(Intent(this, Watch::class.java)); Watch.model = null; Watch.desk = null } }; d.game.show = { }; nearby.close(); u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
 }

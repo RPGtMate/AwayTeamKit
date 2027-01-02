@@ -39,6 +39,8 @@ class Nearby(private val context: Context) : Radio {
     fun missing(ways: Set<Way>, lead: Boolean): Array<String> = if (Way.BLUETOOTH !in ways || bluetooth == null) emptyArray() else needed(lead).filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }.toTypedArray()
     private fun needed(lead: Boolean) = if (Build.VERSION.SDK_INT >= 31) listOf(Manifest.permission.BLUETOOTH_CONNECT, if (lead) Manifest.permission.BLUETOOTH_ADVERTISE else Manifest.permission.BLUETOOTH_SCAN) else if (lead) emptyList() else listOf(Manifest.permission.ACCESS_FINE_LOCATION)
     val bluetoothOff get() = bluetooth?.isEnabled == false
+    /** The name under which others find this device by Bluetooth. */
+    val ownName get() = if (bluetooth?.isEnabled == true && may(true)) runCatching { bluetooth?.name }.getOrNull() else null
     private fun may(lead: Boolean) = missing(setOf(Way.BLUETOOTH), lead).isEmpty()
 
     // --- the kit that leads. Calling it again keeps the players who are connected.
@@ -72,7 +74,7 @@ class Nearby(private val context: Context) : Radio {
             runCatching { b.startDiscovery() } } } }
     /** Older Androids resolve only one service at a time. */
     private fun resolve(r: Int) { val s = synchronized(toResolve) { if (resolving) return; val n = toResolve.poll() ?: return; resolving = true; n }
-        fun done() { synchronized(toResolve) { resolving = false }; resolve(r) }
+        fun done() { synchronized(toResolve) { resolving = false }; resolve(run) }
         @Suppress("DEPRECATION") runCatching { nsd.resolveService(s, object : NsdManager.ResolveListener { override fun onResolveFailed(s: NsdServiceInfo, e: Int) = done()
             override fun onServiceResolved(s: NsdServiceInfo) { val host = s.host; val what = read(s.serviceName); if (run == r && host != null && what != null) { places[s.serviceName] = InetSocketAddress(host, s.port); val n = s.serviceName; tell { found(Found(n, what.second, what.first, Way.WIFI)) } }; done() } }) }.onFailure { done() } }
     override fun rest() { shut() }
@@ -88,7 +90,7 @@ class Nearby(private val context: Context) : Radio {
     private fun written(s: String): InetSocketAddress? { val m = Regex("""(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?::(\d{2,5}))?""").matchEntire(s.trim()) ?: return null; val n = m.groupValues.drop(1).take(4).map { it.toInt() }; val port = m.groupValues[5].ifEmpty { "$PORT" }.toInt(); if (n.any { it > 255 } || port > 65535) return null; return InetSocketAddress(InetAddress.getByAddress(n.map { it.toByte() }.toByteArray()), port) }
 
     // --- both
-    private fun talk(p: Peer, line: Closeable, i: InputStream, o: OutputStream) { p.line = line; peers[p.id] = p; if (p.gone) { runCatching { line.close() }; return }; watch(p)
+    private fun talk(p: Peer, line: Closeable, i: InputStream, o: OutputStream) { p.line = line; peers[p.id] = p; if (p.gone) { peers.remove(p.id, p); runCatching { line.close() }; return }; watch(p)
         thread { try { val c = SecureChannel(i, o, !p.incoming); p.channel = c; p.heard = System.nanoTime(); tell { opened(p.id, c.code, c.bond, p.incoming, p.way) }
             while (true) { val b = c.receive(); p.heard = System.nanoTime(); if (b[0] == TEXT) { val s = String(b, 1, b.size - 1); tell { message(p.id, s) } } } } catch (_: Exception) { close(p) } } }
     /** Both sides say something every four seconds; after thirteen seconds of silence the line is dead. */

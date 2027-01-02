@@ -27,7 +27,7 @@ import java.io.OutputStream
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { when (m.view) {
         View.PADD -> Padd(m, d)
         View.FULL -> { BackHandler { m.view = View.DEVICE }; if (!d.game.on) FullScreen(m) else Column(Modifier.fillMaxSize().background(Color.Black).pulse(d.alert, m.calm)) { Siren(m, d); CompositionLocalProvider(LocalLook provides LOOKS.getValue(m.era)) { Above(m, d, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) }; Box(Modifier.weight(1f).then(if (d.game.table?.traits.isNullOrEmpty() && d.alert == null) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)))) { FullScreen(m) } } }
-        View.DEVICE -> { BackHandler(d.guest) { m.tone("off"); d.leave() }; Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).pulse(d.alert.takeIf { d.game.on }, m.calm).safeDrawingPadding().padding(4.dp)) {
+        View.DEVICE -> { BackHandler(d.guest || d.game.on) { m.tone("off"); if (d.guest) d.leave() else d.hide() }; Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF22222A), Color(0xFF0C0C10)))).pulse(d.alert.takeIf { d.game.on }, m.calm).safeDrawingPadding().padding(4.dp)) {
             if (d.game.on) { Siren(m, d); CompositionLocalProvider(LocalLook provides LOOKS.getValue(m.era)) { Above(m, d) } }
             Device(m, Modifier.weight(1f).fillMaxWidth())
             val pen = rememberPen()
@@ -38,6 +38,7 @@ import java.io.OutputStream
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(42.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlainKey("MARK", m.mark.title, LILAC, pen, Modifier.weight(1f).fillMaxHeight()) { m.press("MARK"); m.take(m.mark.next()) }
                 PlainKey("KIND", t(if (m.medical) "MEDICAL" else "SCIENCE"), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(!m.medical) }
+                if (d.mayWake != null) PlainKey("KEEP AWAKE", (if (d.awake) "● " else "○ ") + t("KEEP AWAKE"), if (d.awake) Color.White else Color(0xFF8A8A94), pen, Modifier.weight(1.2f).fillMaxHeight()) { m.tone("key"); d.flipAwake() }
                 PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
             }
         } }

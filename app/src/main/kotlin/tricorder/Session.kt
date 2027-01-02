@@ -22,12 +22,16 @@ class Table(val game: String, val name: String, val era: String, val alert: Stri
         .put("traits", JSONArray(traits.map { JSONObject().put("id", it.id).put("scene", it.scene).put("text", it.text) }))
         .put("asks", JSONArray(if (answers) asks.map { JSONObject().put("id", it.id).put("name", it.name).put("code", it.code) } else emptyList<JSONObject>()))
     companion object {
-        fun of(j: JSONObject) = Table(j.getString("game"), clean(j.getString("name")), j.getString("era"), j.getString("alert"), clean(j.getString("by")), j.getBoolean("open"),
+        fun of(j: JSONObject) = Table(j.getString("game"), clean(j.getString("name"), 30), j.getString("era"), j.getString("alert"), clean(j.getString("by")), j.getBoolean("open"),
             j.getJSONArray("people").each { Mate(it.getString("id"), clean(it.getString("name")), Rank.entries.first { r -> r.name == it.getString("rank") }, it.getBoolean("here"), Way.entries.firstOrNull { w -> w.name == it.getString("way") }) },
             j.getJSONArray("traits").each { Trait(it.getString("id"), it.getBoolean("scene"), clean(it.getString("text"), 60)) }, j.getJSONArray("asks").each { Ask(it.getString("id"), clean(it.getString("name")), it.getString("code")) })
     }
 }
 private fun <T> JSONArray.each(make: (JSONObject) -> T) = (0 until length()).map { make(getJSONObject(it)) }
+/** What is new for a kit that nobody looks at: an alert, somebody who wants to join, traits. The first is the alert, if there is one. */
+class News(val alert: String, val by: String, val asks: List<String>, val traits: List<String>) { val none get() = alert.isEmpty() && asks.isEmpty() && traits.isEmpty() }
+fun news(old: Table?, now: Table): News { val before = old?.takeIf { it.game == now.game }; return News(now.alert.takeIf { it != (before?.alert ?: "") } ?: "", now.by,
+    now.asks.filter { a -> before?.asks?.none { it.id == a.id } ?: true }.map { it.name }, if (before == null) emptyList() else now.traits.filter { x -> before.traits.none { it.id == x.id && it.text == x.text } }.map { it.text }) }
 fun clean(s: String, most: Int = 24) = s.replace(Regex("[\\p{Cntrl}\\p{Cf}]"), " ").trim().let { if (it.length > most) it.substring(0, it.offsetByCodePoints(0, it.codePointCount(0, most))).trim() else it }
 
 /** The connections. Everything is called and answered on the main thread; what is sent is encrypted below this line. */
@@ -82,11 +86,14 @@ class Game(private val radio: Radio? = null, private val load: (String) -> Strin
 
     fun flip(w: Way) { val to = if (w in ways) ways - w else ways + w; if (to.isEmpty()) return; ways = to; save("ways", to.joinToString(",") { it.name }); if (role == Role.GM) radio?.host(game, title, ways) else if (role == Role.FINDING) find() }
     fun flipLoud() { loud = !loud; save("loud", if (loud) "1" else "0") }
+    /** Alerts and news switch the screen on. */
+    var wakes by mutableStateOf(load("wakes") != "0"); private set
+    fun flipWakes() { wakes = !wakes; save("wakes", if (wakes) "1" else "0") }
     fun rename(to: String) { val n = clean(to); if (n.isEmpty()) return; me = n; save("me", n); if (on) ask("name") { put("text", n) } }
 
     // --- leading
     fun start(eraNow: String, again: Boolean = false) {
-        quiet(); seats.clear(); traits.clear(); guests.clear(); game = secret(4); title = clean(load("title") ?: "", 30).ifEmpty { GAMES.random() }; alert = ""; by = ""; open = true; era = eraNow; seats[id] = Seat(id, me, Rank.GM, "")
+        quiet(); note = ""; seats.clear(); traits.clear(); guests.clear(); game = secret(4); title = clean(load("title") ?: "", 30).ifEmpty { GAMES.random() }; alert = ""; by = ""; open = true; era = eraNow; seats[id] = Seat(id, me, Rank.GM, "")
         if (again) load("host")?.let { s -> runCatching { val j = JSONObject(s); game = j.getString("game"); title = clean(j.getString("name"), 30); traits += j.getJSONArray("traits").each { Trait(it.getString("id"), it.getBoolean("scene"), clean(it.getString("text"), 60)) }
             j.getJSONArray("seats").each { Seat(it.getString("id"), clean(it.getString("name")), Rank.entries.first { r -> r.name == it.getString("rank") }, it.getString("pass")) }.forEach { if (it.id != id) seats[it.id] = it } } }
         role = Role.GM; radio?.host(game, title, ways); tell()
@@ -111,7 +118,7 @@ class Game(private val radio: Radio? = null, private val load: (String) -> Strin
                 if (to.isEmpty()) { if (s.isEmpty() || traits.size >= 24) return; traits += Trait(secret(4), j.optBoolean("scene", true), s) } else if (at < 0) return else if (s.isEmpty()) traits.removeAt(at) else traits[at] = Trait(to, j.optBoolean("scene", traits[at].scene), s) }
             "scene" -> { if (!leads || !traits.removeAll { it.scene }) return }
             "era" -> { if (!leads || Era.entries.none { it.name == to }) return; era = to }
-            "open" -> { if (!leads) return; open = !open; if (!open) guests.keys.toList().forEach { refuse(it, "closed") } }
+            "open" -> { if (!leads) return; val now = if (to.isEmpty()) !open else to == "1"; if (now == open) return; open = now; if (!open) guests.keys.toList().forEach { refuse(it, "closed") } }
             "yes" -> { if (!leads) return; val g = guests[to]?.takeIf { it.id.isNotEmpty() } ?: return; seats[g.id]?.peer?.let { if (it != to) radio?.drop(it) }; guests.remove(to)
                 val s = Seat(g.id, g.name, Rank.PLAYER, secret(16), to, g.way); seats[g.id] = s; radio?.send(to, JSONObject().put("k", "in").put("pass", s.pass).put("game", game).toString()) }
             "no" -> { if (!leads || to !in guests) return; refuse(to, "declined") }
@@ -131,7 +138,8 @@ class Game(private val radio: Radio? = null, private val load: (String) -> Strin
     fun era(e: Era) = ask("era") { put("to", e.name) }
     fun trait(text: String, scene: Boolean, which: String = "") = ask("trait") { put("to", which); put("text", text); put("scene", scene) }
     fun newScene() = ask("scene")
-    fun flipOpen() = ask("open")
+    /** Says what it shall be: two who press at the same moment do not undo each other. */
+    fun flipOpen() = ask("open") { put("to", if (table?.open == true) "0" else "1") }
     fun answer(a: Ask, yes: Boolean) = ask(if (yes) "yes" else "no") { put("to", a.id) }
     fun second(p: Mate) = ask("rank") { put("to", p.id) }
     fun remove(p: Mate) = ask("out") { put("to", p.id) }
@@ -144,7 +152,7 @@ class Game(private val radio: Radio? = null, private val load: (String) -> Strin
     fun leave() { val was = role; val p = peer
         if (was == Role.GM) { for (s in seats.values) s.peer?.let { radio?.send(it, "{\"k\":\"end\"}"); radio?.drop(it) }; guests.keys.toList().forEach { refuse(it, "closed") } } else if (was == Role.PLAYER && p != null) radio?.send(p, "{\"k\":\"bye\"}")
         if (was == Role.PLAYER || was == Role.LOST) save("pass:$game", null); over("") }
-    private fun quiet() { round++; peer = null; radio?.close() }
+    private fun quiet() { round++; peer = null; welcome = false; trying = false; radio?.close() }
     private fun over(why: String) { val was = on; quiet(); seats.clear(); guests.clear(); found.clear(); code = ""; address = ""; table = null; role = Role.NONE; note = why; if (was) show(null) }
     /** Tries for half a minute to come back, then the person decides. */
     fun again() { if (role != Role.LOST && role != Role.PLAYER) return; role = Role.LOST; trying = true; val r = ++round; val until = System.nanoTime() + 30_000_000_000; radio?.search(ways)
