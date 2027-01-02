@@ -132,6 +132,8 @@ class Creator(private val activity: Activity, private val told: (String) -> Unit
     var language by mutableStateOf(prefs.getString("tongue", "").orEmpty().takeIf { c -> TONGUES.any { it.first == c } } ?: ""); private set
     /** What the creator gets: its own choice, or the main language, or English if it does not have that one. Empty: it asks the phone. */
     private val spoken get() = language.ifEmpty { Words.choice.let { c -> if (c.isEmpty() || TONGUES.any { it.first == c }) c else "en" } }
+    /** For what is read from a file: the same language, never empty. */
+    val tongueNow get() = spoken.ifEmpty { Words.code }.let { c -> if (TONGUES.any { it.first == c }) c else "en" }
     /** The main language has changed. A character that is being made is left alone. */
     fun follow() { if (language.isEmpty()) views.forEach { v -> seed(v); unfinished(v) { busy -> if (!busy && v.url != null) v.reload() } } }
     /** Pages opened from now on have it. */

@@ -50,7 +50,7 @@ private const val FOLD = 385f
 
 private fun screenOf(k: Mark) = when (k) { Mark.ENT -> Rect(105f, 178f, 385f, 458f); Mark.SNW -> Rect(74f, 92f, 354f, 282f); else -> Rect(66f, 66f, 356f, 256f) }
 private fun classicKeys(m: Model): List<Key> {
-    val four = listOf("ALPHA", "BETA", "GAMMA", "DELTA"); val names = if (m.live) m.probes.map { it.short } else Scene.entries.filter { it.medical == m.medical && it.key }.map { it.title }
+    val four = listOf("ALPHA", "BETA", "GAMMA", "DELTA"); val names = if (m.live) m.probes.map { it.short } else Scene.keys(m.kind).map { it.title }
     fun key(id: String, x: Float, y: Float, w: Float, h: Float, help: String) = Key(id, x, y, w, h, "", help)
     fun four(i: Int, x: Float, y: Float, w: Float, h: Float) = key(four[i], x, y, w, h, names.getOrElse(i) { "" })
     val swap = if (m.medical) "NEXT" else if (m.live) "SIM" else "LIVE"; val compare = if (m.medical) "OWNER" else "COMPARE"; val desk = m.desk

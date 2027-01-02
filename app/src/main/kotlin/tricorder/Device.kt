@@ -139,6 +139,7 @@ fun Modifier.edge(name: String, m: Model) = press(name) { if (m.lid == Lid.READY
 /** The display alone, as large as the phone, upright or on its side. */
 @Composable fun FullScreen(m: Model) {
     val pen = rememberPen()
+    LaunchedEffect(m.lid) { m.settled() } // no lid is drawn here that could say when it has come to rest
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding().padding(6.dp)) {
         val tall = maxHeight > maxWidth; val screen: @Composable (Modifier) -> Unit = { mod -> Canvas(mod.semantics { contentDescription = "DISPLAY " + m.lid + " " + m.message }.sideways(m).clickable(remember { MutableInteractionSource() }, null, onClickLabel = t("SMALL")) { m.view = View.DEVICE }) { drawRoundRect(Color(0xFF02050A), cornerRadius = CornerRadius(18f)); display(m, pen, Rect(Offset.Zero, size)) } }
         val keys = listOf("LEFT" to "◀", "RIGHT" to "▶", "I" to "VIEW", "INPUT" to "RECORD") + (if (m.live) listOf("ZERO" to "ZERO", "SCALE" to "SCALE", "RES" to "RES") else listOf("RVS" to "OLDER", "FWD" to "NEWER", "ERASE" to "ERASE")) + ("SMALL" to "SMALL")

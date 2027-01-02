@@ -37,7 +37,7 @@ import java.io.OutputStream
             }
             Row(Modifier.fillMaxWidth().padding(top = 6.dp).height(42.dp).padding(horizontal = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 PlainKey("MARK", m.mark.title, LILAC, pen, Modifier.weight(1f).fillMaxHeight()) { m.press("MARK"); m.take(m.mark.next()) }
-                PlainKey("KIND", t(if (m.medical) "MEDICAL" else "SCIENCE"), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(!m.medical) }
+                PlainKey("KIND", t(m.kind.name), LILAC, pen, Modifier.weight(1.2f).fillMaxHeight()) { m.press("KIND"); m.kind(m.kind.next()) }
                 if (d.mayWake != null) PlainKey("KEEP AWAKE", (if (d.awake) "● " else "○ ") + t("KEEP AWAKE"), if (d.awake) Color.White else Color(0xFF8A8A94), pen, Modifier.weight(1.2f).fillMaxHeight()) { m.tone("key"); d.flipAwake() }
                 PlainKey("PADD", t(m.desk), PEACH, pen, Modifier.weight(1f).fillMaxHeight()) { m.openPadd("HOME") }
             }

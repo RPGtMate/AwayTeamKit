@@ -19,10 +19,16 @@ enum class Probe(val type: Int, val title: String, val short: String, val unit: 
     fun value(v: FloatArray) = if (v.size >= 3 && this != LIGHT && this != PRESSURE) sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) else v[0]
 }
 
+/** What the device is made for. The engineering kind has the case of the science one: no source shows another. */
+enum class Kind { SCIENCE, MEDICAL, ENGINEERING; fun next() = entries[(ordinal + 1) % entries.size] }
+
 /** [key]: has one of the four keys beside the screen. */
-enum class Scene(val title: String, val medical: Boolean, val key: Boolean = true) {
-    SPECTRUM("SPEC ANALYSIS", false), ELEMENT("ELEMENT", false), ISOTOPE("ISOTOPE", false), COMPOUND("COMPOUND", false), LIFE("LIFE SIGNS", false, false), ENERGY("ENERGY FIELD", false, false), AIR("ATMOSPHERE", false, false),
-    VITALS("BIOFUNCTIONS", true), BIO("BIO SCAN", true), CHEM("CHEM ANALYSIS", true), TISSUE("TISSUE SCAN", true)
+enum class Scene(val title: String, val kind: Kind, val key: Boolean = true) {
+    SPECTRUM("SPEC ANALYSIS", Kind.SCIENCE), ELEMENT("ELEMENT", Kind.SCIENCE), ISOTOPE("ISOTOPE", Kind.SCIENCE), COMPOUND("COMPOUND", Kind.SCIENCE), LIFE("LIFE SIGNS", Kind.SCIENCE, false), ENERGY("ENERGY FIELD", Kind.SCIENCE, false), AIR("ATMOSPHERE", Kind.SCIENCE, false),
+    VITALS("BIOFUNCTIONS", Kind.MEDICAL), BIO("BIO SCAN", Kind.MEDICAL), CHEM("CHEM ANALYSIS", Kind.MEDICAL), TISSUE("TISSUE SCAN", Kind.MEDICAL),
+    CORE("WARP CORE", Kind.ENGINEERING), GRID("POWER GRID", Kind.ENGINEERING), HULL("STRUCTURE", Kind.ENGINEERING), SUBSPACE("SUBSPACE FIELD", Kind.ENGINEERING), RADIATION("RADIATION", Kind.ENGINEERING, false), CIRCUITS("CIRCUITS", Kind.ENGINEERING, false);
+
+    companion object { fun of(k: Kind) = entries.filter { it.kind == k }; fun keys(k: Kind) = of(k).filter { it.key } }
 }
 
 data class Row(val name: String, val value: String, val part: Float = -1f)
@@ -33,6 +39,8 @@ class Finding(val scene: Scene, val seed: Int) {
     val peaks = List(6) { Triple(0.08f + 0.84f * r.nextFloat(), 0.25f + 0.75f * r.nextFloat(), 0.006f + 0.014f * r.nextFloat()) }
     private val noise = FloatArray(160) { r.nextFloat() }
     val patient = PATIENTS[abs(seed) % PATIENTS.size]
+    /** Something in the machine is broken: about one scan in four. */
+    val fault = scene in setOf(Scene.CORE, Scene.GRID, Scene.HULL, Scene.CIRCUITS) && Random(seed * 7 + 3).nextInt(4) == 0
     val rows: List<Row> = when (scene) {
         Scene.SPECTRUM -> peaks.maxBy { it.second }.let { listOf(Row("RNG", "%.1f nm".format(380 + 400 * it.first)), Row("PK", "%.1f".format(it.second * 240)), Row("BW", "%.1f nm".format(it.third * 1000)), Row("INT", "%.3f".format(it.second))) }
         Scene.ELEMENT -> parts(listOf("TRITANIUM", "DURANIUM", "SILICON", "IRON", "CARBON", "DILITHIUM", "TITANIUM", "OXYGEN"), 4)
@@ -47,10 +55,20 @@ class Finding(val scene: Scene, val seed: Int) {
         Scene.BIO -> listOf(Row("SPECIES", patient.species), Row("CONDITION", patient.state), Row("NEURAL", "${r.nextInt(70, 100)} %", .7f + .3f * r.nextFloat()), Row("CELLULAR", "${r.nextInt(70, 100)} %", .7f + .3f * r.nextFloat()))
         Scene.CHEM -> parts(listOf("ADRENALINE", "CORDRAZINE", "GLUCOSE", "HISTAMINE", "TRIOX", "CORTISOL"), 4)
         Scene.TISSUE -> listOf(Row("DERMAL", patient.tissue), Row("OSSEOUS", "INTACT"), Row("VASCULAR", "${r.nextInt(80, 100)} %", .8f + .2f * r.nextFloat()), Row("SCAR", if (r.nextBoolean()) "NONE" else "OLD"))
+        Scene.CORE -> share(if (fault) 31 else 94, 5).let { c -> listOf(Row("PLASMA", "%.2f MK".format(2 + .6f * r.nextFloat())), Row("PRESSURE", "${r.nextInt(71, 74)} MPa"), Row("DILITHIUM", "${r.nextInt(88, 100)} %"), Row("CONTAINMENT", "$c %")) }
+        Scene.GRID -> listOf(Row("LOAD", "${r.nextInt(40, 90)} %"), Row("FLOW", "${r.nextInt(300, 900)} MW"), Row("LOSS", if (fault) "${r.nextInt(12, 40)} %" else "0.${r.nextInt(1, 9)} %"), Row("STATE", if (fault) "PLASMA LEAK" else "NO FAULT"))
+        Scene.HULL -> listOf(Row("MATERIAL", listOf("TRITANIUM", "DURANIUM").random(r)), Row("INTEGRITY", "${share(if (fault) 55 else 94, 5)} %"), Row("STRESS", "${if (fault) r.nextInt(700, 950) else r.nextInt(80, 300)} MPa"), Row("CRACKS", if (fault) "${r.nextInt(1, 5)}" else "0"))
+        Scene.SUBSPACE -> listOf(Row("FIELD", "${r.nextInt(20, 900)} mC"), Row("FREQ", "%.2f GHz".format(1 + 20 * r.nextFloat())), Row("FLUX", "%.1f".format(90 * r.nextFloat())), Row("PHASE", "%.1f°".format(360 * r.nextFloat())))
+        Scene.RADIATION -> listOf(Row("DOSE", "%.2f µSv/h".format(.05f + 2 * r.nextFloat()))) + parts(listOf("GAMMA", "DELTA", "THETA"), 3)
+        Scene.CIRCUITS -> List(4) { share(if (fault && it == seed.and(3)) 12 else 82, 18) }.zip(listOf("RELAYS", "SIGNAL", "INSULATION", "COOLING")) { v, n -> Row(n, "$v %", v / 100f) }
     }
     /** For the life-signs scene and an empty room. */
     val nothing = scene == Scene.LIFE && rows[0].value == "0"
 
+    /** Worth a warning. */
+    val alarm get() = nothing || fault
+
+    private fun share(from: Int, span: Int) = from + r.nextInt(span)
     private fun parts(from: List<String>, n: Int): List<Row> {
         val names = from.shuffled(r).take(n); val w = names.map { 0.1f + r.nextFloat().pow(2) }.sortedDescending(); val sum = w.sum()
         return names.zip(w) { a, b -> Row(a, "%.1f %%".format(100 * b / sum), b / sum) }

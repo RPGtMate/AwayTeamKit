@@ -86,12 +86,12 @@ fun DrawScope.cap(c: Color, skin: Skin, lit: Boolean = true) {
 
 /** The frame around the pages in the three eras before the panels: lamps above, keys at the side, a monitor, knobs and rockers below. */
 @Composable fun ColumnScope.Console(m: Model, d: Desk, look: Look, pages: List<String>, go: (String) -> Unit, page: @Composable (Modifier) -> Unit) { val skin = look.skin
-    val tall = LocalConfiguration.current.screenHeightDp > 480; val at = pages.indexOf(m.page).coerceAtLeast(0)
+    val tall = LocalConfiguration.current.screenHeightDp > 480; val at = pages.indexOf(place(m)).coerceAtLeast(0)
     Row(Modifier.fillMaxWidth().height(if (tall) 54.dp else 34.dp).drawBehind { plate(skin); if (skin == Skin.TOS) drawRect(Color(0xFFD5452B), Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx())) else if (skin == Skin.SNW) { drawRect(Color.White, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 2.dp.toPx())); drawRect(Color(0xFFB3202A), Offset(0f, 0f), Size(size.width, 5.dp.toPx())) } }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Lamps(skin, m.calm, Modifier.weight(1f).height(if (tall) 28.dp else 14.dp)); Awake(m, d, Modifier.padding(start = 8.dp).height(if (tall) 30.dp else 24.dp)); Say(if (m.page == "HOME") t("CONSOLE") else t(m.page), if (tall) 25.sp else 19.sp, look.title, Modifier.padding(start = 10.dp)) }
+        Lamps(skin, m.calm, Modifier.weight(1f).height(if (tall) 28.dp else 14.dp)); Awake(m, d, Modifier.padding(start = 8.dp).height(if (tall) 30.dp else 24.dp)); Say(if (m.page == "HOME") t("CONSOLE") else heading(m), if (tall) 25.sp else 19.sp, look.title, Modifier.padding(start = 10.dp)) }
     Row(Modifier.weight(1f).padding(vertical = 6.dp)) {
         Column(Modifier.width(92.dp).fillMaxHeight().drawBehind { plate(skin) }.padding(5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            pages.forEachIndexed { i, p -> val on = p == m.page; val c = listOf(look.b, look.c, look.d, look.a)[i % 4]; val w = title(d, p)
+            pages.forEachIndexed { i, p -> val on = p == place(m); val c = listOf(look.b, look.c, look.d, look.a)[i % 4]; val w = title(d, p)
                 // TOS: a jewel with its printed name beside it; the others carry the name on the key.
                 if (skin == Skin.TOS) Row(Modifier.fillMaxWidth().weight(1f).key(w) { go(p) }, verticalAlignment = Alignment.CenterVertically) { Canvas(Modifier.width(22.dp).height(24.dp)) { if (on) drawCircle(Brush.radialGradient(listOf(c.copy(.7f), Color.Transparent), center, size.maxDimension), size.maxDimension); cap(c, skin, on) }; Box(Modifier.padding(start = 5.dp)) { Fit(w, if (on) Color.White else look.text) } }
                 else Box(Modifier.fillMaxWidth().weight(1f).key(w) { go(p) }.drawBehind { cap(if (on) Color.White else c, skin) }.padding(horizontal = 6.dp), Alignment.Center) { Fit(w, Color.Black) } }

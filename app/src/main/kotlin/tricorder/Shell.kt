@@ -60,7 +60,7 @@ private val WARM = Color(0xFFFFB52E)
 /** [print]: what stands on the prop. [help]: what it does here, shown after a press on ID. */
 data class Key(val id: String, val x: Float, val y: Float, val w: Float, val h: Float, val print: String, val help: String)
 fun keysOf(m: Model): List<Key> {
-    val med = m.medical; val names = if (m.live) m.probes.map { it.short } else Scene.entries.filter { it.medical == med && it.key }.map { it.title }
+    val med = m.medical; val names = if (m.live) m.probes.map { it.short } else Scene.keys(m.kind).map { it.title }
     return listOf(Key("PWR", 58f, 212f, 62f, 44f, "PWR", "CLOSE"), Key("F1/F2", 166f, 212f, 46f, 44f, "F1 F2", if (med) "NEXT" else if (m.live) "SIM" else "LIVE"), Key("I", 392f, 212f, 40f, 44f, "I", "VIEW"), Key("E", 438f, 212f, 40f, 44f, "E", "RANGE")) +
         listOf("ALPHA", "BETA", "GAMMA", "DELTA").mapIndexed { i, n -> Key(n, 56f, 266f + i * 45, 104f, 43f, n, names.getOrElse(i) { "" }) } +
         listOf(Key("LIBRARY", 62f, 468f, 84f, 74f, "", "SCANS"), Key("GEO", 188f, 500f, 62f, 45f, "GEO", "GEOLOGY"), Key("MET", 258f, 500f, 62f, 45f, "MET", "AIR"), Key("BIO", 328f, 500f, 62f, 45f, "BIO", "LIFE")) +
@@ -177,7 +177,7 @@ fun DrawScope.lights(m: Model, k: Mark) {
     led(box(76f, 112f, 34f, 12f), GLOW, p((step / 2) % 2 == 0)); led(box(146f, 108f, 26f, 36f), LAMP, p((step / 2) % 2 == 1))
     if (!open) return
     val pick = m.chosen; for (i in 0..3) led(box(66f, 270f + i * 45, 82f, 19f), LAMP, if (on && !m.calm) (if (step % 4 == i) 1f else .12f) else if (pick == i) 1f else .12f)
-    for ((i, c) in (if (k == Mark.TR590) listOf(LAMP, LAMP, LAMP) else listOf(LAMP, LAMP, GLOW)).withIndex()) led(box(422f, 492f + i * 18, 38f, 13f), c, when (i) { 0 -> .9f; 1 -> if (on) .4f + .6f * m.strength else if (m.lid == Lid.RESULT) .9f else .1f; else -> if (m.lid == Lid.RESULT && !m.live && m.finding.nothing) 1f else .12f })
+    for ((i, c) in (if (k == Mark.TR590) listOf(LAMP, LAMP, LAMP) else listOf(LAMP, LAMP, GLOW)).withIndex()) led(box(422f, 492f + i * 18, 38f, 13f), c, when (i) { 0 -> .9f; 1 -> if (on) .4f + .6f * m.strength else if (m.lid == Lid.RESULT) .9f else .1f; else -> if (m.lid == Lid.RESULT && !m.live && m.finding.alarm) 1f else .12f })
 }
 
 // --- keys

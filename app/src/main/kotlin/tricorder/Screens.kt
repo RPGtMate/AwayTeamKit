@@ -72,9 +72,10 @@ fun DrawScope.display(m: Model, pen: Pen, r: Rect) = with(pen) {
         Scene.VITALS -> { val (a, b) = split(body, tall, u, .4f); table(pen, rows, a, u, on); val fw = if (tall) b.width * .3f else b.width * .34f; heart(m, Rect(b.left, b.top, b.right - fw - 5 * u, b.bottom), u); figure(Rect(b.right - fw, b.top, b.right, b.bottom), u, on, m.time) }
         Scene.LIFE -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); radar(m, b, u) }
         Scene.ENERGY -> { val (a, b) = split(body, tall, u, .37f); table(pen, rows, a, u, on); wave(m, b, u) }
+        Scene.CORE, Scene.GRID, Scene.HULL, Scene.SUBSPACE, Scene.RADIATION -> if (m.graph == Graph.NUMBERS) table(pen, rows, body, u, on) else { val (a, b) = split(body, tall, u, .5f); table(pen, rows, a, u, on); when (m.scene) { Scene.CORE -> core(m, b, u); Scene.GRID -> conduits(m, b, u); Scene.HULL -> hull(m, b, u); Scene.SUBSPACE -> bubble(m, b, u); else -> wave(m, b, u) } }
         else -> bars(pen, rows, body, u, on, m.time)
     }
-    val say = when { m.message.isNotEmpty() -> m.message; old != null -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(old.time)); on -> t("SCANNING") + "  %.1f s".format(m.time); done && !m.live && m.finding.nothing -> t("NO LIFE SIGNS"); done -> t("SCAN COMPLETE"); m.view == View.DEVICE && !m.labels && !m.mark.classic -> t("ID: WHAT THE KEYS DO"); else -> "" }
+    val say = when { m.message.isNotEmpty() -> m.message; old != null -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(old.time)); on -> t("SCANNING") + "  %.1f s".format(m.time); done && !m.live && m.finding.nothing -> t("NO LIFE SIGNS"); done && !m.live && m.finding.fault -> t("FAULT FOUND"); done -> t("SCAN COMPLETE"); m.view == View.DEVICE && !m.labels && !m.mark.classic -> t("ID: WHAT THE KEYS DO"); else -> "" }
     text(say, x0, foot + 3 * u, 12 * u, if (on) GREEN else AMBER, room = (x1 - x0) * .78f)
     if (m.scans.isNotEmpty()) text(if (old != null) "${m.scans.indexOf(old) + 1} / ${m.scans.size}" else t("REC %s", m.scans.size), x1, foot + 3 * u, 10 * u, CYAN.copy(.6f), Paint.Align.RIGHT)
 }
@@ -146,6 +147,37 @@ private fun DrawScope.radar(m: Model, r: Rect, u: Float) {
     val c = r.center; val q = min(r.width, r.height) / 2 - u; for (i in 1..3) drawCircle(CYAN.copy(.35f), q * i / 3, c, style = Stroke(u)); drawLine(CYAN.copy(.3f), Offset(c.x - q, c.y), Offset(c.x + q, c.y), u); drawLine(CYAN.copy(.3f), Offset(c.x, c.y - q), Offset(c.x, c.y + q), u)
     if (m.lid == Lid.SCANNING) { val a = m.time * 2.2f; drawLine(GREEN, c, Offset(c.x + q * kotlin.math.cos(a), c.y + q * kotlin.math.sin(a)), 2 * u) }
     val n = m.finding.rows[0].value.toInt(); m.finding.peaks.take(n).forEach { (a, d, _) -> val o = Offset(c.x + q * .9f * d * kotlin.math.cos(a * 6.28f), c.y + q * .9f * d * kotlin.math.sin(a * 6.28f)); drawCircle(AMBER.copy(.3f), 6 * u, o); drawCircle(AMBER, 3 * u, o) }
+}
+/** Matter from above, antimatter from below; they meet in the chamber in the middle. */
+private fun DrawScope.core(m: Model, r: Rect, u: Float) {
+    val t = if (m.calm) 0f else m.time; val bad = m.finding.fault; val c = r.center; val w = min(r.width * .3f, r.height * .3f); val room = w * .8f; val n = 6; val h = (r.height / 2 - room * .75f) / n
+    for (i in 0 until n) for (s in listOf(-1, 1)) { val y = c.y + s * (room * .75f + (i + .5f) * h); val lit = (.5f + .5f * Finding.wave(t * 1.4f + i / n.toFloat())).coerceIn(.15f, 1f); val color = if (s < 0) CYAN else AMBER
+        drawRoundRect(color.copy(.2f + .7f * lit), Offset(c.x - w / 2, y - h * .38f), Size(w, h * .76f), CornerRadius(h * .3f)) }
+    val hot = if (bad) RED else CYAN; val q = .6f + .4f * Finding.wave(t * 1.4f); drawCircle(hot.copy(.25f * q), room, c); drawCircle(hot, room * .62f, c, style = Stroke(2 * u)); drawCircle(hot.copy(.45f + .4f * q), room * .34f, c)
+    // The field that holds it, open where it fails.
+    for (s in listOf(-1, 1)) { val x = c.x + s * w * 1.1f; for (i in 0 until 12) { val y = r.top + r.height * (i + .5f) / 12; if (!(bad && s > 0 && i in 5..7)) drawLine(VIOLET, Offset(x, y - r.height / 32), Offset(x, y + r.height / 32), 2 * u) else drawLine(RED.copy(.4f + .5f * q), Offset(x, y), Offset(x + 9 * u, y), 1.5f * u) } }
+}
+/** Conduits with what flows in them, and the place of a leak. */
+private fun DrawScope.conduits(m: Model, r: Rect, u: Float) {
+    val t = if (m.calm) 0f else m.time; val f = m.finding; val rows = 4; val leak = (f.peaks[0].first * rows).toInt().coerceIn(0, rows - 1); fun y(i: Int) = r.top + r.height * (i + .5f) / rows
+    val bus = r.left + r.width * .12f; val end = r.right - r.width * .1f; drawLine(CYAN, Offset(bus, y(0)), Offset(bus, y(rows - 1)), 4 * u)
+    for (i in 0 until rows) { val bad = f.fault && i == leak; val at = bus + (end - bus) * (.35f + .4f * f.peaks[i].second); drawLine(CYAN.copy(.35f), Offset(bus, y(i)), Offset(end, y(i)), 5 * u); val stop = if (bad) at else end
+        for (k in 0..4) { val p = ((k + t * (1 + f.peaks[i].second)) / 5f) % 1f; drawCircle(AMBER, 2 * u, Offset(bus + (stop - bus) * p, y(i))) }
+        drawCircle(if (bad) Color(0xFF50606A) else GREEN, 5 * u, Offset(end, y(i))); if (bad) { val q = .6f + .4f * Finding.wave(t * 2); drawCircle(RED.copy(.3f * q), 13 * u, Offset(at, y(i))); drawCircle(RED, 7 * u * q, Offset(at, y(i)), style = Stroke(2 * u)) } }
+}
+/** A plate in fields, the more stress the warmer; cracks run from the worst place. */
+private fun DrawScope.hull(m: Model, r: Rect, u: Float) {
+    val f = m.finding; val nx = 8; val ny = 6; val w = r.width / nx; val h = r.height / ny; val grown = if (m.lid == Lid.SCANNING) (m.time / 1.6f).coerceAtMost(1f) else 1f; val cx = .2f + .6f * f.peaks[0].first; val cy = .2f + .6f * f.peaks[1].first
+    for (i in 0 until nx) for (j in 0 until ny) { if ((i + .5f) / nx > grown) continue; val dx = (i + .5f) / nx - cx; val dy = (j + .5f) / ny - cy; val v = kotlin.math.exp(-(dx * dx + dy * dy) * 9) * if (f.fault) 1f else .45f; val color = if (v > .7f) RED else if (v > .3f) AMBER else CYAN
+        drawRect(color.copy(.18f + .55f * v), Offset(r.left + i * w + u * .7f, r.top + j * h + u * .7f), Size(w - 1.4f * u, h - 1.4f * u)) }
+    if (f.fault && grown == 1f) { val o = Offset(r.left + r.width * cx, r.top + r.height * cy); for (k in 0 until f.rows[3].value.toInt()) { val p = Path(); p.moveTo(o.x, o.y); var a = k * 1.7f + f.peaks[2].first * 6; var x = o.x; var y = o.y; for (s in 1..4) { a += if (s % 2 == 0) .7f else -.6f; x = (x + kotlin.math.cos(a) * 11 * u).coerceIn(r.left, r.right); y = (y + kotlin.math.sin(a) * 11 * u).coerceIn(r.top, r.bottom); p.lineTo(x, y) }; drawPath(p, Color.White, style = Stroke(1.4f * u)) } }
+    if (grown < 1f) { val x = r.left + r.width * grown; drawLine(GREEN, Offset(x, r.top), Offset(x, r.bottom), 2 * u) }
+}
+/** The two lobes of a warp field around a ship, layer in layer. */
+private fun DrawScope.bubble(m: Model, r: Rect, u: Float) {
+    grid(r, u); val t = if (m.calm) 0f else m.time; val c = r.center; val a = r.width * .25f; val b = r.height * .46f
+    for (i in 0..4) { val k = ((i + (t * .5f) % 1f) / 5f).coerceIn(.06f, 1f); val color = listOf(VIOLET, CYAN, AMBER)[i % 3].copy(1.1f - k); for (s in listOf(-1, 1)) drawOval(color.copy(color.alpha.coerceIn(.15f, 1f)), Offset(c.x + s * a * .9f - a * k, c.y - b * k), Size(2 * a * k, 2 * b * k), style = Stroke(1.5f * u)) }
+    drawLine(AMBER, Offset(c.x - a * 1.2f, c.y), Offset(c.x + a * 1.2f, c.y), 2.5f * u)
 }
 private fun DrawScope.bars(pen: Pen, rows: List<Row>, r: Rect, u: Float, on: Boolean, t: Float) = with(pen) {
     val h = min(r.height / rows.size, 44 * u); val s = min(16 * u, h * .5f)

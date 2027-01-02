@@ -3,6 +3,7 @@
 set -e; V=$1; APK=${2:A}; W=${0:A:h:h}; J=$W/tools/news/$V.json; NEWS="${3:-$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['en'])" $J)}"; A=$W/../AwayTeamKit; T=$'\n\n'"${TRAILER:-}"
 [[ -z $(git -C $W status --porcelain) ]] || { echo "commit first"; exit 1; }
 python3 -I $W/tools/check_sources.py || { echo "sounds without a source, stopped"; exit 1; }
+git -C $A fetch -q origin; [[ $(git -C $A rev-parse apk) == $(git -C $A rev-parse origin/apk) && $(git -C $A rev-parse main) == $(git -C $A rev-parse origin/main) ]] || { echo "the public copy and GitHub differ: bring them together first"; exit 1; }
 source $W/tools/source.sh
 git commit -q -m "AwayTeamKit $V"$'\n\n'"$NEWS$T"; git tag v$V; git checkout -q apk; cp $APK awayteamkit-$V.apk
 python3 -I - $V "$NEWS" $J <<'P'

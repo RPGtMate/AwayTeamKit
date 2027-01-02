@@ -76,7 +76,7 @@ import androidx.compose.ui.unit.sp
         else -> { Say(table?.name ?: "", 22.sp, l.title, lines = 2); hint(if (g.rank == Rank.GM) "YOU LEAD THIS GAME" else if (g.rank == Rank.SECOND) "YOU ARE CO-GM" else "YOU ARE A PLAYER")
             if (g.role == Role.LOST) { Say(t(if (g.trying) "CONNECTION LOST, TRYING TO COME BACK" else "CONNECTION LOST"), 18.sp, l.text, lines = 2); if (g.trying) key("STOP TRYING", l.c) { g.giveUp() } else { key("RECONNECT", l.a) { g.again() }; key("LEAVE THE GAME", l.c) { g.leave() } } }
             else { if (g.leads) { asks(); joining() }; traits(); crew()
-                if (g.leads) { head("ERA FOR ALL"); key(m.era.title, l.d) { m.page = "SETUP" } }
+                if (g.leads) { head("ERA FOR ALL"); key(m.era.title, l.d) { m.page = "SETUP"; m.part = Part.LOOK } }
                 if (g.role == Role.GM) { head("NAME OF THE GAME"); named("NAME OF THE GAME", table?.name ?: "", 30) { g.title(it) }; head("CONNECT BY"); ways() }
                 head("ON THIS DEVICE"); flip("ALERT SOUND", g.loud) { g.flipLoud() }; d.mayWake?.let { may -> flip("ALERTS WAKE THIS DEVICE", g.wakes) { g.flipWakes() }; if (g.wakes && !may()) { hint("Android must allow it once, or the screen stays dark."); key("ALLOW SCREEN WAKING", l.b) { d.allowWake() } } }; named("YOUR NAME", g.me) { g.rename(it) }
                 if (g.role == Role.PLAYER) { if (!g.leads) hint("The game master sets the era. Your own comes back when you leave."); sure("LEAVE THE GAME") { g.leave() } } else sure("END THE GAME FOR ALL") { g.leave() } } }

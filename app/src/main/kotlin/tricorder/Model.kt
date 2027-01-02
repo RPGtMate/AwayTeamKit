@@ -19,6 +19,8 @@ import kotlin.math.abs
 import kotlin.random.Random
 
 enum class View { DEVICE, FULL, PADD }
+/** The setup, divided as that of the launcher: there its parts take the place of the keys at the left. */
+enum class Part(val title: String, val about: String) { LOOK("LOOK", "LANGUAGE, ERA"), DEVICE("TRICORDER", "MODEL, KIND, SCAN KEY, VIBRATION"), SOUND("SOUNDS", "SOUND SET, COMMUNITY SOUNDS, ALERTS"), HEALTH("HEALTH", "WATCH, RING, HEART RATE"), EXTENSIONS("EXTENSIONS", "INSTALL, UPDATE, REMOVE"), TWIN("PADDLAUNCHER", "WHAT BOTH APPS SHARE"), COPY("BACKUP", "SAVE AND RESTORE YOUR DATA"), UPDATE("UPDATES", "LOOK FOR A NEWER VERSION"), ABOUT("ABOUT", "CREDITS, LICENCES, VERSION") }
 enum class Graph { SPECTRUM, TRACE, NUMBERS }
 
 class Model(private val context: Context, val health: Health, scope: kotlinx.coroutines.CoroutineScope, private val tell: (Boolean, String) -> Unit) : SensorEventListener {
@@ -30,14 +32,16 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
 
     var lid by mutableStateOf(Lid.CLOSED); private set
     var view by mutableStateOf(View.DEVICE)
-    var medical by mutableStateOf(prefs.getBoolean("medical", false)); private set
+    /** Before 0.14 there were two kinds, kept as "medical". */
+    var kind by mutableStateOf(Kind.entries.find { it.name == prefs.getString("kind", "") } ?: if (prefs.getBoolean("medical", false)) Kind.MEDICAL else Kind.SCIENCE); private set
+    val medical get() = kind == Kind.MEDICAL
     /** Real sensors, or the made-up scenes marked SIM. */
     var live by mutableStateOf(prefs.getBoolean("live", true)); private set
     val probes = Probe.entries.filter { sensors.getDefaultSensor(it.type) != null }
     /** The owner of the phone lies on the bed: measured values, never invented ones. */
     var own by mutableStateOf(prefs.getBoolean("own", false)); private set
     val owner get() = medical && own && !live && scene == Scene.VITALS
-    fun examine(me: Boolean) { stopFirst(); own = me; prefs.edit().putBoolean("own", me).apply(); if (me) { if (!medical) kind(true); scene = Scene.VITALS; health.refresh(); if (lid != Lid.CLOSED) health.connect() } else health.disconnect() }
+    fun examine(me: Boolean) { stopFirst(); own = me; prefs.edit().putBoolean("own", me).apply(); if (me) { kind(Kind.MEDICAL); scene = Scene.VITALS; health.refresh(); if (lid != Lid.CLOSED) health.connect() } else health.disconnect() }
     var probe by mutableStateOf(probes.firstOrNull()); private set
     var scene by mutableStateOf(Scene.SPECTRUM); private set
     var finding by mutableStateOf(Finding(Scene.SPECTRUM, 580)); private set
@@ -78,7 +82,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     private var turn = Random.nextInt()
 
     init {
-        apply(); if (probe == null) live = false; if (medical) { live = false; scene = Scene.VITALS }
+        apply(); if (probe == null) live = false; if (medical) live = false; scene = Scene.of(kind).first()
         if (store.exists()) runCatching { scans += scans(store.readText()) }.onFailure { aside(store) }
         prepare(); fresh()
     }
@@ -93,7 +97,7 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
         Fx.CLOSE -> { replay = null; health.disconnect(); probeOut = false; message = ""; sound.play(mine("close")) }
         Fx.LOOP_ON -> sound.loop(mine(if (medical) "medical" else if (live) "scan" else "deep"))
         Fx.LOOP_OFF -> sound.stop()
-        Fx.RESULT -> { buzz(35); sound.play(mine(if (!live && finding.nothing) "alert" else "result")) }
+        Fx.RESULT -> { buzz(35); sound.play(mine(if (!live && finding.alarm) "alert" else "result")) }
         Fx.SENSORS_ON -> { time = 0f; message = ""; raw = Float.NaN; if (owner) { health.refresh(); health.connect() }; if (live) { trace.clear(); probe?.let { sensors.registerListener(this, sensors.getDefaultSensor(it.type), SensorManager.SENSOR_DELAY_GAME) } } else fresh() }
         Fx.SENSORS_OFF -> sensors.unregisterListener(this)
     } }
@@ -127,15 +131,15 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     private fun stopFirst() { if (machine.lid == Lid.SCANNING) interrupt(); machine.erase(); sync() }
     fun show(next: Scene) { stopFirst(); live = false; scene = next; before = null; fresh(); graph = if (next == Scene.SPECTRUM) Graph.SPECTRUM else graph; prefs.edit().putBoolean("live", false).apply() }
     fun use(p: Probe) { stopFirst(); live = true; probe = p; trace.clear(); zero = 0f; before = null; if (graph == Graph.SPECTRUM) graph = Graph.TRACE; prefs.edit().putBoolean("live", true).apply() }
-    fun kind(med: Boolean) { if (med == medical) return; stopFirst(); medical = med; probeOut = false; before = null; prefs.edit().putBoolean("medical", med).apply(); if (med) { live = false; scene = Scene.VITALS; fresh() } else { scene = Scene.SPECTRUM; fresh(); probe?.let(::use) } }
+    fun kind(next: Kind) { if (next == kind) return; stopFirst(); kind = next; probeOut = false; before = null; prefs.edit().putString("kind", next.name).apply(); scene = Scene.of(next).first(); when (next) { Kind.MEDICAL -> { live = false; fresh() }; Kind.ENGINEERING -> { if (graph == Graph.SPECTRUM) graph = Graph.TRACE; show(scene) }; Kind.SCIENCE -> { fresh(); probe?.let(::use) } } }
     fun step(by: Int) {
         if (live) { if (probes.isNotEmpty()) use(probes[(probes.indexOf(probe) + by).mod(probes.size)]) }
-        else Scene.entries.filter { it.medical == medical }.let { show(it[(it.indexOf(scene) + by).mod(it.size)]) }
+        else Scene.of(kind).let { show(it[(it.indexOf(scene) + by).mod(it.size)]) }
     }
     private fun say(text: String) { message = text }
 
     /** Which of the four keys beside the screen is on. */
-    val chosen get() = if (live) probes.indexOf(probe) else Scene.entries.filter { it.medical == medical && it.key }.indexOf(scene)
+    val chosen get() = if (live) probes.indexOf(probe) else Scene.keys(kind).indexOf(scene)
     /** Which of the three fields is on. */
     val field get() = when { live && probe == Probe.MAGNETIC || !live && scene == Scene.ELEMENT -> "GEO"; live && probe == Probe.PRESSURE || !live && scene == Scene.AIR -> "MET"; !live && scene in setOf(Scene.LIFE, Scene.BIO, Scene.VITALS) -> "BIO"; else -> "" }
     /** A recorded scan on the screen again. */
@@ -144,14 +148,14 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     /** Hands a text to another app or device. */
     var send: (String) -> Unit = {}
     private fun text(s: Scan) = (listOf(t(s.title) + (if (s.live) "" else " (" + t("SIMULATION") + ")"), java.text.DateFormat.getDateTimeInstance().format(java.util.Date(s.time))) + s.lines).joinToString("\n")
-    private fun pick(n: Int) { if (live) probes.getOrNull(n)?.let(::use) else Scene.entries.filter { it.medical == medical && it.key }.getOrNull(n)?.let(::show) }
+    private fun pick(n: Int) { if (live) probes.getOrNull(n)?.let(::use) else Scene.keys(kind).getOrNull(n)?.let(::show) }
 
     fun press(key: String) {
         if (key == "PWR") return toggleLid()
         buzz(12); sound.play(mine("key")); if (key !in setOf("FWD", "RVS", "ID", "INTRSHP", "EMRG")) replay = null
         when (key) {
             "ALPHA" -> pick(0); "BETA" -> pick(1); "GAMMA" -> pick(2); "DELTA" -> pick(3)
-            "F1/F2" -> if (medical) step(1) else if (live) show(Scene.SPECTRUM) else probe?.let(::use) ?: say(t("NO SENSORS"))
+            "F1/F2" -> if (medical) step(1) else if (live) show(Scene.of(kind).first()) else probe?.let(::use) ?: say(t("NO SENSORS"))
             "I" -> graph = Graph.entries[(graph.ordinal + 1) % 3].let { if (live && it == Graph.SPECTRUM) Graph.TRACE else it }
             "E" -> { zoom = zoom % 3 + 1; say(t("RANGE %s", 240 / zoom)) }
             "GEO" -> if (live && Probe.MAGNETIC in probes) use(Probe.MAGNETIC) else show(Scene.ELEMENT)
@@ -191,7 +195,10 @@ class Model(private val context: Context, val health: Health, scope: kotlinx.cor
     fun restore(text: String): Int { val new = scans(text).filter { n -> scans.none { it.time == n.time && it.title == n.title } }.distinct(); if (new.isNotEmpty()) { val all = (scans + new).sortedByDescending { it.time }; scans.clear(); scans += all; save() }; return new.size }
 
     // --- the PADD
-    var page by mutableStateOf("HOME")
+    private var at by mutableStateOf("HOME")
+    var page get() = at; set(v) { at = v; if (v != "SETUP") part = null }
+    /** The open part of the setup; null is their list. */
+    var part by mutableStateOf<Part?>(null)
     fun openPadd(at: String) { interrupt(); page = at; view = View.PADD; tone("on") }
     private fun padd(cue: String) = "${era.name.lowercase()}/$cue"
     /** The red alert sounds in its own rhythm until it is stood down. */

@@ -1,0 +1,25 @@
+{
+ "id": "sta-import",
+ "version": "1.0.0",
+ "api": 1,
+ "title": {
+  "en": "STA IMPORT",
+  "de": "STA-IMPORT",
+  "es": "IMPORTAR STA",
+  "fr": "IMPORT STA",
+  "pl": "IMPORT STA",
+  "pt-BR": "IMPORTAR STA",
+  "ru": "ИМПОРТ STA",
+  "he": "ייבוא STA"
+ },
+ "text": {
+  "en": "Brings characters into CREW: links of the STA character creator, files for Foundry VTT (version 11 to 14) and filled PDF sheets, in all languages of the creator.",
+  "de": "Importiert Charaktere in CREW aus Links des STA-Charaktergenerators, Dateien für Foundry VTT (Version 11 bis 14) und ausgefüllten PDF-Bögen, in allen Sprachen des Generators.",
+  "es": "Añade personajes a TRIP. desde enlaces del creador de personajes de STA, archivos para Foundry VTT (versiones 11 a 14) y fichas PDF rellenadas, en todos los idiomas del creador.",
+  "fr": "Ajoute des personnages dans ÉQUIPAGE via les liens du créateur de personnages STA, les fichiers pour Foundry VTT (versions 11 à 14) et les fiches PDF remplies, dans toutes les langues du créateur.",
+  "pl": "Dodaje postacie do sekcji ZAŁOGA z linków kreatora postaci STA, plików do Foundry VTT (wersje od 11 do 14) i wypełnionych kart PDF, we wszystkich językach kreatora.",
+  "pt-BR": "Adiciona personagens à EQUIPE por links do criador de personagens de STA, arquivos para Foundry VTT (versões 11 a 14) e fichas PDF preenchidas, em todos os idiomas do criador.",
+  "ru": "Добавляет персонажей в ЭКИПАЖ: по ссылкам из конструктора персонажей STA, из файлов для Foundry VTT (версии с 11 по 14) и заполненных листов персонажей в PDF, на всех языках конструктора.",
+  "he": "מוסיף דמויות לצוות מקישורים של כלי יצירת הדמויות של STA, מקבצים ל־Foundry VTT (גרסאות 11 עד 14) ומדפי דמות ב־PDF שכבר מולאו, בכל השפות של כלי יצירת הדמויות."
+ }
+}

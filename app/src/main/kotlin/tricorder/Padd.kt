@@ -68,6 +68,8 @@ const val PROJECT = "https://github.com/RPGtMate/AwayTeamKit"
 /** What the PADD keeps while it is out of sight. */
 class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, val folder: Folder, val pickFile: () -> Unit, val pickFolder: () -> Unit, val askHealth: () -> Unit, val askSensor: () -> Unit, val backUp: () -> Unit, val restore: () -> Unit, context: android.content.Context) {
     val prefs = context.getSharedPreferences("padd", 0); val pages = File(context.filesDir, "pages")
+    /** null where nothing can be installed, as on a Mac. */
+    var extensions: Extensions? = null; var pickExtension: () -> Unit = { }; var pickImport: () -> Unit = { }; var pasteImport: () -> Unit = { }; var importing by mutableStateOf(false); val imported = mutableStateListOf<Import>(); var importsLeft by mutableIntStateOf(0)
     var updater: Updater? = null; var legal by mutableStateOf(false); var page by mutableStateOf<String?>(null)
     var sounds by mutableStateOf(false); var pickSound: (String?) -> Unit = { }
     /** The translation workbench is on this device. */
@@ -105,7 +107,12 @@ class Desk(val web: Web, val crew: Web, val creator: Creator, val notes: Notes, 
 val PAGES = listOf("HOME", "WEB", "READER", "NOTES", "CREW", "GAME", "DICE", "SCANS", "SETUP")
 /** Joined with the launcher, HOME is its first page, and the one of the PADD comes after it. */
 private const val LEAVE = "LAUNCHER"
-fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { LEAVE -> "HOME"; "HOME" -> "PADD"; else -> p })
+private const val PART = "part:"
+fun partsOf(m: Model, d: Desk) = Part.entries.filter { when (it) { Part.HEALTH -> m.health.possible; Part.EXTENSIONS -> d.extensions != null || d.game.known; Part.TWIN -> d.twin != null; Part.UPDATE -> d.updater?.possible == true; else -> true } }
+/** The key at the left that is on. */
+fun place(m: Model) = when { m.page == "EXTENSIONS" -> PART + Part.EXTENSIONS.name; m.page == "SETUP" && m.part != null -> PART + m.part!!.name; else -> m.page }
+fun heading(m: Model) = t(m.part?.title ?: m.page)
+fun title(d: Desk, p: String) = t(if (p.startsWith(PART)) Part.valueOf(p.drop(PART.length)).title else if (d.twin?.joined != true) p else when (p) { LEAVE -> "HOME"; "HOME" -> "PADD"; else -> p })
 
 /** The sound of an alert, on the PADD and, when a game calls it, on the tricorder too. */
 @Composable fun Siren(m: Model, d: Desk) { LaunchedEffect(m.era) { if (d.alert != null && d.alert !in alertsOf(m.era)) d.alert = null }
@@ -116,8 +123,8 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
     val plain = panel?.let { f -> Look(f[0], f[1], f[2], f[5], f[0], f[3]) } ?: LOOKS.getValue(m.era); val look = d.alert?.look?.on(plain) ?: plain
     Siren(m, d)
     LaunchedEffect(d.status) { if (d.status.isNotEmpty()) { delay(6000); d.status = "" } }
-    val pages = (if (d.twin?.joined == true) listOf(LEAVE) + PAGES else PAGES).filter { it != "GAME" || d.game.possible }
-    fun go(p: String) { m.tone("open"); if (p == LEAVE) d.leave() else m.page = p }
+    val pages = (if (d.twin?.joined == true) listOf(LEAVE) + PAGES else PAGES).filter { it != "GAME" || d.game.possible }.let { if (m.page == "SETUP" || m.page == "EXTENSIONS") listOf("HOME") + partsOf(m, d).map { x -> PART + x.name } else it }
+    fun go(p: String) { m.tone("open"); if (p == LEAVE) d.leave() else if (p.startsWith(PART)) open(m, Part.valueOf(p.drop(PART.length))) else { m.part = null; m.page = p } }
     // Coming back to a page that is still open.
     LaunchedEffect(m.page) { if (m.page == "WEB" && d.browsing || m.page == "CREW" && d.creating) d.widen() }
     BackHandler {
@@ -129,6 +136,8 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
             m.page == "READER" && d.reading != null -> d.reading = null
             m.page == "READER" && d.path.isNotEmpty() -> d.path.removeAt(d.path.size - 1)
             d.guest -> { m.tone("off"); d.leave() }
+            m.page == "EXTENSIONS" -> m.page = "SETUP"
+            m.page == "SETUP" && m.part != null -> m.part = null
             m.page != "HOME" -> m.page = "HOME"
             d.twin?.joined == true -> { m.tone("off"); d.leave() }
             else -> { m.tone("off"); m.view = View.DEVICE }
@@ -143,10 +152,10 @@ fun title(d: Desk, p: String) = t(if (d.twin?.joined != true) p else when (p) { 
             else if (look.skin != Skin.LCARS) Console(m, d, look, pages, ::go, page)
             else {
                 val rail = if (joined) 82.dp else 92.dp; val frame = panel.takeIf { d.alert == null }; val elbow = if (joined && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480) 72.dp else 58.dp; val tall = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp > 480
-                Elbow(frame?.get(1) ?: look.a, rail, true, Modifier.fillMaxWidth().height(elbow)) { Awake(m, d, Modifier.align(Alignment.BottomStart).padding(start = rail + 10.dp).height(30.dp)); Say((if (m.page == "HOME") "PADD" else t(m.page)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
+                Elbow(frame?.get(1) ?: look.a, rail, true, Modifier.fillMaxWidth().height(elbow)) { Awake(m, d, Modifier.align(Alignment.BottomStart).padding(start = rail + 10.dp).height(30.dp)); Say((if (m.page == "HOME") "PADD" else heading(m)) + "  " + number(m.page), 25.sp, look.title, Modifier.align(Alignment.BottomEnd).padding(end = 4.dp)) }
                 Row(Modifier.weight(1f).padding(vertical = 5.dp)) {
                     Column(Modifier.width(rail).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        pages.forEachIndexed { i, p -> Box(Modifier.fillMaxWidth().weight(1f).background(if (m.page == p) Color.White else frame?.let { f -> f[listOf(0, 2, 3, 1, 5, 6)[i % 6]] } ?: listOf(look.b, look.c, look.d, look.a)[i % 4]).button(title(d, p)) { go(p) }.padding(horizontal = 7.dp), if (tall) Alignment.BottomEnd else Alignment.CenterEnd) { val w = title(d, p); Say(w, (if (w.length > 11) 11 else if (tall) 15 else 13).sp, Color.Black, bold = true) } }
+                        pages.forEachIndexed { i, p -> Box(Modifier.fillMaxWidth().weight(1f).background(if (place(m) == p) Color.White else frame?.let { f -> f[listOf(0, 2, 3, 1, 5, 6)[i % 6]] } ?: listOf(look.b, look.c, look.d, look.a)[i % 4]).button(title(d, p)) { go(p) }.padding(horizontal = 7.dp), if (tall) Alignment.BottomEnd else Alignment.CenterEnd) { val w = title(d, p); Say(w, (if (w.length > 11) 11 else if (tall) 15 else 13).sp, Color.Black, bold = true) } }
                         Box(Modifier.fillMaxWidth().weight(.7f).background(frame?.get(1) ?: look.c))
                     }
                     page(Modifier.weight(1f).fillMaxHeight().padding(start = 10.dp, top = 2.dp, end = 2.dp))
@@ -169,7 +178,7 @@ private fun Modifier.clipToBounds0() = clip(RoundedCornerShape(2.dp))
 val LocalLook = staticCompositionLocalOf { LOOKS.getValue(Era.TNG) }
 
 @Composable private fun Page(m: Model, d: Desk, go: (String) -> Unit) = when (m.page) {
-    "WEB" -> WebPage(m, d); "READER" -> Reader(m, d); "NOTES" -> NotesPage(m, d); "CREW" -> Crew(m, d); "DICE" -> DicePage(m); "SCANS" -> Scans(m, d); "SETUP" -> Setup(m, d); "ALERTS" -> AlertPage(m, d); "GAME" -> GamePage(m, d); else -> Home(m, d, go)
+    "WEB" -> WebPage(m, d); "READER" -> Reader(m, d); "NOTES" -> NotesPage(m, d); "CREW" -> Crew(m, d); "DICE" -> DicePage(m); "SCANS" -> Scans(m, d); "SETUP" -> Setup(m, d); "ALERTS" -> AlertPage(m, d); "EXTENSIONS" -> ExtensionPage(m, d); "GAME" -> GamePage(m, d); else -> Home(m, d, go)
 }
 
 // --- parts
@@ -188,7 +197,7 @@ private fun Modifier.button(name: String, press: () -> Unit) = semantics { conte
         Say(name, 16.sp, l.text, lines = 2); BasicText(site.removePrefix("https://").removePrefix("www."), style = TextStyle(l.title, 14.sp, fontFamily = face("a"), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), overflow = TextOverflow.Ellipsis, maxLines = 2) } }
 /** Whose work is in the app or was of help, each with its own site; the same list stands in the README. */
 val CREDITS = listOf("STA character creator: BC Holmes, Christoffer Lundberg" to CREATOR_SOURCE, "STA character creator, online" to STA_ONLINE, "BC Holmes" to "https://bcholmes.org",
-    "TrekCore" to "https://trekcore.com/audio/", "Internet Archive" to "https://archive.org/details/SSE_Library_SCIFI", "Star Trek Dimension" to "https://www.stdimension.org/int/index.htm", "Memory Alpha" to "https://memory-alpha.fandom.com", "Antonio, SIL OFL" to "https://github.com/googlefonts/antonioFont", "Roboto Flex, SIL OFL" to "https://github.com/TypeNetwork/Roboto-Flex",
+    "TrekCore" to "https://trekcore.com/audio/", "Internet Archive" to "https://archive.org/details/SSE_Library_SCIFI", "Star Trek Dimension" to "https://www.stdimension.org/int/index.htm", "Memory Alpha" to "https://memory-alpha.fandom.com", "STA IMPORT: pdf.js, Mozilla, Apache 2.0" to "https://github.com/mozilla/pdf.js", "Antonio, SIL OFL" to "https://github.com/googlefonts/antonioFont", "Roboto Flex, SIL OFL" to "https://github.com/TypeNetwork/Roboto-Flex",
     "Star Trek Adventures: Modiphius" to "https://modiphius.net", "Star Trek" to "https://www.startrek.com", "AwayTeamKit: RPGtMate" to "https://github.com/RPGtMate/AwayTeamKit")
 /** A longer word gets smaller letters. */
 @Composable fun Fit(w: String, color: Color) = BasicText(w, style = TextStyle(color, 15.sp, FontWeight.Bold, fontFamily = face(w)), maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 15.sp, .5.sp))
@@ -216,7 +225,7 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
                 for ((code, title) in all) Pill(title, if (code == now) l.title else l.c, Modifier.fillMaxWidth().height(38.dp)) { open = false; pick(code) }
             } } } }
 /** The first tap asks, the second one does it. */
-@Composable private fun Delete(m: Model, done: () -> Unit) { var sure by remember { mutableStateOf(false) }; LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }; Pill(if (sure) "SURE?" else "DELETE", if (sure) Color(0xFFE0342C) else LocalLook.current.c, Modifier.height(32.dp).padding(start = 6.dp)) { if (sure) { m.tone("close"); done() } else { m.tone("denied"); sure = true } } }
+@Composable fun Delete(m: Model, done: () -> Unit) { var sure by remember { mutableStateOf(false) }; LaunchedEffect(sure) { if (sure) { delay(3000); sure = false } }; Pill(if (sure) "SURE?" else "DELETE", if (sure) Color(0xFFE0342C) else LocalLook.current.c, Modifier.height(32.dp).padding(start = 6.dp)) { if (sure) { m.tone("close"); done() } else { m.tone("denied"); sure = true } } }
 @Composable fun Field(state: TextFieldState, hint: String, modifier: Modifier, one: Boolean = true, go: (() -> Unit)? = null, text: Boolean = false) { val l = LocalLook.current
     BasicTextField(state, modifier.border(1.5.dp, l.b, RoundedCornerShape(if (one && l.skin == Skin.LCARS) 50 else 4)).padding(horizontal = 12.dp, vertical = 8.dp).semantics { contentDescription = t(hint) }, textStyle = TextStyle(l.text, 17.sp), cursorBrush = SolidColor(l.a), lineLimits = if (one) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
         keyboardOptions = KeyboardOptions(imeAction = if (text) ImeAction.Done else if (go != null) ImeAction.Go else ImeAction.Default, keyboardType = if (go != null && !text) KeyboardType.Uri else KeyboardType.Text), onKeyboardAction = go?.let { g -> KeyboardActionHandler { g() } },
@@ -308,13 +317,15 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
         if (d.creating) { Pill("ROSTER", l.a, Modifier.fillMaxHeight()) { m.tone("close"); d.creating = false }; Pill("BACK", l.d, Modifier.fillMaxHeight()) { m.tone("key"); d.crew.view.goBack() }
             if (d.crew.problem.isNotEmpty()) Pill("RELOAD", l.c, Modifier.fillMaxHeight()) { m.tone("key"); d.crew.reload() }
             val sheet = remember(d.crew.url, c.people.size) { c.shown(d.crew.url) }; if (sheet != null) Pill("KEEP", l.c, Modifier.fillMaxHeight()) { c.keep(sheet); m.tone("ok"); d.status = t("KEPT: %s", sheet.name.ifBlank { t("UNNAMED") }) } } else Pill("CREATE", l.a, Modifier.fillMaxHeight()) { m.tone("busy"); work = "/" }
+        if (!d.creating && d.extensions?.on("sta-import") == true) Pill("IMPORT", if (d.importing) l.title else l.d, Modifier.fillMaxHeight()) { m.tone(if (d.importing) "close" else "open"); d.importing = !d.importing }
         if (d.workbench) Pill("文A", if (c.translating) l.title else l.c, Modifier.width(48.dp).fillMaxHeight().semantics { contentDescription = t("TRANSLATOR MODE") }) { m.tone(if (c.translating) "close" else "open"); c.translate(!c.translating); d.status = if (c.translating) "TRANSLATOR MODE: PRESS THE GREEN SIGN AT A TEXT" else "TRANSLATOR MODE IS OFF" }
         if (c.hasOffline) Pill(if (online) "SITE" else "OFFLINE", l.b, Modifier.fillMaxHeight()) { m.tone("key"); online = !online; d.prefs.edit().putBoolean("online", online).apply(); if (d.creating) work = "/" }
         Choice(m, "LANGUAGE", TONGUES, c.language, if (lost) "The character that you are making is not finished and will be lost." else "", Modifier.fillMaxHeight().then(if (d.creating) Modifier else Modifier.weight(1f, false)), { lost = false; if (d.creating) c.unfinished(d.crew.view) { lost = it } }) { m.tone("ok"); if (it != c.language) { c.speak(it); if (d.creating) d.crew.reload() } } }
         val old = androidx.compose.ui.platform.LocalContext.current.let { remember(d.creating) { webTooOld(it) } }; if (old) Say(t("The character creator needs Android System WebView %s or newer. Update it in the app store.", WEB_NEEDED), 15.sp, l.b, Modifier.padding(top = 8.dp), lines = 5)
         if (work != null) Say(t(if (online) "CONNECTING" else "PREPARING THE CREATOR"), 18.sp, l.title, Modifier.padding(top = 12.dp))
         if (d.creating) { if (d.crew.problem.isNotEmpty()) Say(d.crew.problem, 15.sp, RED, lines = 3); Hold(d.crew, Modifier.weight(1f).fillMaxWidth().padding(top = 6.dp)) }
-        else { if (c.people.isEmpty()) Say(t("Characters and ships that you make or look at in the creator are listed here."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 5)
+        else { if (d.importing && d.extensions?.on("sta-import") == true) ImportPanel(m, d)
+            if (c.people.isEmpty()) Say(t("Characters and ships that you make or look at in the creator are listed here."), 17.sp, l.text, Modifier.padding(top = 14.dp), lines = 5)
             LazyColumn(Modifier.weight(1f).padding(top = 10.dp)) { items(c.people) { p -> key(p) { Item(p.name.ifBlank { t("UNNAMED") }, if (p.ship) "STARSHIP" else "CHARACTER", if (p.ship) l.d else l.c, { m.tone("busy"); work = "/view?s=" + Uri.encode(p.code) }, own = true) { Delete(m) { c.delete(p) } } } } }
             Site(m, CREDITS[0].first, CREDITS[0].second)
         } } }
@@ -336,41 +347,52 @@ fun Modifier.key(name: String, press: () -> Unit) = button(name, press)
 
 @Composable private fun Setup(m: Model, d: Desk) { val l = LocalLook.current; val context = androidx.compose.ui.platform.LocalContext.current
     @Composable fun Switch(name: String, on: Boolean, yes: String = "ON", no: String = "OFF", flip: () -> Unit) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Say(t(name), 17.sp, l.a, Modifier.weight(1f)); Pill(if (on) yes else no, if (on) l.title else l.c, Modifier.width(96.dp).fillMaxHeight()) { flip(); m.tone("key") } }
-    Pulled(d.updater?.takeIf { it.possible && it.pull }, { m.tone("key") }) { Column(Modifier.verticalScroll(rememberScrollState())) {
-        Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
-        Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
-        Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { d.choose(m, e) })
-        d.twin?.let { w -> // one place: how to get the other app, or, once it is here, how the two work together
-            Say("PADDLAUNCHER", 18.sp, l.title, Modifier.padding(top = 8.dp))
+    Pulled(d.updater?.takeIf { it.possible && it.pull }, { m.tone("key") }) { key(m.part) { Column(Modifier.verticalScroll(rememberScrollState())) { when (m.part) {
+        null, Part.EXTENSIONS -> partsOf(m, d).forEachIndexed { i, x -> Item(x.title, x.about, listOf(l.a, l.b, l.c, l.d)[i % 4], { m.tone("open"); open(m, x) }) }
+        Part.LOOK -> {
+            Say(t("MAIN LANGUAGE"), 18.sp, l.title); Choice(m, "LANGUAGE", Words.ALL, Words.choice, "", Modifier.padding(vertical = 5.dp).height(38.dp), { }) { m.tone("ok"); if (it != Words.choice) { Words.choose(context, it); d.creator.follow() } }
+            Say(t("The character creator uses it too, unless another one is chosen under CREW."), 14.sp, l.b, Modifier.padding(bottom = 10.dp), lines = 4)
+            Say(t("ERA: COLOURS AND SOUNDS"), 18.sp, l.title); for (e in Era.BY_YEAR) Item(e.title, if (m.era == e) "ACTIVE" else "", LOOKS.getValue(e).a, { d.choose(m, e) })
+        }
+        Part.DEVICE -> {
+            Say(t("KIND"), 18.sp, l.title); Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { for (k in Kind.entries) Pill(k.name, if (m.kind == k) l.title else l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("ok"); m.kind(k) } }
+            Say(t("MODEL"), 18.sp, l.title, Modifier.padding(top = 8.dp)); for (k in Mark.BY_YEAR) Item(k.full, (if (m.mark == k) t("ACTIVE") + "  ·  " else "") + t(k.seen), if (m.mark == k) l.title else l.c, { m.tone("ok"); m.take(k) }, own = true)
+            if (m.canBuzz) Switch("VIBRATION", m.haptic) { m.flipHaptic() }; Switch("SCAN KEY", m.tapToScan, "TAP", "HOLD") { m.flipTap() }; Switch("LESS MOVEMENT", m.calm) { m.flipCalm() }
+        }
+        Part.SOUND -> {
+            Switch("SOUND", !m.muted) { m.flipMute() }; if (m.sound.hasOriginal) Switch("SOUND SET", m.original, "LOADED", "SYNTH") { m.flipOriginal() }
+            Pill("LOAD SOUNDS", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); d.sounds = true }
+            Pill("ALERTS", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("open"); m.page = "ALERTS" }
+        }
+        Part.HEALTH -> {
+            val h = m.health; LaunchedEffect(Unit) { h.refresh() }
+            Say(t("OWNER'S HEALTH DATA"), 18.sp, l.title)
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Say(t("WATCH, RING, SCALE"), 17.sp, l.a, Modifier.weight(1f)); Pill(if (h.allowed > 0) t("%s OF %s", h.allowed, Health.WANTED.size) else "CONNECT", if (h.allowed > 0) l.title else l.c, Modifier.width(96.dp).fillMaxHeight()) { m.tone("key"); d.askHealth() } }
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Say(t("LIVE HEART RATE"), 17.sp, l.a); val s = t(h.link).ifEmpty { h.sensor ?: "" }; if (s.isNotEmpty()) Say(s, 13.sp, l.b) }; Pill(if (h.sensor != null) "FORGET" else "SEARCH", l.c, Modifier.width(96.dp).fillMaxHeight()) { m.tone("key"); if (h.sensor != null) h.forget() else d.askSensor() } }
+            if (h.allowed > 0 || h.sensor != null) Switch("PATIENT", m.own, "OWNER", "INVENTED") { m.examine(!m.own) }
+            Say(t("Reads heart rate, blood pressure, oxygen, breathing, temperature, sleep and steps that other apps keep in Health Connect, and a Bluetooth heart rate strap or watch. Only read, only on this phone. Not a medical device."), 14.sp, l.b, Modifier.padding(top = 4.dp), lines = 9)
+        }
+        Part.TWIN -> d.twin?.let { w -> // one place: how to get the other app, or, once it is here, how the two work together
             if (!w.here) { Say(t("To have a Home screen in the look of a PADD, install PADDLauncher:"), 14.sp, l.b, lines = 4); Site(m, "PADDLauncher", PROJECT) }
             else if (!w.joined) { Say(t("Both apps can work as one: the same settings, and no visible change from one to the other. Whose settings shall both have?"), 14.sp, l.b, lines = 6)
-                Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("THESE", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.join(false) }; Pill("THOSE OF THE LAUNCHER", l.d, Modifier.weight(1.6f).fillMaxHeight()) { m.tone("key"); d.join(true) } } }
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("THESE", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.join(false) }; Pill("THOSE OF THE LAUNCHER", l.d, Modifier.weight(1.6f).fillMaxHeight()) { m.tone("key"); d.join(true) } } }
             else { Switch("ONE WITH THE LAUNCHER", true) { d.part() }; for ((k, n) in listOf("era" to "THE SAME ERA", "sound" to "THE SAME SOUND SWITCH", "language" to "THE SAME LANGUAGE", "light" to "THE SAME BRIGHTNESS")) Switch(n, k in w.shares) { d.share(k) } } }
-        Say(t("TRICORDER"), 18.sp, l.title, Modifier.padding(top = 8.dp)); for (k in Mark.BY_YEAR) Item(k.full, (if (m.mark == k) t("ACTIVE") + "  ·  " else "") + t(k.seen), if (m.mark == k) l.title else l.c, { m.tone("ok"); m.take(k) }, own = true)
-        Switch("SOUND", !m.muted) { m.flipMute() }; if (m.sound.hasOriginal) Switch("SOUND SET", m.original, "LOADED", "SYNTH") { m.flipOriginal() }
-        Pill("LOAD SOUNDS", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); d.sounds = true }
-        if (m.canBuzz) Switch("VIBRATION", m.haptic) { m.flipHaptic() }; Switch("SCAN KEY", m.tapToScan, "TAP", "HOLD") { m.flipTap() }; Switch("LESS MOVEMENT", m.calm) { m.flipCalm() }
-        if (m.health.possible) {
-        val h = m.health; LaunchedEffect(Unit) { h.refresh() }
-        Say(t("OWNER'S HEALTH DATA"), 18.sp, l.title, Modifier.padding(top = 8.dp))
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Say(t("WATCH, RING, SCALE"), 17.sp, l.a, Modifier.weight(1f)); Pill(if (h.allowed > 0) t("%s OF %s", h.allowed, Health.WANTED.size) else "CONNECT", if (h.allowed > 0) l.title else l.c, Modifier.width(96.dp).fillMaxHeight()) { m.tone("key"); d.askHealth() } }
-        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(38.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f)) { Say(t("LIVE HEART RATE"), 17.sp, l.a); val s = t(h.link).ifEmpty { h.sensor ?: "" }; if (s.isNotEmpty()) Say(s, 13.sp, l.b) }; Pill(if (h.sensor != null) "FORGET" else "SEARCH", l.c, Modifier.width(96.dp).fillMaxHeight()) { m.tone("key"); if (h.sensor != null) h.forget() else d.askSensor() } }
-        if (h.allowed > 0 || h.sensor != null) Switch("PATIENT", m.own, "OWNER", "INVENTED") { m.examine(!m.own) }
-        Say(t("Reads heart rate, blood pressure, oxygen, breathing, temperature, sleep and steps that other apps keep in Health Connect, and a Bluetooth heart rate strap or watch. Only read, only on this phone. Not a medical device."), 14.sp, l.b, Modifier.padding(top = 4.dp), lines = 9)
+        Part.COPY -> {
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("BACK UP", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.backUp() }; Pill("RESTORE", l.d, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.restore() } }
+            Say(t("Notes, recorded scans, kept pages, bookmarks and characters in one file. Restoring only adds what is missing here; nothing is deleted or replaced."), 14.sp, l.b, lines = 6)
         }
-        Say(t("BACK UP AND RESTORE"), 18.sp, l.title, Modifier.padding(top = 12.dp))
-        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) { Pill("BACK UP", l.c, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.backUp() }; Pill("RESTORE", l.d, Modifier.weight(1f).fillMaxHeight()) { m.tone("key"); d.restore() } }
-        Say(t("Notes, recorded scans, kept pages, bookmarks and characters in one file. Restoring only adds what is missing here; nothing is deleted or replaced."), 14.sp, l.b, lines = 6)
-        d.updater?.takeIf { it.possible }?.let { u -> Say(t("UPDATES"), 18.sp, l.title, Modifier.padding(top = 12.dp)); Switch("CHECK AUTOMATICALLY", u.on) { u.flip() }
+        Part.UPDATE -> d.updater?.takeIf { it.possible }?.let { u -> Switch("CHECK AUTOMATICALLY", u.on) { u.flip() }
             Pill("CHECK NOW", l.d, Modifier.fillMaxWidth().padding(vertical = 5.dp).height(38.dp)) { m.tone("key"); u.check(true) }
             Say(t("Asks GitHub whether there is a newer version when you open the app. Nothing is loaded before you agree."), 14.sp, l.b, lines = 5) }
-        Say(t("ABOUT"), 18.sp, l.title, Modifier.padding(top = 12.dp))
-        Say("AwayTeamKit", 24.sp, l.text); Say(t("CREATED BY %s", "RPGtMate"), 18.sp, l.text); Say(t("An unofficial tricorder and PADD, made by a fan for fans and for the game table."), 15.sp, l.text, Modifier.padding(bottom = 6.dp), lines = 4)
-        Say(t("LIVE readings come from the sensors of this phone. SIM and SIMULATION are invented for play: never a measurement and never medical advice."), 15.sp, l.text, lines = 8)
-        Say(t("STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek."), 14.sp, l.b, Modifier.padding(top = 8.dp), lines = 8)
-        for ((name, site) in CREDITS) Site(m, name, site)
-        Say("STAR TREK and related marks are trademarks of CBS Studios Inc.", 14.sp, l.b, lines = 2)
-        Pill("ALERTS", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("open"); m.page = "ALERTS" }
-        Pill("LICENCES", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("key"); d.page = null; d.legal = true }
-        Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.clickable(null, null) { if (d.game.press()) { m.tone("ok"); d.status = if (d.game.shown) "GAME PAGE ON" else "GAME PAGE OFF" } }.padding(vertical = 8.dp))
-    } } }
+        Part.ABOUT -> {
+            Say("AwayTeamKit", 24.sp, l.text); Say(t("CREATED BY %s", "RPGtMate"), 18.sp, l.text); Say(t("An unofficial tricorder and PADD, made by a fan for fans and for the game table."), 15.sp, l.text, Modifier.padding(bottom = 6.dp), lines = 4)
+            Say(t("LIVE readings come from the sensors of this phone. SIM and SIMULATION are invented for play: never a measurement and never medical advice."), 15.sp, l.text, lines = 8)
+            Say(t("STA character creator by BC Holmes and Christoffer Lundberg, ISC licence. Fonts Antonio and Roboto Flex, SIL Open Font License. Not connected with the owners of Star Trek."), 14.sp, l.b, Modifier.padding(top = 8.dp), lines = 8)
+            for ((name, site) in CREDITS) Site(m, name, site)
+            Say("STAR TREK and related marks are trademarks of CBS Studios Inc.", 14.sp, l.b, lines = 2)
+            Pill("LICENCES", l.d, Modifier.fillMaxWidth().padding(top = 8.dp).height(38.dp)) { m.tone("key"); d.page = null; d.legal = true }
+            Say(t("VERSION %s", BuildConfig.VERSION_NAME) + "  ·  © 2026 RPGtMate", 14.sp, l.b, Modifier.clickable(null, null) { if (d.game.press()) { m.tone("ok"); d.status = if (d.game.shown) "GAME PAGE ON" else "GAME PAGE OFF" } }.padding(vertical = 8.dp))
+        }
+    } } } } }
+/** The extensions have a page of their own. */
+private fun open(m: Model, p: Part) { if (p == Part.EXTENSIONS) m.page = "EXTENSIONS" else { m.page = "SETUP"; m.part = p } }

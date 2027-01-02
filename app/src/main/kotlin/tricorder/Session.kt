@@ -55,12 +55,14 @@ interface Radio {
 class Game(private val radio: Radio? = null, private val load: (String) -> String? = { null }, private val save: (String, String?) -> Unit = { _, _ -> }, private val later: (Long, () -> Unit) -> Unit = { _, _ -> }) : Radio.Ear {
     private class Seat(val id: String, var name: String, var rank: Rank, var pass: String, var peer: String? = null, var way: Way? = null)
     private class Guest(val code: String, val bond: ByteArray, val way: Way, var id: String = "", var name: String = "")
-    /** Not finished: the page is only there after seven presses on the version in SETUP. */
+    /** Not finished: its switch is only there, among the extensions, after seven presses on the version in SETUP. */
     var shown by mutableStateOf(load("shown") == "1"); private set
+    var known by mutableStateOf(shown || load("known") == "1"); private set
+    fun flipShown() { shown = !shown; save("shown", if (shown) "1" else null); save("known", if (known) "1" else null); if (!shown && role != Role.NONE) leave() }
     val possible get() = radio != null && shown
     private var presses = 0; private var pressed = 0L
-    /** True when this press was the seventh in a row and has switched the page on or off. */
-    fun press(now: Long = System.nanoTime() / 1_000_000): Boolean { if (radio == null) return false; presses = if (now - pressed > 3000) 1 else presses + 1; pressed = now; if (presses < 7) return false; presses = 0; shown = !shown; save("shown", if (shown) "1" else null); if (!shown && role != Role.NONE) leave(); return true }
+    /** True when this press was the seventh in a row and has brought the game with its switch, or taken both away. */
+    fun press(now: Long = System.nanoTime() / 1_000_000): Boolean { if (radio == null) return false; presses = if (now - pressed > 3000) 1 else presses + 1; pressed = now; if (presses < 7) return false; presses = 0; known = !known; save("known", if (known) "1" else null); if (shown != known) flipShown(); return true }
     var role by mutableStateOf(Role.NONE); private set
     var table by mutableStateOf<Table?>(null); private set
     val found = mutableStateListOf<Found>()

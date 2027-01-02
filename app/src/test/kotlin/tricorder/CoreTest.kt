@@ -9,6 +9,14 @@ class CoreTest {
     private val m = Machine { fx += it }
     private fun open() { m.toggleLid(); m.settled(); fx.clear() }
 
+    @Test fun kinds() {
+        for (k in Kind.entries) assertEquals(4, Scene.keys(k).size)
+        assertEquals(Kind.entries.toList(), generateSequence(Kind.SCIENCE) { it.next() }.take(3).toList())
+        for (s in Scene.of(Kind.ENGINEERING)) assertEquals(4, Finding(s, 5).rows.size)
+        val core = List(400) { Finding(Scene.CORE, it) }; assertTrue(core.count { it.fault } in 60..140)
+        for (f in core) assertEquals(f.fault, f.rows[3].value.substringBefore(' ').toInt() < 50)
+        assertTrue(List(99) { Finding(Scene.SPECTRUM, it) }.none { it.fault })
+    }
     @Test fun `ten rounds leave no loop and one cue each`() {
         repeat(10) { m.toggleLid(); m.settled(); m.scan(); m.release(); m.toggleLid(); m.settled() }
         assertEquals(Lid.CLOSED, m.lid)

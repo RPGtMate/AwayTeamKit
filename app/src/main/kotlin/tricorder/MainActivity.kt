@@ -30,6 +30,13 @@ class MainActivity : ComponentActivity() {
 
     private val saveTo = registerForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { if (it != null) backUp(it) }
     private val restoreFrom = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) restore(it) }
+    private val extension = registerForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) d.extensions?.take { contentResolver.openInputStream(u)!! } }
+    private val characters = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { l -> if (l.isNotEmpty()) { d.imported.clear(); for (u in l.take(50)) character(d.folder.name(u)) { contentResolver.openInputStream(u)!!.use { i -> val o = java.io.ByteArrayOutputStream(); val b = ByteArray(1 shl 16); while (true) { val n = i.read(b); if (n < 0) break; o.write(b, 0, n); require(o.size() < 20_000_000) }; o.toByteArray() } } } }
+    private lateinit var importer: Importer
+    /** Reads one file or text with the importer; what is clear goes to the crew at once. */
+    private fun character(name: String, load: () -> ByteArray) { d.importsLeft++; lifecycleScope.launch { val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching(load).getOrNull() }
+        fun done(l: List<Import>) { d.importsLeft--; for (x in l) { if (x.person != null && x.made == null) { val p = x.person; x.state = if (d.creator.people.any { it.code == p.code }) "ALREADY HERE" else { d.creator.keep(p); "ADDED" } }; d.imported += x }; if (d.importsLeft == 0) m.tone(if (d.imported.any { it.person != null }) "ok" else "denied") }
+        if (b == null) done(listOf(Import(name, null, error = "CANNOT BE READ"))) else importer.read(b, d.creator.tongueNow) { done(imports(name, it)) } } }
     private var soundFor: String? = null
     private val sound = registerForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) soundFor.let { c -> if (c == null) m.sound.store.pack(it) else m.sound.store.choose(c, it) } }
     private fun tell(ok: Boolean, text: String) { m.tone(if (ok) "ok" else "denied"); d.status = text }
@@ -55,6 +62,10 @@ class MainActivity : ComponentActivity() {
         d = Desk(Web(this, pick), Web(this, pick, creator) { u -> d.browsing = true; d.web.open(u); m.page = "WEB" }, creator, Notes(this), Folder(this), { file.launch(arrayOf("text/*", "application/octet-stream")) }, { folder.launch(null) }, ::askHealth, { bluetoothRights.launch(Health.BLUETOOTH) }, { runCatching { saveTo.launch("awayteamkit-" + java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.ROOT).format(java.util.Date()) + ".zip") } }, { runCatching { restoreFrom.launch(arrayOf("application/zip", "application/octet-stream")) } }, this)
         u = Updater(applicationContext, lifecycleScope) { ok, s -> tell(ok, s) }; d.updater = u
         d.pickSound = { cue -> soundFor = cue; runCatching { sound.launch(if (cue == null) arrayOf("application/zip", "application/octet-stream") else arrayOf("audio/*", "application/ogg", "application/octet-stream")) } }
+        val x = Extensions(java.io.File(filesDir, "extensions"), getSharedPreferences("settings", 0), BuildConfig.UPDATES.takeIf { it.isNotEmpty() }?.let { it.substringBeforeLast('/') + "/extensions.json" } ?: "", lifecycleScope, { Trust.open(applicationContext, it).apply { connectTimeout = 10000; readTimeout = 20000; setRequestProperty("User-Agent", "app"); if (responseCode != 200) error("HTTP $responseCode") }.inputStream }) { ok, s -> tell(ok, s) }
+        importer = Importer(this) { x.dir(IMPORTER) }; x.changed = { if (it == IMPORTER) importer.close() }; d.extensions = x
+        d.pickExtension = { runCatching { extension.launch(arrayOf("*/*")) } }; d.pickImport = { runCatching { characters.launch(arrayOf("application/json", "application/pdf", "text/*", "application/octet-stream")) } }
+        d.pasteImport = { val s = (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty(); d.imported.clear(); if (s.isBlank()) tell(false, "NOTHING WAS COPIED") else character(t("PASTED TEXT")) { s.toByteArray() } }
         d.leave = { if (!Joint.cross(this, "HOME")) m.tone("denied") }; d.part = { Joint.part(this); twin() }; d.share = { Joint.share(this, it, !Joint.shares(this, it)); twin() }
         d.join = { theirs -> Joint.join(this, theirs) { ok -> runOnUiThread { if (!isDestroyed) { twin(); tell(ok, if (ok) "JOINED" else "THE OTHER APP DID NOT ANSWER") } } } }
         play()
@@ -120,5 +131,5 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(has: Boolean) { super.onWindowFocusChanged(has); if (has && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) look() }
     override fun onPause() { super.onPause(); front = false; m.interrupt(); m.health.disconnect(); d.alert = null; d.web.view.onPause(); d.crew.view.onPause() }
     override fun onResume() { super.onResume(); twin(); look(); if (!d.creating) u.come(); m.health.refresh(); if (m.owner && m.lid != Lid.CLOSED) m.health.connect(); d.web.view.onResume(); d.crew.view.onResume(); d.workbench = runCatching { packageManager.getPackageInfo(WORKBENCH, 0) }.isSuccess }
-    override fun onDestroy() { Watch.desk?.let { if (it === d) { stopService(Intent(this, Watch::class.java)); Watch.model = null; Watch.desk = null } }; d.game.show = { }; nearby.close(); u.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
+    override fun onDestroy() { Watch.desk?.let { if (it === d) { stopService(Intent(this, Watch::class.java)); Watch.model = null; Watch.desk = null } }; d.game.show = { }; nearby.close(); u.close(); importer.close(); m.interrupt(); d.web.view.destroy(); d.crew.view.destroy(); super.onDestroy() }
 }
